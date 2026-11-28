@@ -2,7 +2,12 @@ fn main() {
     // The default skin is compiled in; user skins will load at runtime through slint-interpreter.
     slint_build::compile_with_config(
         "ui/main.slint",
-        slint_build::CompilerConfiguration::new().with_style("fluent-dark".into()),
+        slint_build::CompilerConfiguration::new()
+            .with_style("fluent-dark".into())
+            // The words marked @tr(...) come from translations/<lang>/
+            // LC_MESSAGES/opendj.po, one plain msgid per English line.
+            .with_bundled_translations("translations")
+            .with_default_translation_context(slint_build::DefaultTranslationContext::None),
     )
     .expect("compile default skin");
 

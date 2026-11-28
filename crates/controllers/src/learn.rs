@@ -172,6 +172,8 @@ fn held(control: &str) -> bool {
             | "back"
             | "reverseroll"
     ) || key.ends_with("_activate")
+        || key.starts_with("beats_")
+        || key == "bpm_tap"
 }
 
 /// Binds what was heard to `control` (`[Channel1],play`, or

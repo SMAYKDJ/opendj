@@ -23,6 +23,8 @@ use opendj_controllers::format::{Action, Light, LightSource, Midi, OpenDjMapping
 use opendj_controllers::learn::{self, Heard};
 use opendj_controllers::own::{self, OwnMapping};
 use opendj_controllers::quick;
+
+use crate::i18n::{t, tf};
 use opendj_controllers::routing::{self, DeckChoice};
 use opendj_controllers::{
     device_key, is_own_file, is_system_port, Controllers, Mapping, MappingChoice,
@@ -221,19 +223,20 @@ impl Mapper {
         let ports = self.ports();
         let device = match ports.as_slice() {
             [] => None,
-            [(p, _)] => Some(short_port_name(p)),
-            _ => Some("controller"),
+            [(p, _)] => Some(short_port_name(p).to_string()),
+            _ => Some(t("controller")),
         };
         let unmapped = self.unmapped();
         let text = match (&device, &self.armed, unmapped.first()) {
-            (None, _, Some(p)) => format!(
+            (None, _, Some(p)) => tf(
                 "The {} has no mapping yet: the Mapping wizard makes one.",
-                short_port_name(p)
+                &[&short_port_name(p)],
             ),
-            (None, _, None) => "Plug in a controller to map its controls.".to_string(),
-            (Some(d), None, _) => format!("Click a control on screen, then move one on the {d}."),
-            (Some(d), Some(_), _) => format!(
-                "Now press or move a control on the {d}. Click it again on screen to remove its mapping."
+            (None, _, None) => t("Plug in a controller to map its controls."),
+            (Some(d), None, _) => tf("Click a control on screen, then move one on the {}.", &[d.as_str()]),
+            (Some(d), Some(_), _) => tf(
+                "Now press or move a control on the {}. Click it again on screen to remove its mapping.",
+                &[d.as_str()],
             ),
         };
         g.set_status(text.into());
@@ -430,7 +433,7 @@ impl Mapper {
                 .unwrap_or_else(|| opendj_controllers::view::message_text(status, number)),
         };
         let Some(mine) = self.own_for(&file) else {
-            g.set_status("Couldn't make a mapping of your own.".into());
+            g.set_status(t("Couldn't make a mapping of your own.").into());
             return;
         };
         if let Some(deck) = self.copies_deck() {
@@ -474,13 +477,14 @@ impl Mapper {
             routing::deck_choice(port),
             DeckChoice::Follow | DeckChoice::Deck(2..)
         ) {
-            let last = format!("{} now does {}.", step.name, describe(&step.control));
+            let last = tf("{} now does {}.", &[&step.name, &describe(&step.control)]);
             g.set_last(
                 format!(
-                    "{last} But in Settings › Controllers the {} is set to play another deck, \
-                     so its deck 1 controls can reach deck 2 and its deck 2 controls another \
-                     deck. Set it to \"As mapped\" to use the decks as mapped.",
-                    short_port_name(port)
+                    "{last} {}",
+                    tf(
+                        "But in Settings › Controllers the {} is set to play another deck, so its deck 1 controls can reach deck 2 and its deck 2 controls another deck. Set it to \"As mapped\" to use the decks as mapped.",
+                        &[&short_port_name(port)],
+                    )
                 )
                 .into(),
             );
@@ -517,14 +521,14 @@ impl Mapper {
             keep,
         );
         if let Err(e) = own::save(&dir, &mine) {
-            g.set_status(format!("Couldn't save the mapping: {e}").into());
+            g.set_status(tf("Couldn't save the mapping: {}", &[&e.to_string()]).into());
             return;
         }
         if let Some(c) = &self.controllers {
             c.reload(&step.file);
         }
         let what = describe(&step.control);
-        g.set_last(format!("{} now does {what}.", step.name).into());
+        g.set_last(tf("{} now does {}.", &[&step.name, &what]).into());
         g.set_replaced(if keep { String::new() } else { was.join(", ") }.into());
         self.refresh_mapped();
     }
@@ -584,7 +588,7 @@ impl Mapper {
                 }
             }
         }
-        g.set_last(format!("Undone: {}.", step.name).into());
+        g.set_last(tf("Undone: {}.", &[&step.name]).into());
         g.set_replaced("".into());
         g.set_can_undo(!self.steps.is_empty());
         self.refresh_mapped();
@@ -638,7 +642,7 @@ impl Mapper {
         }
         let ports = self.candidates();
         match ports.as_slice() {
-            [] => g.set_status("Plug in a controller to map it.".into()),
+            [] => g.set_status(t("Plug in a controller to map it.").into()),
             [one] => {
                 let one = one.clone();
                 self.start_walk(&one);
@@ -723,7 +727,7 @@ impl Mapper {
         let mine = match own::save_new(&dir, &name, "", mapping) {
             Ok(m) => m,
             Err(e) => {
-                g.set_status(format!("Couldn't save the mapping: {e}").into());
+                g.set_status(tf("Couldn't save the mapping: {}", &[&e.to_string()]).into());
                 return;
             }
         };
@@ -1009,8 +1013,8 @@ fn describe(control: &str) -> String {
     let (group, key) = control.split_once(',').unwrap_or(("", ""));
     let f = opendj_controllers::catalog::describe(group, key);
     if f.target.is_empty() {
-        f.name
+        t(&f.name)
     } else {
-        format!("{} · {}", f.name, f.target)
+        format!("{} · {}", t(&f.name), t(&f.target))
     }
 }

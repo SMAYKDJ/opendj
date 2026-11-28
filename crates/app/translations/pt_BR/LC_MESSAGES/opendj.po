@@ -1,0 +1,629 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt_BR\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Grid type"
+msgstr "Tipo de grid"
+
+msgid "BPM"
+msgstr "BPM"
+
+msgid "Downbeat"
+msgstr "Tempo 1"
+
+msgid "Anchor"
+msgstr "Âncora"
+
+msgid "Grid"
+msgstr "Grid"
+
+msgid "Reset"
+msgstr "Restaurar"
+
+msgid "Tap"
+msgstr "Tap"
+
+msgid "Set"
+msgstr "Marcar"
+
+msgid "Add"
+msgstr "Adicionar"
+
+msgid "Clear"
+msgstr "Limpar"
+
+msgid "Auto"
+msgstr "Auto"
+
+msgid "Fixed"
+msgstr "Fixo"
+
+msgid "Flexible"
+msgstr "Flexível"
+
+msgid "Grid Editor"
+msgstr "Editor de grid"
+
+msgid "Put back the grid analysis found"
+msgstr "Volta ao grid que a análise encontrou"
+
+msgid "Tap along to set the tempo  (T)"
+msgstr "Bata junto para marcar o andamento  (T)"
+
+msgid "Half the tempo"
+msgstr "Metade do andamento"
+
+msgid "Double the tempo"
+msgstr "Dobro do andamento"
+
+msgid "Make the beat at the play line bar 1  (B)"
+msgstr "Faz da batida na agulha o tempo 1 do compasso  (B)"
+
+msgid "Bar 1 a beat earlier"
+msgstr "Tempo 1 uma batida antes"
+
+msgid "Bar 1 a beat later"
+msgstr "Tempo 1 uma batida depois"
+
+msgid "Add an anchor here, where the tempo changes"
+msgstr "Adiciona uma âncora aqui, onde o andamento muda"
+
+msgid "Remove the anchor here"
+msgstr "Remove a âncora daqui"
+
+msgid "Move the nearest anchor earlier"
+msgstr "Move a âncora mais próxima para trás"
+
+msgid "Move the nearest anchor later"
+msgstr "Move a âncora mais próxima para frente"
+
+msgid "Put a beat at the play line"
+msgstr "Põe uma batida na agulha"
+
+msgid "No grid, for a track with no steady beat (Undo or Reset brings it back)"
+msgstr "Sem grid, para faixa sem batida constante (Desfazer ou Restaurar traz de volta)"
+
+msgid "Nudge the grid earlier  ([)"
+msgstr "Empurra o grid para trás  ([)"
+
+msgid "Nudge the grid later  (])"
+msgstr "Empurra o grid para frente  (])"
+
+msgid "MIDI MAP"
+msgstr "MAPEAR MIDI"
+
+msgid "MAPPING WIZARD"
+msgstr "ASSISTENTE DE MAPEAMENTO"
+
+msgid "Mapping wizard"
+msgstr "Assistente de mapeamento"
+
+msgid "Done"
+msgstr "Concluir"
+
+msgid "Click a control on screen, then move one on the {}."
+msgstr "Clique em um controle na tela e depois mova um no {}."
+
+msgid "Now press or move a control on the {}. Click it again on screen to remove its mapping."
+msgstr "Agora aperte ou mova um controle no {}. Clique de novo nele na tela para remover o mapeamento."
+
+msgid "Plug in a controller to map its controls."
+msgstr "Conecte uma controladora para mapear os controles dela."
+
+msgid "Plug in a controller to map it."
+msgstr "Conecte uma controladora para mapeá-la."
+
+msgid "The {} has no mapping yet: the Mapping wizard makes one."
+msgstr "O {} ainda não tem mapeamento: o Assistente de mapeamento cria um."
+
+msgid "{} now does {}."
+msgstr "{} agora faz {}."
+
+msgid "Undone: {}."
+msgstr "Desfeito: {}."
+
+msgid "Couldn't save the mapping: {}"
+msgstr "Não foi possível salvar o mapeamento: {}"
+
+msgid "Couldn't make a mapping of your own."
+msgstr "Não foi possível criar um mapeamento seu."
+
+msgid "But in Settings › Controllers the {} is set to play another deck, so its deck 1 controls can reach deck 2 and its deck 2 controls another deck. Set it to \"As mapped\" to use the decks as mapped."
+msgstr "Mas em Configurações › Controllers o {} está configurado para tocar outro deck: os controles do deck 1 vão para o deck 2 e os do deck 2 para outro deck. Coloque em \"As mapped\" para usar os decks como mapeados."
+
+msgid "Browser"
+msgstr "Navegador"
+
+msgid "Preview"
+msgstr "Pré-escuta"
+
+msgid "Mixer"
+msgstr "Mixer"
+
+msgid "Controller"
+msgstr "Controladora"
+
+msgid "View"
+msgstr "Visualização"
+
+msgid "Automix"
+msgstr "Automix"
+
+msgid "Main"
+msgstr "Master"
+
+msgid "Back to start and stop"
+msgstr "Voltar ao início e parar"
+
+msgid "Balance"
+msgstr "Balanço"
+
+msgid "Beat jump"
+msgstr "Pular batidas"
+
+msgid "Beat jump back"
+msgstr "Pular batidas para trás"
+
+msgid "Beat jump forward"
+msgstr "Pular batidas para frente"
+
+msgid "Beat jump size"
+msgstr "Tamanho do pulo"
+
+msgid "Booth level"
+msgstr "Volume da cabine"
+
+msgid "Brake"
+msgstr "Freio"
+
+msgid "Channel fader"
+msgstr "Fader do canal"
+
+msgid "Clear intro end"
+msgstr "Apagar fim da intro"
+
+msgid "Clear intro start"
+msgstr "Apagar início da intro"
+
+msgid "Clear outro end"
+msgstr "Apagar fim da outro"
+
+msgid "Clear outro start"
+msgstr "Apagar início da outro"
+
+msgid "Crossfader"
+msgstr "Crossfader"
+
+msgid "Crossfader side"
+msgstr "Lado do crossfader"
+
+msgid "Cue"
+msgstr "Cue"
+
+msgid "Cue (CDJ)"
+msgstr "Cue (CDJ)"
+
+msgid "Cue and play"
+msgstr "Cue e tocar"
+
+msgid "Double loop"
+msgstr "Dobrar loop"
+
+msgid "Eject"
+msgstr "Ejetar"
+
+msgid "Fast forward"
+msgstr "Avançar"
+
+msgid "Fast search"
+msgstr "Busca rápida"
+
+msgid "Fine-tune grid"
+msgstr "Ajuste fino do grid"
+
+msgid "Fine-tune grid tempo"
+msgstr "Ajuste fino do BPM do grid"
+
+msgid "Gain"
+msgstr "Ganho"
+
+msgid "Go to cue"
+msgstr "Ir ao cue"
+
+msgid "Go to loop in"
+msgstr "Ir ao início do loop"
+
+msgid "Go to loop out"
+msgstr "Ir ao fim do loop"
+
+msgid "Halve loop"
+msgstr "Metade do loop"
+
+msgid "Headphone cue"
+msgstr "Cue no fone"
+
+msgid "Headphone level"
+msgstr "Volume do fone"
+
+msgid "Headphone mix"
+msgstr "Mix do fone"
+
+msgid "Intro end"
+msgstr "Fim da intro"
+
+msgid "Intro start"
+msgstr "Início da intro"
+
+msgid "Jog nudge"
+msgstr "Jog (empurrão)"
+
+msgid "Jog rim bend"
+msgstr "Jog (aro, pitch bend)"
+
+msgid "Jog search"
+msgstr "Jog (busca)"
+
+msgid "Jog wheel"
+msgstr "Jog"
+
+msgid "Jump to end"
+msgstr "Pular para o fim"
+
+msgid "Jump to start"
+msgstr "Pular para o início"
+
+msgid "Key down"
+msgstr "Tom abaixo"
+
+msgid "Key down a little"
+msgstr "Tom um pouco abaixo"
+
+msgid "Key lock"
+msgstr "Trava de tom"
+
+msgid "Key shift"
+msgstr "Mudança de tom"
+
+msgid "Key up"
+msgstr "Tom acima"
+
+msgid "Key up a little"
+msgstr "Tom um pouco acima"
+
+msgid "Load and play"
+msgstr "Carregar e tocar"
+
+msgid "Load selected track"
+msgstr "Carregar faixa selecionada"
+
+msgid "Loop (current size)"
+msgstr "Loop (tamanho atual)"
+
+msgid "Loop end"
+msgstr "Fim do loop"
+
+msgid "Loop in"
+msgstr "Início do loop"
+
+msgid "Loop on"
+msgstr "Loop ligado"
+
+msgid "Loop on / off"
+msgstr "Liga / desliga loop"
+
+msgid "Loop out"
+msgstr "Fim do loop (out)"
+
+msgid "Loop roll (current size)"
+msgstr "Loop roll (tamanho atual)"
+
+msgid "Loop size"
+msgstr "Tamanho do loop"
+
+msgid "Loop start"
+msgstr "Início do loop (start)"
+
+msgid "Main level"
+msgstr "Volume do master"
+
+msgid "Match key"
+msgstr "Igualar tom"
+
+msgid "Maximise browser"
+msgstr "Maximizar navegador"
+
+msgid "Move grid by seconds"
+msgstr "Mover grid em segundos"
+
+msgid "Move grid earlier"
+msgstr "Mover grid para trás"
+
+msgid "Move grid later"
+msgstr "Mover grid para frente"
+
+msgid "Move grid to playhead"
+msgstr "Mover grid para a agulha"
+
+msgid "Move loop"
+msgstr "Mover loop"
+
+msgid "Move loop by its length"
+msgstr "Mover loop pelo tamanho dele"
+
+msgid "Mute"
+msgstr "Mudo"
+
+msgid "Nudge faster"
+msgstr "Empurrar mais rápido"
+
+msgid "Nudge slower"
+msgstr "Empurrar mais devagar"
+
+msgid "Outro end"
+msgstr "Fim da outro"
+
+msgid "Outro start"
+msgstr "Início da outro"
+
+msgid "Pad mode"
+msgstr "Modo dos pads"
+
+msgid "Pad tab"
+msgstr "Aba dos pads"
+
+msgid "Pad tab page"
+msgstr "Página da aba dos pads"
+
+msgid "Play / pause"
+msgstr "Play / pausa"
+
+msgid "Play from cue"
+msgstr "Tocar do cue"
+
+msgid "Play from start"
+msgstr "Tocar do início"
+
+msgid "Position"
+msgstr "Posição"
+
+msgid "Preview cue"
+msgstr "Cue de pré-escuta"
+
+msgid "Quantize"
+msgstr "Quantizar"
+
+msgid "Quantize size"
+msgstr "Tamanho da quantização"
+
+msgid "Reloop / exit"
+msgstr "Reloop / sair"
+
+msgid "Reloop and stop"
+msgstr "Reloop e parar"
+
+msgid "Remove loop"
+msgstr "Remover loop"
+
+msgid "Repeat"
+msgstr "Repetir"
+
+msgid "Reset channel fader"
+msgstr "Restaurar fader do canal"
+
+msgid "Reset crossfader"
+msgstr "Restaurar crossfader"
+
+msgid "Reset gain"
+msgstr "Restaurar ganho"
+
+msgid "Reset key"
+msgstr "Restaurar tom"
+
+msgid "Reset tempo"
+msgstr "Restaurar andamento"
+
+msgid "Reset waveform zoom"
+msgstr "Restaurar zoom da waveform"
+
+msgid "Reverse"
+msgstr "Reverso"
+
+msgid "Reverse roll (censor)"
+msgstr "Reverso com retorno (censor)"
+
+msgid "Rewind"
+msgstr "Retroceder"
+
+msgid "Scratch"
+msgstr "Scratch"
+
+msgid "Scratch (platter touch)"
+msgstr "Scratch (toque no prato)"
+
+msgid "Set cue"
+msgstr "Marcar cue"
+
+msgid "Set tempo range, keeping tempo"
+msgstr "Faixa de andamento, mantendo o andamento"
+
+msgid "Slicer on"
+msgstr "Slicer ligado"
+
+msgid "Slip mode"
+msgstr "Modo slip"
+
+msgid "Split cue"
+msgstr "Cue dividido"
+
+msgid "Stop"
+msgstr "Parar"
+
+msgid "Stop at cue"
+msgstr "Parar no cue"
+
+msgid "Stutter play"
+msgstr "Play gaguejado"
+
+msgid "Sync"
+msgstr "Sync"
+
+msgid "Sync leader"
+msgstr "Líder do sync"
+
+msgid "Sync once"
+msgstr "Sync uma vez"
+
+msgid "Sync phase"
+msgstr "Sync de fase"
+
+msgid "Talk over"
+msgstr "Talk over"
+
+msgid "Talk-over ducking"
+msgstr "Abaixar música no talk over"
+
+msgid "Tap tempo"
+msgstr "Tap tempo"
+
+msgid "Tempo"
+msgstr "Andamento"
+
+msgid "Tempo direction"
+msgstr "Direção do andamento"
+
+msgid "Tempo down"
+msgstr "Andamento abaixo"
+
+msgid "Tempo down a little"
+msgstr "Andamento um pouco abaixo"
+
+msgid "Tempo range"
+msgstr "Faixa de andamento"
+
+msgid "Tempo up"
+msgstr "Andamento acima"
+
+msgid "Tempo up a little"
+msgstr "Andamento um pouco acima"
+
+msgid "Waveform zoom"
+msgstr "Zoom da waveform"
+
+msgid "Zoom waveform in"
+msgstr "Aproximar waveform"
+
+msgid "Zoom waveform out"
+msgstr "Afastar waveform"
+
+msgid "Set bar 1 here"
+msgstr "Marcar tempo 1 aqui"
+
+msgid "Add grid anchor"
+msgstr "Adicionar âncora do grid"
+
+msgid "Remove grid anchor"
+msgstr "Remover âncora do grid"
+
+msgid "Move anchor earlier"
+msgstr "Mover âncora para trás"
+
+msgid "Move anchor later"
+msgstr "Mover âncora para frente"
+
+msgid "Half the grid tempo"
+msgstr "Metade do BPM do grid"
+
+msgid "Double the grid tempo"
+msgstr "Dobro do BPM do grid"
+
+msgid "Clear grid"
+msgstr "Limpar grid"
+
+msgid "Reset grid"
+msgstr "Restaurar grid"
+
+msgid "Undo grid change"
+msgstr "Desfazer mudança no grid"
+
+msgid "Grid tempo up"
+msgstr "BPM do grid acima"
+
+msgid "Grid tempo down"
+msgstr "BPM do grid abaixo"
+
+msgid "Scroll list"
+msgstr "Rolar lista"
+
+msgid "Up"
+msgstr "Subir"
+
+msgid "Down"
+msgstr "Descer"
+
+msgid "Open or load item"
+msgstr "Abrir ou carregar item"
+
+msgid "Open or close folder"
+msgstr "Abrir ou fechar pasta"
+
+msgid "Load into a stopped deck"
+msgstr "Carregar num deck parado"
+
+msgid "Add to Automix"
+msgstr "Adicionar ao Automix"
+
+msgid "Add to top of Automix"
+msgstr "Adicionar no topo do Automix"
+
+msgid "Next playlist"
+msgstr "Próxima playlist"
+
+msgid "Previous playlist"
+msgstr "Playlist anterior"
+
+msgid "Scroll playlists"
+msgstr "Rolar playlists"
+
+msgid "Next panel"
+msgstr "Próximo painel"
+
+msgid "Previous panel"
+msgstr "Painel anterior"
+
+msgid "Sort by column"
+msgstr "Ordenar por coluna"
+
+msgid "Show linked tracks"
+msgstr "Mostrar faixas ligadas"
+
+msgid "Bigger text"
+msgstr "Texto maior"
+
+msgid "Smaller text"
+msgstr "Texto menor"
+
+msgid "Folders or tracks"
+msgstr "Pastas ou faixas"
+
+msgid "Left / right"
+msgstr "Esquerda / direita"
+
+msgid "Left"
+msgstr "Esquerda"
+
+msgid "Right"
+msgstr "Direita"
+
+msgid "Mic & aux"
+msgstr "Mic e aux"
+
+msgid "Effects"
+msgstr "Efeitos"
+msgid "The grid type: Auto follows the music's tempo where it drifts, Fixed keeps one tempo, Flexible keeps every anchor"
+msgstr "O tipo de grid: Auto segue o andamento da música onde ele varia, Fixo mantém um andamento só, Flexível mantém todas as âncoras"
+
+msgid "controller"
+msgstr "controlador"
+

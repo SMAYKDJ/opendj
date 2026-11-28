@@ -46,6 +46,7 @@ mod automix_order;
 mod automix_phrases;
 mod backup;
 mod apc_pads;
+mod i18n;
 mod beat_counter;
 mod broadcast;
 mod browser;
@@ -813,6 +814,8 @@ fn run(graphics: Rc<graphics::Choice>) -> Result<(), Box<dyn std::error::Error>>
         .collect();
     let samples = saved.is_empty();
     let library = if samples { sample_library() } else { saved };
+    // Portuguese unless Settings say English; before the window opens.
+    i18n::select();
     let app = AppWindow::new()?;
     {
         use slint::winit_030::{EventResult, WinitWindowAccessor};

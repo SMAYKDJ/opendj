@@ -925,9 +925,14 @@ impl Deck {
                 self.loop_end = self.loop_start + (self.loop_end - self.loop_start) * scale;
             }
         }
-        let by = take_value(&self.c.grid_move);
+        // A knob fine-tuning the grid moves it a millisecond a step.
+        let by = take_value(&self.c.grid_move) + take_value(&self.c.grid_nudge) * 0.001;
         if by != 0.0 {
             self.grid_edit = Some((GridEdit::Drag(by), self.seconds()));
+        }
+        let tempo = take_value(&self.c.grid_tempo);
+        if tempo != 0.0 {
+            self.grid_edit = Some((GridEdit::Tempo(tempo * 0.01), self.seconds()));
         }
         for action in actions.into_iter().flatten() {
             let enabled = self.c.loop_enabled.get_bool();

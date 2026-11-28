@@ -732,7 +732,7 @@ component MapBar inherits Rectangle {
         padding-left: 16px;
         padding-right: 8px;
         spacing: 12px;
-        Text { text: MapMode.walking || MapMode.asking-decks || MapMode.asking-device ? "MAPPING WIZARD" : "MIDI MAP"; color: Theme.lilac-text; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; vertical-alignment: center; }
+        Text { text: MapMode.walking || MapMode.asking-decks || MapMode.asking-device ? @tr("MAPPING WIZARD") : @tr("MIDI MAP"); color: Theme.lilac-text; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; vertical-alignment: center; }
         if MapMode.walking: Text { text: MapMode.step; color: Theme.text-dim; font-size: 12px; vertical-alignment: center; }
         // While walking, what to do now; otherwise what was learned last.
         Text { text: MapMode.last != "" && !MapMode.walking ? MapMode.last : MapMode.status; color: Theme.text; font-size: 12px; vertical-alignment: center; }
@@ -747,8 +747,8 @@ component MapBar inherits Rectangle {
         if MapMode.asking-decks: MapBarButton { text: "4 decks"; primary: true; clicked => { MapMode.choose-decks(4); } }
         if MapMode.walking: MapBarButton { text: "Skip"; clicked => { MapMode.skip(); } }
         if MapMode.can-undo: MapBarButton { text: "Undo"; clicked => { MapMode.undo(); } }
-        if !MapMode.walking && !MapMode.asking-decks && !MapMode.asking-device: MapBarButton { text: "Mapping wizard"; clicked => { MapMode.quick-map(""); } }
-        MapBarButton { text: "Done"; primary: !MapMode.asking-decks && !MapMode.asking-device; clicked => { MapMode.done(); } }
+        if !MapMode.walking && !MapMode.asking-decks && !MapMode.asking-device: MapBarButton { text: @tr("Mapping wizard"); clicked => { MapMode.quick-map(""); } }
+        MapBarButton { text: @tr("Done"); primary: !MapMode.asking-decks && !MapMode.asking-device; clicked => { MapMode.done(); } }
     }
 }
 
