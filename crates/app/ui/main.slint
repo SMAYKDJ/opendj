@@ -2005,7 +2005,7 @@ export component AppWindow inherits Window {
     // picked tracks).
     // Room the mapped-controls sidebar takes at the window's right edge:
     // the app narrows beside it instead of hiding under it.
-    property <length> map-side: MapMode.active && MapMode.sidebar-open ? 288px : 0px;
+    property <length> map-side: MapMode.active && MapMode.sidebar-open ? 240px : 0px;
     keys := FocusScope {
         // ⌥ (Alt) held turns a drop of tracks into a move; seen before
         // anything with the keys handles them.

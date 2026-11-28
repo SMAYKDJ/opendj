@@ -108,9 +108,12 @@ component GridCell inherits Rectangle {
     // take it as its own largest.
     max-height: 10000px;
     background: !enabled ? transparent : ta.pressed ? Theme.control-pressed : ta.has-hover ? Theme.pill-hover : transparent;
+    // A label longer than the cell (a narrow window, a longer language)
+    // is cut at the cell's edge instead of running into its neighbours.
+    clip: true;
     // Centred on a whole pixel, so icons stay sharp.
     HorizontalLayout {
-        x: round((root.width - self.preferred-width) / 1px / 2) * 1px;
+        x: max(2px, round((root.width - self.preferred-width) / 1px / 2) * 1px);
         width: self.preferred-width;
         spacing: 6px;
         @children

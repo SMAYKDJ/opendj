@@ -26,10 +26,10 @@ msgid "Tap"
 msgstr "Tap"
 
 msgid "Set"
-msgstr "Marcar"
+msgstr "Fixar"
 
 msgid "Add"
-msgstr "Adicionar"
+msgstr "Nova"
 
 msgid "Clear"
 msgstr "Limpar"
