@@ -2233,13 +2233,6 @@ export component AppWindow inherits Window {
                 // widths; in Player, the search box takes their place.
                 // The full logo (mark and wordmark); Light gets the
                 // darker inks.
-                if !player: Image {
-                    source: Theme.light ? @image-url("icons/opendj-logo-light.svg") : @image-url("icons/opendj-logo.svg");
-                    height: 24px;
-                    width: self.height * 1664 / 296;
-                    x: (parent.width - self.width) / 2;
-                    y: (parent.height - self.height) / 2;
-                }
                 HorizontalLayout {
                     padding-left: 4px + traffic-light-inset;
                     padding-right: 4px;
@@ -2254,7 +2247,21 @@ export component AppWindow inherits Window {
                     if !player && layout != 3: FxButton { on <=> root.fx-bar-visible; folded: fx-folded; unfold => { fx-unfold = true; } changed-to(on) => { fx-bar-visible-changed(on); } }
                     if layout == 2 || layout == 4: PadsButton { on <=> root.pads-visible; folded: pads-folded; unfold => { pads-unfold = true; } changed-to(on) => { pads-visible-changed(on); } }
                     if layout == 4: JogsButton { on <=> root.jogs-visible; changed-to(on) => { jogs-visible-changed(on); } }
-                    if !player: Rectangle { horizontal-stretch: 1; }
+                    // The logo sits in the room between the pills: centred on
+                    // the bar while it fits there, slid aside when the pills
+                    // crowd it (the Map MIDI sidebar narrows the bar), and
+                    // hidden when there is no room at all.
+                    if !player: logo-room := Rectangle {
+                        horizontal-stretch: 1;
+                        property <length> logo-w: 24px * 1664 / 296;
+                        if logo-room.width >= logo-room.logo-w + 16px: Image {
+                            source: Theme.light ? @image-url("icons/opendj-logo-light.svg") : @image-url("icons/opendj-logo.svg");
+                            height: 24px;
+                            width: logo-room.logo-w;
+                            x: clamp((root.width - root.map-side) / 2 - logo-room.absolute-position.x - self.width / 2, 8px, logo-room.width - self.width - 8px);
+                            y: (parent.height - self.height) / 2;
+                        }
+                    }
                     // Between the pills, centred on the window (as the
                     // Player bar below is) while there is room, else
                     // pushed aside by the wider group of pills.
