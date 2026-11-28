@@ -44,7 +44,7 @@ import { UsbExport, UsbExportDialog } from "usb_export.slint";
 import { MixedSetEditor, MixedSetUi } from "mixed_set.slint";
 export { MixedSetUi, SetBlock, SetSpan, SetTransitionRow, SetFindingRow, SetFixRow, SetLane } from "mixed_set.slint";
 import { Tour, TourSetup, TourSetupDialog, TourTip, TourOffer } from "tour.slint";
-import { MapMode, MapMidiButton, MappingSidebar, MappingEntry } from "mapmark.slint";
+import { MapMode, MapMidiButton, MappingSidebar, MappingEntry, MapMark } from "mapmark.slint";
 import { RemoteButton, RemoteUi, RemoteDevice } from "remote.slint";
 import { LiveButton, LiveUi } from "live.slint";
 import { ControllerEditor, ControllerEditorOverlay, EditorRow, EditorPart, EditorPanel, EditorOption, EditorSetting } from "controller_editor.slint";
@@ -349,9 +349,9 @@ component Waveform inherits Rectangle {
         VerticalLayout {
             padding: 4px;
             for item[i] in [
-                { text: "Zoom in", enabled: WaveZoom.level < WaveZoom.steps, by: 1 },
-                { text: "Zoom out", enabled: WaveZoom.level > 1, by: -1 },
-                { text: "Reset zoom", enabled: WaveZoom.level != WaveZoom.default-level, by: 0 },
+                { text: @tr("Zoom in"), enabled: WaveZoom.level < WaveZoom.steps, by: 1 },
+                { text: @tr("Zoom out"), enabled: WaveZoom.level > 1, by: -1 },
+                { text: @tr("Reset zoom"), enabled: WaveZoom.level != WaveZoom.default-level, by: 0 },
             ]: Rectangle {
                 height: 24px;
                 background: zta.has-hover && item.enabled ? Theme.panel-raised.brighter(0.3) : transparent;
@@ -388,7 +388,7 @@ component Waveform inherits Rectangle {
                 height: 22px;
                 Text {
                     x: 10px;
-                    text: "Height";
+                    text: @tr("Height");
                     color: Theme.text-dim;
                     font-size: 10px;
                     font-weight: 700;
@@ -420,6 +420,34 @@ component Waveform inherits Rectangle {
                 }
             }
         }
+    }
+    // Zoom out and in, left of the pencil: dimmed until hovered, as the
+    // pencil. Each carries a MapMark, so a controller's buttons can zoom.
+    for z[i] in [{ by: -1, key: "waveform_zoom_down", tip: "−" }, { by: 1, key: "waveform_zoom_up", tip: "+" }]: Rectangle {
+        x: parent.width - 29px - (2 - i) * 24px;
+        y: parent.height - self.height - 5px;
+        width: 22px;
+        height: 22px;
+        border-radius: 5px;
+        property <bool> can: z.by > 0 ? WaveZoom.level < WaveZoom.steps : WaveZoom.level > 1;
+        background: zbta.pressed ? Theme.control-pressed : zbta.has-hover ? Theme.s-000000c0 : transparent;
+        Path {
+            width: 10px;
+            height: 10px;
+            viewbox-width: 10;
+            viewbox-height: 10;
+            stroke: Theme.text;
+            stroke-width: 1.6px;
+            fill: transparent;
+            opacity: !can ? 0.15 : zbta.has-hover ? 1 : 0.4;
+            commands: z.by > 0 ? "M 0 5 L 10 5 M 5 0 L 5 10" : "M 0 5 L 10 5";
+        }
+        zbta := TouchArea {
+            enabled: can;
+            mouse-cursor: pointer;
+            clicked => { WaveZoom.step(z.by); }
+        }
+        MapMark { key: root.group + "," + z.key; corner: 5px; }
     }
     // The pencil: dimmed until hovered, lit while editing.
     if loaded: Rectangle {

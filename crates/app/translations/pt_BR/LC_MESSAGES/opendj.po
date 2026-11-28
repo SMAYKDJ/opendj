@@ -627,3 +627,15 @@ msgstr "O tipo de grid: Auto segue o andamento da música onde ele varia, Fixo m
 msgid "controller"
 msgstr "controlador"
 
+msgid "Zoom in"
+msgstr "Aproximar"
+
+msgid "Zoom out"
+msgstr "Afastar"
+
+msgid "Reset zoom"
+msgstr "Zoom padrão"
+
+msgid "Height"
+msgstr "Altura"
+
