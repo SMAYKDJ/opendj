@@ -2154,8 +2154,7 @@ component TrackMenu inherits PopupWindow {
             // Analysis, and the stores.
             MenuLine {
                 icon: "analyze";
-                text: count > 1 ? "Analisar " + count + " Faixas" : "Analisar Faixa";
-                hint: "BPM · Chave · Waveform";
+                text: count > 1 ? "Analisar " + count + " faixas" : "Analisar faixa";
                 entered => { panel = 0; }
                 clicked => {
                     LibraryEdit.analyze(track-row, track-last);
@@ -2166,7 +2165,6 @@ component TrackMenu inherits PopupWindow {
             if LibraryEdit.unanalyzed-count >= 50: MenuLine {
                 icon: "analyze";
                 text: "Analisar próximas 50";
-                hint: "BPM · Chave · Waveform";
                 entered => { panel = 0; }
                 clicked => {
                     LibraryEdit.analyze-next(50);
@@ -2176,7 +2174,6 @@ component TrackMenu inherits PopupWindow {
             if LibraryEdit.unanalyzed-count >= 100: MenuLine {
                 icon: "analyze";
                 text: "Analisar próximas 100";
-                hint: "BPM · Chave · Waveform";
                 entered => { panel = 0; }
                 clicked => {
                     LibraryEdit.analyze-next(100);
@@ -2186,7 +2183,6 @@ component TrackMenu inherits PopupWindow {
             if LibraryEdit.unanalyzed-count >= 150: MenuLine {
                 icon: "analyze";
                 text: "Analisar próximas 150";
-                hint: "BPM · Chave · Waveform";
                 entered => { panel = 0; }
                 clicked => {
                     LibraryEdit.analyze-next(150);
