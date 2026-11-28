@@ -173,6 +173,7 @@ fn held(control: &str) -> bool {
             | "reverseroll"
     ) || key.ends_with("_activate")
         || key.starts_with("beats_")
+        || (key.starts_with("beatjump_") && key.ends_with("ward"))
         || key == "bpm_tap"
 }
 

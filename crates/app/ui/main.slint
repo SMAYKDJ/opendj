@@ -421,6 +421,10 @@ component Waveform inherits Rectangle {
             }
         }
     }
+    // In Map MIDI, a knob turned over the waveform moves the track a beat
+    // a step (beatjump, relative): the quick way through it, where the
+    // jog moves it finely. Under the zoom buttons and the pencil.
+    MapMark { key: root.group + ",beatjump"; corner: 0px; }
     // Zoom out and in, left of the pencil: dimmed until hovered, as the
     // pencil. Each carries a MapMark, so a controller's buttons can zoom.
     for z[i] in [{ by: -1, key: "waveform_zoom_down", tip: "−" }, { by: 1, key: "waveform_zoom_up", tip: "+" }]: Rectangle {

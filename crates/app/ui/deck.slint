@@ -2550,6 +2550,9 @@ component PadCell inherits Rectangle {
             }
         }
     }
+    // In Map MIDI, a controller's pad can do what this one does (a beat
+    // jump, a loop roll...).
+    if key != "": MapMark { key: root.group + "," + root.key; }
 }
 
 // A KEYBOARD or KEY SHIFT pad, lit while the deck plays at its key shift.
