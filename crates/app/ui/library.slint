@@ -6028,7 +6028,12 @@ component TrackList inherits Rectangle {
                         ab-ta := TouchArea {
                             mouse-cursor: pointer;
                             clicked => {
-                                LibraryEdit.analyze(current >= 0 ? current : 0, current >= 0 ? current : 0);
+                                // -2: every track picked, wherever the cursor is.
+                                if LibraryEdit.picked-count > 1 {
+                                    LibraryEdit.analyze(-2, -2);
+                                } else {
+                                    LibraryEdit.analyze(current >= 0 ? current : 0, current >= 0 ? current : 0);
+                                }
                             }
                         }
                     }

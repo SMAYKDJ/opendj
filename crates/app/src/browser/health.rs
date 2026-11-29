@@ -1331,6 +1331,10 @@ impl Browser {
     /// (every picked row when `first` is one of several picked), or on
     /// every row when `first` is negative.
     pub(crate) fn picked_rows(&self, first: i32, last: i32) -> Vec<usize> {
+        // -2: the tracks picked (several), wherever the cursor is.
+        if first == -2 {
+            return self.picked_many();
+        }
         if first < 0 {
             return self.rows.iter().copied().flatten().collect();
         }
