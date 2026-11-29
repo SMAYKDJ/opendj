@@ -369,6 +369,7 @@ fn deck_function(key: &str, target: &str) -> Function {
         "beats_translate_by" => ("Tempo & sync", "Move grid by seconds"),
         "beats_fine_move" => ("Tempo & sync", "Fine-tune grid"),
         "beats_fine_tempo" => ("Tempo & sync", "Fine-tune grid tempo"),
+        "waveform_zoom_move" => ("View", "Waveform zoom (knob)"),
         "beats_downbeat_here" => ("Tempo & sync", "Set bar 1 here"),
         "beats_downbeat_earlier" => ("Tempo & sync", "Bar 1 a beat earlier"),
         "beats_downbeat_later" => ("Tempo & sync", "Bar 1 a beat later"),

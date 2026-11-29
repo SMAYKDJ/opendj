@@ -639,3 +639,9 @@ msgstr "Zoom padrão"
 msgid "Height"
 msgstr "Altura"
 
+msgid "Waveform zoom (knob)"
+msgstr "Zoom da waveform (knob)"
+
+msgid "View"
+msgstr "Visualização"
+
