@@ -458,6 +458,10 @@ pub fn set_acoustid_key(key: &str) {
 }
 
 /// A saved switch, or `default`.
+/// Whether folders on a cloud drive get a `_tracklist.md` (see
+/// `opendj_engine::folder_index`).
+pub const TRACKLIST_MD: &str = "tracklist_md";
+
 pub fn flag(key: &str, default: bool) -> bool {
     load()[key].as_bool().unwrap_or(default)
 }

@@ -36,6 +36,7 @@ use smooth::{FrameStats, FrameTimer, SmoothClock};
 slint::include_modules!();
 
 mod analysis_queue;
+mod apc_pads;
 mod app_menu;
 mod appearance;
 mod apple_music;
@@ -45,8 +46,6 @@ mod automix;
 mod automix_order;
 mod automix_phrases;
 mod backup;
-mod apc_pads;
-mod i18n;
 mod beat_counter;
 mod broadcast;
 mod browser;
@@ -59,6 +58,7 @@ mod file_drop;
 mod files;
 mod graphics;
 mod groove_box;
+mod i18n;
 mod inbox;
 mod instrument_art;
 mod instrument_knobs;
@@ -69,8 +69,11 @@ mod karaoke_look;
 mod keep_going;
 mod lastfm;
 mod layouts;
+mod license;
 mod list_picker;
 mod list_text;
+mod live;
+mod live_b2b;
 mod live_trace;
 mod lookup;
 mod lrclib;
@@ -92,20 +95,18 @@ mod now_playing_view;
 mod osc;
 mod osc_events;
 mod plugin_display;
+mod prefetch;
 mod prefs;
 mod prep_click;
 mod presets;
 mod put_back;
 mod quality;
 mod quick_search;
-mod live;
-mod live_b2b;
-mod license;
-mod security;
 mod remote;
 mod room_eq;
 mod sampler;
 mod scrobble;
+mod security;
 mod session;
 mod settings;
 mod shortcuts;
@@ -692,9 +693,15 @@ fn main() {
         return;
     }
     if arg1.as_deref() == Some("--create-license") {
-        let email = std::env::args().nth(2).unwrap_or_else(|| "dj@smayk.com".into());
-        let machine_id = std::env::args().nth(3).unwrap_or_else(license::get_machine_id);
-        let tier = std::env::args().nth(4).unwrap_or_else(|| "TIKTOK_PRO".into());
+        let email = std::env::args()
+            .nth(2)
+            .unwrap_or_else(|| "dj@smayk.com".into());
+        let machine_id = std::env::args()
+            .nth(3)
+            .unwrap_or_else(license::get_machine_id);
+        let tier = std::env::args()
+            .nth(4)
+            .unwrap_or_else(|| "TIKTOK_PRO".into());
         if let Ok((pkcs8, pubkey)) = license::generate_keypair() {
             let payload = license::LicensePayload {
                 email: email.clone(),
@@ -816,6 +823,7 @@ fn run(graphics: Rc<graphics::Choice>) -> Result<(), Box<dyn std::error::Error>>
     let library = if samples { sample_library() } else { saved };
     // Portuguese unless Settings say English; before the window opens.
     i18n::select();
+    opendj_engine::folder_index::set_tracklist(settings::flag(settings::TRACKLIST_MD, false));
     let app = AppWindow::new()?;
     {
         use slint::winit_030::{EventResult, WinitWindowAccessor};

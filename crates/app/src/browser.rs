@@ -3502,6 +3502,17 @@ impl Browser {
         }
     }
 
+    /// Starts bringing down the track on `row` if it lives only in the
+    /// cloud, so it loads at once when it goes on a deck.
+    pub(crate) fn prefetch_row(&self, row: i32) {
+        let Some(&Some(id)) = usize::try_from(row).ok().and_then(|r| self.rows.get(r)) else {
+            return;
+        };
+        if let Some(path) = self.library.get(id).and_then(|t| file_path(t)) {
+            crate::prefetch::want(path);
+        }
+    }
+
     /// Replaces the collection, e.g. when the library has been brought up
     /// to date with the music folder.
     pub fn set_library(&mut self, mut library: Vec<Arc<Track>>) {

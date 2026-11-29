@@ -272,7 +272,9 @@ fn entry(path: &Path) -> Option<PathBuf> {
 /// Uses a normalized relative path so the file can be moved or opened on
 /// another computer (macOS, Windows, Linux) without re-analysis.
 pub(crate) fn external_entry(path: &Path) -> Option<PathBuf> {
-    let (vol_root, rel_path) = external_volume(path)?;
+    let Some((vol_root, rel_path)) = external_volume(path) else {
+        return cloud_entry(path);
+    };
     let meta = fs::metadata(path).ok()?;
     let modified = meta
         .modified()
@@ -283,6 +285,20 @@ pub(crate) fn external_entry(path: &Path) -> Option<PathBuf> {
     let h = hash_bytes(norm_rel.as_bytes(), meta.len(), modified);
     let app_folder = crate::paths::app_folder_name();
     Some(vol_root.join(app_folder).join("analysis").join(h))
+}
+
+/// Where `path`'s analysis is kept on the cloud drive it is on (Google
+/// Drive, Dropbox, iCloud Drive…), in `openDJ/analysis` at the drive's top,
+/// so another computer syncing the drive finds it without analysing (or
+/// downloading) the file. Named by the path within the drive, the size and
+/// the modification time in whole seconds, which cloud drives keep.
+fn cloud_entry(path: &Path) -> Option<PathBuf> {
+    let (root, rel) = crate::folder_index::cloud_root(path)?;
+    let (size, secs) = crate::folder_index::stamp(path)?;
+    let norm_rel = rel.to_string_lossy().replace('\\', "/");
+    let h = hash_bytes(norm_rel.as_bytes(), size, u128::from(secs));
+    let app_folder = crate::paths::app_folder_name();
+    Some(root.join(app_folder).join("analysis").join(h))
 }
 
 /// Where `path`'s analysis is kept now, to hand to [`tags_rewritten`]
@@ -527,6 +543,13 @@ pub fn load(path: &Path) -> Option<Analysis> {
 /// If the track is on an external drive, saves both to the drive's `openDJ/analysis`
 /// folder (market standard for portability) and the local system cache.
 pub fn store(path: &Path, analysis: &Analysis) {
+    #[cfg(not(test))]
+    crate::folder_index::note_analysis(
+        path,
+        analysis.bpm,
+        &analysis.key.map(|k| k.name()).unwrap_or_default(),
+        0.0,
+    );
     let encoded = encode(analysis);
     let overview_slices = analysis.waveform.overview(OVERVIEW_SLICES);
 

@@ -2341,6 +2341,14 @@ impl Prefs {
             )
         });
         items.push(switch(
+            settings::TRACKLIST_MD,
+            "Lista .md nas pastas da nuvem",
+            "Nas pastas do Google Drive, Dropbox ou iCloud, o openDJ escreve um _tracklist.md \
+             com título, artista, BPM, tom e duração de cada faixa, para abrir no Obsidian. \
+             O openDJ não lê esse arquivo; o índice dele é o .opendj-index.json.",
+            settings::flag(settings::TRACKLIST_MD, false),
+        ));
+        items.push(switch(
             settings::MOVE_FILES,
             "Move files",
             "Allow openDJ to move files between stage folders.",
@@ -2940,6 +2948,9 @@ impl Prefs {
         }
         if id == crate::scrobble::ENABLED || id == crate::lastfm::ENABLED {
             crate::scrobble::settings_changed();
+        }
+        if id == settings::TRACKLIST_MD {
+            opendj_engine::folder_index::set_tracklist(on);
         }
         if id == settings::MOVE_FILES && on {
             // The library update makes the moves that were waiting.
@@ -4016,8 +4027,16 @@ fn apc_items() -> Vec<PrefItem> {
             ..item(
                 apc_pads::COLOR_KEYS[d],
                 MENU,
-                if d == 0 { "Cor do deck 1" } else { "Cor do deck 2" },
-                if d == 0 { "A cor da 1ª fileira." } else { "A cor da 2ª fileira." },
+                if d == 0 {
+                    "Cor do deck 1"
+                } else {
+                    "Cor do deck 2"
+                },
+                if d == 0 {
+                    "A cor da 1ª fileira."
+                } else {
+                    "A cor da 2ª fileira."
+                },
             )
         });
     }
