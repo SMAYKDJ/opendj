@@ -1004,6 +1004,11 @@ pub(crate) struct LibraryControls {
     /// its parent); in the sources, Enter opens the highlighted one.
     folder_enter: ControlHandle,
     folder_leave: ControlHandle,
+    /// ◀ / ▶ that do what fits the column: in the tracks, load on deck 1 /
+    /// deck 2; in the folders, out of / into the folder; in the sources,
+    /// ▶ opens the highlighted one.
+    browse_left: ControlHandle,
+    browse_right: ControlHandle,
     /// Which pane the browse knob moves in, as Mixxx's `focused_widget`:
     /// 2 the folders, 3 the track list.
     focused_widget: ControlHandle,
@@ -1053,6 +1058,8 @@ impl LibraryControls {
             column_left: lib("ColumnLeft"),
             folder_enter: lib("FolderEnter"),
             folder_leave: lib("FolderLeave"),
+            browse_left: lib("BrowseLeft"),
+            browse_right: lib("BrowseRight"),
             focused_widget: lib("focused_widget"),
         }
     }
@@ -5058,6 +5065,25 @@ impl Browser {
         }
         if take(&self.lib.folder_leave) > 0.0 && focus.get_pane() == BrowserPane::Folders {
             self.navigate_browser(2, 1);
+        }
+        let pressed = [
+            take(&self.lib.browse_left) > 0.0,
+            take(&self.lib.browse_right) > 0.0,
+        ];
+        for way in 0..2usize {
+            if !pressed[way] {
+                continue;
+            }
+            match focus.get_pane() {
+                // Loads below, with the selector's flash.
+                BrowserPane::Content => {
+                    let load = &self.lib.load[way];
+                    load.set(load.get() + 1.0);
+                }
+                BrowserPane::Folders => self.navigate_browser(if way == 0 { 2 } else { 3 }, 1),
+                BrowserPane::Sources if way == 1 => self.navigate_browser(3, 1),
+                _ => {}
+            }
         }
         if take(&self.lib.toggle_sidebar) > 0.0 {
             let edit = app.global::<LibraryEdit>();

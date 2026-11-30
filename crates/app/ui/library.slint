@@ -2867,14 +2867,15 @@ component BrowseMapPads inherits Rectangle {
         HorizontalLayout {
             spacing: 6px;
             for p in [
-                { label: "◀  " + @tr("Column"), key: "[Library],ColumnLeft" },
-                { label: @tr("Column") + "  ▶", key: "[Library],ColumnRight" },
+                { label: @tr("Left: load deck 1 / out of folder"), key: "[Library],BrowseLeft" },
+                { label: @tr("Right: load deck 2 / into folder"), key: "[Library],BrowseRight" },
             ]: Rectangle {
                 height: 30px;
                 border-radius: 5px;
                 background: Theme.panel-raised;
-                Text { text: p.label; color: Theme.text; font-size: 11px; font-weight: 700;
-                       horizontal-alignment: center; vertical-alignment: center; }
+                Text { text: p.label; color: Theme.text; font-size: 10px; font-weight: 700;
+                       horizontal-alignment: center; vertical-alignment: center;
+                       overflow: elide; width: parent.width - 6px; }
                 MapMark { key: p.key; }
             }
         }
@@ -2882,8 +2883,8 @@ component BrowseMapPads inherits Rectangle {
         HorizontalLayout {
             spacing: 6px;
             for p in [
-                { label: "SHIFT + ◀  " + @tr("Out of folder"), key: "[Library],FolderLeave" },
-                { label: "SHIFT + ▶  " + @tr("Into folder"), key: "[Library],FolderEnter" },
+                { label: "SHIFT + ◀  " + @tr("Column"), key: "[Library],ColumnLeft" },
+                { label: "SHIFT + ▶  " + @tr("Column"), key: "[Library],ColumnRight" },
             ]: Rectangle {
                 height: 30px;
                 border-radius: 5px;

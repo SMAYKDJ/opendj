@@ -620,6 +620,8 @@ pub fn describe(group: &str, key: &str) -> Function {
                 "ColumnLeft" => "Column to the left",
                 "FolderEnter" => "Into the folder",
                 "FolderLeave" => "Out of the folder",
+                "BrowseLeft" => "Left: load deck 1 / out of folder",
+                "BrowseRight" => "Right: load deck 2 / into folder",
                 "focused_widget" => "Folders or tracks",
                 "AutoDjAddBottom" => "Add to Automix",
                 "AutoDjAddTop" => "Add to top of Automix",

@@ -738,3 +738,9 @@ msgstr "Entrar na pasta"
 
 msgid "Out of the folder"
 msgstr "Sair da pasta"
+
+msgid "Left: load deck 1 / out of folder"
+msgstr "◀: load Deck 1 / sair da pasta"
+
+msgid "Right: load deck 2 / into folder"
+msgstr "▶: load Deck 2 / entrar na pasta"
