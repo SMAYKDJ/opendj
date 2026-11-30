@@ -6068,7 +6068,7 @@ component TrackList inherits Rectangle {
                     // The list's time, or how many are picked and their time.
                     if LibraryEdit.picked-count < 2: Text { text: duration; color: Theme.text-dim; font-size: 14px; vertical-alignment: center; overflow: elide; }
                     if LibraryEdit.picked-count > 1 && empty-title == "" && !AlbumsUi.grid: Text {
-                        text: LibraryEdit.picked-count + " selected · " + LibraryEdit.picked-time;
+                        text: @tr("{} selected", LibraryEdit.picked-count) + " · " + LibraryEdit.picked-time;
                         color: Theme.lilac-text;
                         font-size: 14px;
                         vertical-alignment: center;

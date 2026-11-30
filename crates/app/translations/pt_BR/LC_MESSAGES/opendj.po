@@ -681,3 +681,30 @@ msgstr "Liga/desliga"
 
 msgid "Talk while held"
 msgstr "Falar (segurando)"
+
+msgid "Analyzing"
+msgstr "Analisando"
+
+msgid "{} of {}"
+msgstr "{} de {}"
+
+msgid "Lyrics"
+msgstr "Letras"
+
+msgid "HQ Stems"
+msgstr "Stems HQ"
+
+msgid "Sound check"
+msgstr "Checagem de som"
+
+msgid "Covers"
+msgstr "Capas"
+
+msgid "Paused"
+msgstr "Pausado"
+
+msgid "{} tasks"
+msgstr "{} tarefas"
+
+msgid "{} selected"
+msgstr "{} selecionadas"

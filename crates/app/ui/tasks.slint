@@ -299,10 +299,10 @@ export component TasksPanel inherits PopupWindow {
 // above it.
 export component TasksRing inherits Rectangle {
     property <bool> lit: ta.has-hover;
-    property <string> label: TasksUi.tasks.length == 0 ? "Done"
-        : TasksUi.all-paused ? "Paused"
+    property <string> label: TasksUi.tasks.length == 0 ? @tr("Done")
+        : TasksUi.all-paused ? @tr("Paused")
         : TasksUi.tasks.length == 1 ? TasksUi.tasks[0].name + " " + TasksUi.tasks[0].count
-        : TasksUi.tasks.length + " tasks";
+        : @tr("{} tasks", TasksUi.tasks.length);
     height: 26px;
     width: row.preferred-width;
     border-radius: 6px;

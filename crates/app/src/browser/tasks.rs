@@ -13,6 +13,7 @@ use opendj_engine::{stems, Source, Track};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use super::{columns, Browser};
+use crate::i18n::{t, tf};
 use crate::{settings, AppWindow, TaskRow, TaskWaiting, TasksUi};
 
 /// How often the panel is worked out again.
@@ -219,8 +220,8 @@ impl Browser {
             let waiting = self.analysis.len() - usize::from(running.is_some());
             rows.push(TaskRow {
                 kind: Task::Analyze as i32,
-                name: "Analyze".into(),
-                count: format!("{n} of {total}").into(),
+                name: t("Analyzing").into(),
+                count: tf("{} of {}", &[&n.to_string(), &total.to_string()]).into(),
                 progress: (n.saturating_sub(1)) as f32 / total.max(1) as f32,
                 left: time_left(self.analysis.time_left()).into(),
                 now: running
@@ -249,7 +250,7 @@ impl Browser {
         if let Some((id, stage, progress)) = self.lyrics_task() {
             rows.push(TaskRow {
                 kind: Task::Lyrics as i32,
-                name: "Lyrics".into(),
+                name: t("Lyrics").into(),
                 count: stage.into(),
                 progress,
                 left: SharedString::new(),
@@ -271,8 +272,8 @@ impl Browser {
             if let Some((done, total)) = progress {
                 rows.push(TaskRow {
                     kind: task as i32,
-                    name: name.into(),
-                    count: format!("{} of {total}", (done + 1).min(total)).into(),
+                    name: t(name).into(),
+                    count: tf("{} of {}", &[&(done + 1).min(total).to_string(), &total.to_string()]).into(),
                     progress: done as f32 / total.max(1) as f32,
                     left: SharedString::new(),
                     now: SharedString::new(),
@@ -366,8 +367,8 @@ impl Browser {
             .collect();
         Some(TaskRow {
             kind: Task::Stems as i32,
-            name: "HQ Stems".into(),
-            count: format!("{} of {total}", (finished + 1).min(total)).into(),
+            name: t("HQ Stems").into(),
+            count: tf("{} of {}", &[&(finished + 1).min(total).to_string(), &total.to_string()]).into(),
             progress: (finished as f32 + fraction) / total.max(1) as f32,
             left: time_left(left).into(),
             now: running
