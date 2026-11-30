@@ -708,3 +708,9 @@ msgstr "{} tarefas"
 
 msgid "{} selected"
 msgstr "{} selecionadas"
+
+msgid "Tracks analysed at once"
+msgstr "Faixas analisadas ao mesmo tempo"
+
+msgid "More at once finishes a big list sooner but works the computer harder. While a deck plays, one track at a time is analysed, gently."
+msgstr "Mais ao mesmo tempo termina uma lista grande mais rápido, mas exige mais do computador. Enquanto um deck toca, é analisada uma faixa por vez, com calma."

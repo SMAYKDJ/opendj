@@ -1409,6 +1409,17 @@ impl Prefs {
                         )
                     },
                     PrefItem {
+                        choices: strings(&["1", "2", "3", "4", "5"]),
+                        chosen: crate::analysis_queue::at_once() as i32 - 1,
+                        ..item(
+                            "analysis_at_once",
+                            SEGMENTED,
+                            "Tracks analysed at once",
+                            "More at once finishes a big list sooner but works the computer \
+                             harder. While a deck plays, one track at a time is analysed, gently.",
+                        )
+                    },
+                    PrefItem {
                         choices: strings(&["Standard", "Beat This!"]),
                         chosen: i32::from(settings::flag("neural_beats", true)),
                         ..item(
@@ -3361,6 +3372,11 @@ impl Prefs {
                 settings::set("xfader_cut_in", json!(cut_in));
                 self.set("[Mixer Profile]", "xFaderCutIn", cut_in);
             }
+            "analysis_at_once" => {
+                let n = index + 1;
+                settings::set(crate::analysis_queue::AT_ONCE, json!(n));
+                crate::analysis_queue::set_at_once(n);
+            }
             "talkover_ducking" => {
                 settings::set("talkover_ducking", json!(index));
                 self.set("[Master]", "talkover_ducking", index as f64);
@@ -4054,8 +4070,8 @@ fn item(id: &str, kind: i32, title: &str, detail: &str) -> PrefItem {
     PrefItem {
         id: id.into(),
         kind,
-        title: title.into(),
-        detail: detail.into(),
+        title: crate::i18n::t(title).into(),
+        detail: crate::i18n::t(detail).into(),
         ..Default::default()
     }
 }

@@ -331,7 +331,7 @@ impl AnalysisQueue {
         let side_by_side = if background::slow_down() {
             1
         } else {
-            self.running.len() as u64
+            limit().min(self.running.len()) as u64
         };
         (ms > 0 && !self.queued.is_empty())
             .then(|| Duration::from_millis(ms * self.queued.len() as u64 / side_by_side))
@@ -366,9 +366,38 @@ fn rest(worked: Duration, generation: &AtomicU64, sent: u64) {
 /// 100 MB for five minutes), and Beat This! runs one track at a time, so
 /// more would mostly wait.
 fn workers() -> usize {
-    std::thread::available_parallelism()
-        .map_or(1, |n| n.get() / 4)
-        .clamp(1, 3)
+    MAX_AT_ONCE
+}
+
+/// The most tracks analysed at once (Settings › Analysis).
+pub const MAX_AT_ONCE: usize = 5;
+/// The setting: how many tracks are analysed at once, 1 to [`MAX_AT_ONCE`].
+pub const AT_ONCE: &str = "analysis_at_once";
+
+/// How many tracks are analysed at once now: the setting, or by default
+/// as many as leave a core free, up to [`MAX_AT_ONCE`].
+pub fn at_once() -> usize {
+    let cores = std::thread::available_parallelism().map_or(2, |n| n.get());
+    let default = cores.saturating_sub(1).clamp(1, MAX_AT_ONCE);
+    (crate::settings::number(AT_ONCE, default as f64) as usize).clamp(1, MAX_AT_ONCE)
+}
+
+static LIMIT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Takes a new [`at_once`] at once: workers past it stand aside.
+pub fn set_at_once(n: usize) {
+    LIMIT.store(n.clamp(1, MAX_AT_ONCE), Ordering::Relaxed);
+}
+
+fn limit() -> usize {
+    match LIMIT.load(Ordering::Relaxed) {
+        0 => {
+            let n = at_once();
+            LIMIT.store(n, Ordering::Relaxed);
+            n
+        }
+        n => n,
+    }
 }
 
 /// One analysis thread. The first always runs (gently while a deck plays);
@@ -388,7 +417,7 @@ struct Worker {
 impl Worker {
     /// Whether this worker should leave tracks to the first one now.
     fn stand_aside(&self) -> bool {
-        self.slot > 0 && background::slow_down()
+        self.slot > 0 && (background::slow_down() || self.slot >= limit())
     }
 
     fn run(self) {
