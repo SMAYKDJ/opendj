@@ -36,6 +36,8 @@ const STREAM: &str = "live_stream";
 const PLATFORM: &str = "live_platform"; // 0 = TikTok, 1 = Instagram, 2 = YouTube
 const ORIENTATION: &str = "live_orientation"; // 0 = 9:16 (Vertical), 1 = 16:9 (Horizontal)
 const RECORD: &str = "live_record";
+const SCREEN_ONLY: &str = "live_screen_only";
+const QUALITY: &str = "live_quality";
 const SERVER: &str = "live_rtmp_server";
 const SERVER_TIKTOK: &str = "live_rtmp_server_tiktok";
 const SERVER_INSTAGRAM: &str = "live_rtmp_server_instagram";
@@ -49,9 +51,16 @@ const KEYCHAIN_TIKTOK: &str = "rtmp_key_tiktok";
 const KEYCHAIN_INSTAGRAM: &str = "rtmp_key_instagram";
 const KEYCHAIN_YOUTUBE: &str = "rtmp_key_youtube";
 
-/// Picture resolutions: 720 × 1280 (vertical) and 1280 × 720 (horizontal) at 30 fps.
-const SIZE_VERTICAL: (u32, u32) = (720, 1280);
-const SIZE_HORIZONTAL: (u32, u32) = (1280, 720);
+/// Picture resolution: 720p or 1080p (`quality` 0 or 1), vertical (9:16)
+/// or horizontal (16:9, `orient` 1), at 30 fps.
+fn size_for(orient: i32, quality: i32) -> (u32, u32) {
+    let (long, short) = if quality == 1 { (1920, 1080) } else { (1280, 720) };
+    if orient == 1 {
+        (long, short)
+    } else {
+        (short, long)
+    }
+}
 const FPS: u32 = 30;
 /// How often the window is copied for the stream, and for the preview only.
 const SCREEN_ON_AIR: Duration = Duration::from_millis(100);
@@ -176,6 +185,7 @@ impl Live {
             "Modo de testes ativo: todas as funções liberadas sem bloqueio.".into()
         });
         ui.set_b2b(settings::flag(MODE, true));
+        ui.set_screen_only(settings::flag(SCREEN_ONLY, false));
         ui.set_dj_a(name_or(DJ_A, "DJ A").into());
         ui.set_dj_b(name_or(DJ_B, "DJ B").into());
         ui.set_rotate_bars(settings::number(ROTATE, 16.0) as i32);
@@ -183,6 +193,7 @@ impl Live {
         ui.set_platform(platform);
         let orient = settings::number(ORIENTATION, 0.0) as i32;
         ui.set_orientation(orient);
+        ui.set_quality(settings::number(QUALITY, 0.0) as i32);
         ui.set_record(settings::flag(RECORD, true));
         let server_val = load_server_for(platform);
         ui.set_server(server_val.into());
@@ -207,6 +218,17 @@ impl Live {
                 if let Some(app) = weak.upgrade() {
                     app.global::<LiveUi>().set_b2b(b2b);
                     app.global::<LiveUi>().set_manual(-1);
+                }
+                live.borrow().apply(&weak);
+            }
+        });
+        ui.on_set_screen_only({
+            let live = live.clone();
+            let weak = weak.clone();
+            move |on| {
+                settings::set(SCREEN_ONLY, json!(on));
+                if let Some(app) = weak.upgrade() {
+                    app.global::<LiveUi>().set_screen_only(on);
                 }
                 live.borrow().apply(&weak);
             }
@@ -276,7 +298,7 @@ impl Live {
                         ui.set_orientation(1);
                         settings::set(ORIENTATION, json!(1));
                         if let Some(session) = &live.borrow().session {
-                            session.set_size(SIZE_HORIZONTAL);
+                            session.set_size(size_for(1, ui.get_quality()));
                         }
                     }
                 }
@@ -287,12 +309,24 @@ impl Live {
             let weak = weak.clone();
             move |orient| {
                 settings::set(ORIENTATION, json!(orient));
-                if let Some(app) = weak.upgrade() {
-                    app.global::<LiveUi>().set_orientation(orient);
-                }
-                let size = if orient == 1 { SIZE_HORIZONTAL } else { SIZE_VERTICAL };
+                let Some(app) = weak.upgrade() else { return };
+                let ui = app.global::<LiveUi>();
+                ui.set_orientation(orient);
                 if let Some(session) = &live.borrow().session {
-                    session.set_size(size);
+                    session.set_size(size_for(orient, ui.get_quality()));
+                }
+            }
+        });
+        ui.on_set_quality({
+            let live = live.clone();
+            let weak = weak.clone();
+            move |q| {
+                settings::set(QUALITY, json!(q));
+                let Some(app) = weak.upgrade() else { return };
+                let ui = app.global::<LiveUi>();
+                ui.set_quality(q);
+                if let Some(session) = &live.borrow().session {
+                    session.set_size(size_for(ui.get_orientation(), q));
                 }
             }
         });
@@ -597,11 +631,7 @@ impl Live {
                 let dir = settings::config_dir()
                     .unwrap_or_else(std::env::temp_dir)
                     .join("live");
-                let size = if ui.get_orientation() == 1 {
-                    SIZE_HORIZONTAL
-                } else {
-                    SIZE_VERTICAL
-                };
+                let size = size_for(ui.get_orientation(), ui.get_quality());
                 Session::start(&dir, size, FPS, l.rate, decks, audio, settings_from(&ui))
             };
             match started {
@@ -1138,6 +1168,7 @@ fn settings_from(ui: &LiveUi) -> Settings {
             } else {
                 "LIVE SET".into()
             },
+            screen_only: ui.get_screen_only(),
             ..Look::default()
         },
         director: director::Config {

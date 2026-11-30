@@ -19,6 +19,8 @@ export global LiveUi {
     in property <bool> ffmpeg-missing;
     // B2B (two DJs) or Solo.
     in property <bool> b2b: true;
+    // Only openDJ's screen, whole, no cameras.
+    in property <bool> screen-only: false;
     in property <string> dj-a: "DJ A";
     in property <string> dj-b: "DJ B";
     // Seconds or bars between shots when nothing happens.
@@ -45,6 +47,8 @@ export global LiveUi {
     in-out property <int> platform: 0;
     // 0 = 9:16 (Vertical), 1 = 16:9 (Horizontal)
     in-out property <int> orientation: 0;
+    // 0 = 720p, 1 = 1080p
+    in-out property <int> quality: 0;
     in property <string> server;
     in property <string> key;
     in property <string> key-status: "";
@@ -78,11 +82,13 @@ export global LiveUi {
     callback toggle-projector();
     callback paste-key();
     callback set-b2b(bool);
+    callback set-screen-only(bool);
     callback set-names(string, string);
     callback set-rotate(int);
     callback set-stream(bool);
     callback set-platform(int);
     callback set-orientation(int);
+    callback set-quality(int);
     callback set-record(bool);
     callback set-server(string);
     callback set-key(string);
@@ -263,6 +269,11 @@ export component LivePanel inherits PopupWindow {
                     choices: ["Solo · 1 DJ", "B2B · 2 DJs"];
                     chosen: LiveUi.b2b ? 1 : 0;
                     picked(i) => { LiveUi.set-b2b(i == 1); }
+                }
+                Choice {
+                    choices: ["Câmera + tela", "Só a tela"];
+                    chosen: LiveUi.screen-only ? 1 : 0;
+                    picked(i) => { LiveUi.set-screen-only(i == 1); }
                 }
                 Rectangle { horizontal-stretch: 1; }
             }
@@ -522,6 +533,15 @@ export component LivePanel inherits PopupWindow {
                         choices: ["📱 9:16 (Vertical)", "🖥 16:9 (Horizontal)"];
                         chosen: LiveUi.orientation;
                         picked(i) => { LiveUi.set-orientation(i); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Label { text: "QUALIDADE"; vertical-alignment: center; }
+                    Choice {
+                        choices: ["720p · 3 Mb/s", "1080p · 6 Mb/s"];
+                        chosen: LiveUi.quality;
+                        picked(i) => { LiveUi.set-quality(i); }
                     }
                 }
                 Field {

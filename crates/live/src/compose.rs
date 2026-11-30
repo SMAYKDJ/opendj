@@ -30,6 +30,8 @@ pub struct Look {
     pub colors: [u32; 2],
     /// Under "openDJ" in the corner, as "B2B BATTLE".
     pub tagline: String,
+    /// Only openDJ's screen, whole, filling the picture: no cameras.
+    pub screen_only: bool,
 }
 
 impl Default for Look {
@@ -38,6 +40,7 @@ impl Default for Look {
             names: ["DJ A".into(), "DJ B".into()],
             colors: [0xb49cff, 0xff9f43],
             tagline: "B2B BATTLE".into(),
+            screen_only: false,
         }
     }
 }
@@ -128,6 +131,9 @@ impl Composer {
 
     /// Draws the picture for `shot` and returns it, RGBA.
     pub fn render(&mut self, look: &Look, shot: &Shot, votes: Option<Votes>) -> &[u8] {
+        if look.screen_only {
+            return self.render_screen_only();
+        }
         if self.is_horizontal() {
             return self.render_horizontal(look, shot, votes);
         }
@@ -357,6 +363,28 @@ impl Composer {
             }
         }
 
+        self.canvas.data()
+    }
+
+    /// openDJ's screen alone, whole (nothing cropped), as big as the
+    /// picture allows, centred on the background.
+    fn render_screen_only(&mut self) -> &[u8] {
+        self.canvas.fill(color(BACKGROUND));
+        let (w, h) = (self.canvas.width() as f32, self.canvas.height() as f32);
+        match self.screen.take() {
+            Some(p) => {
+                let (pw, ph) = (p.width() as f32, p.height() as f32);
+                let k = (w / pw).min(h / ph);
+                let (dw, dh) = (pw * k, ph * k);
+                let area = rect((w - dw) / 2.0, (h - dh) / 2.0, dw, dh);
+                self.image(&p, area, 0.0);
+                self.screen = Some(p);
+            }
+            None => {
+                let s = self.scale;
+                self.text_centered("aguardando a tela do openDJ", w / 2.0, h / 2.0, 14.0 * s, MUTED);
+            }
+        }
         self.canvas.data()
     }
 
@@ -707,6 +735,24 @@ mod tests {
         assert_eq!(&s.rgba[..4], &[10, 20, 30, 255]);
         let small = solid(800, 500, [1, 2, 3]);
         assert_eq!(shrink(small.clone(), 1080), small);
+    }
+
+    #[test]
+    fn screen_only_shows_the_whole_screen() {
+        let mut c = Composer::new(1280, 720);
+        c.set_camera(0, Some(solid(64, 64, [255, 0, 0])));
+        // A 16:10 screen in a 16:9 picture: full height, bars at the sides.
+        c.set_screen(Some(solid(1600, 1000, [0, 255, 0])));
+        let look = Look {
+            screen_only: true,
+            ..Look::default()
+        };
+        c.render(&look, &shot(Scene::Both), None);
+        assert_eq!(px(&c, 640, 5), [0, 255, 0], "top edge is the screen");
+        assert_eq!(px(&c, 640, 715), [0, 255, 0], "bottom edge is the screen");
+        assert_eq!(px(&c, 640, 360), [0, 255, 0]);
+        assert_ne!(px(&c, 10, 360), [255, 0, 0], "no camera");
+        assert_ne!(px(&c, 10, 360), [0, 255, 0], "side bar is background");
     }
 
     #[test]
