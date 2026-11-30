@@ -714,3 +714,27 @@ msgstr "Faixas analisadas ao mesmo tempo"
 
 msgid "More at once finishes a big list sooner but works the computer harder. While a deck plays, one track at a time is analysed, gently."
 msgstr "Mais ao mesmo tempo termina uma lista grande mais rápido, mas exige mais do computador. Enquanto um deck toca, é analisada uma faixa por vez, com calma."
+
+msgid "Column"
+msgstr "Coluna"
+
+msgid "Out of folder"
+msgstr "Sair da pasta"
+
+msgid "Into folder"
+msgstr "Entrar na pasta"
+
+msgid "For the SHIFT row, turn on Usar SHIFT + in the sidebar and use the same pads. Up and down: the round selector."
+msgstr "Para a linha SHIFT, ligue Usar SHIFT + na barra lateral e use os mesmos pads. Subir e descer: o seletor redondo."
+
+msgid "Column to the right"
+msgstr "Coluna à direita"
+
+msgid "Column to the left"
+msgstr "Coluna à esquerda"
+
+msgid "Into the folder"
+msgstr "Entrar na pasta"
+
+msgid "Out of the folder"
+msgstr "Sair da pasta"

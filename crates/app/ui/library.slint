@@ -2843,23 +2843,10 @@ component SourceDragList inherits Rectangle {
 
 // The column of music sources down the left edge. The "..."
 // under them picks which sources are shown; the collection always is.
-struct MapPad { label: string, key: string }
-
-// Map mode's targets for browsing the rail and the folders: a knob tile
-// and separate tiles for pads (previous, next, open) in each column.
+// Map mode's targets for moving through the browser's columns (sources,
+// folders, tracks): a pad each way, and the same pads with SHIFT go into
+// and out of folders. Up and down is the browse knob (the round selector).
 component BrowseMapPads inherits Rectangle {
-    property <[MapPad]> sources: [
-        { label: @tr("Scroll sources"), key: "[Library],SourceKnob" },
-        { label: @tr("Previous source"), key: "[Library],SourcePrev" },
-        { label: @tr("Next source"), key: "[Library],SourceNext" },
-        { label: @tr("Open source"), key: "[Library],SourceOpen" },
-    ];
-    property <[MapPad]> folders: [
-        { label: @tr("Scroll folders"), key: "[Playlist],SelectPlaylist" },
-        { label: @tr("Previous folder"), key: "[Playlist],SelectPrevPlaylist" },
-        { label: @tr("Next folder"), key: "[Playlist],SelectNextPlaylist" },
-        { label: @tr("Open or close folder"), key: "[Playlist],ToggleSelectedSidebarItem" },
-    ];
     width: 300px;
     height: lay.preferred-height;
     border-radius: 8px;
@@ -2869,8 +2856,8 @@ component BrowseMapPads inherits Rectangle {
     drop-shadow-blur: 12px;
     drop-shadow-color: #00000080;
     lay := VerticalLayout {
-        padding: 6px;
-        spacing: 4px;
+        padding: 8px;
+        spacing: 6px;
         Text {
             text: @tr("Map browsing");
             color: Theme.lilac-text;
@@ -2879,28 +2866,43 @@ component BrowseMapPads inherits Rectangle {
         }
         HorizontalLayout {
             spacing: 6px;
-            for column in [root.sources, root.folders]: VerticalLayout {
-                spacing: 4px;
-                for p in column: Rectangle {
-                    height: 24px;
-                    border-radius: 4px;
-                    background: Theme.panel-raised;
-                    Text {
-                        text: p.label;
-                        color: Theme.text;
-                        font-size: 10px;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                        overflow: elide;
-                        width: parent.width - 6px;
-                    }
-                    MapMark { key: p.key; }
-                }
+            for p in [
+                { label: "◀  " + @tr("Column"), key: "[Library],ColumnLeft" },
+                { label: @tr("Column") + "  ▶", key: "[Library],ColumnRight" },
+            ]: Rectangle {
+                height: 30px;
+                border-radius: 5px;
+                background: Theme.panel-raised;
+                Text { text: p.label; color: Theme.text; font-size: 11px; font-weight: 700;
+                       horizontal-alignment: center; vertical-alignment: center; }
+                MapMark { key: p.key; }
             }
+        }
+        // The same pads with SHIFT: arm "Usar SHIFT +" in the sidebar first.
+        HorizontalLayout {
+            spacing: 6px;
+            for p in [
+                { label: "SHIFT + ◀  " + @tr("Out of folder"), key: "[Library],FolderLeave" },
+                { label: "SHIFT + ▶  " + @tr("Into folder"), key: "[Library],FolderEnter" },
+            ]: Rectangle {
+                height: 30px;
+                border-radius: 5px;
+                background: Theme.panel-raised;
+                Text { text: p.label; color: Theme.text; font-size: 10px;
+                       horizontal-alignment: center; vertical-alignment: center;
+                       overflow: elide; width: parent.width - 6px; }
+                MapMark { key: p.key; }
+            }
+        }
+        Text {
+            text: @tr("For the SHIFT row, turn on Usar SHIFT + in the sidebar and use the same pads. Up and down: the round selector.");
+            color: Theme.text-dim;
+            font-size: 9px;
+            wrap: word-wrap;
         }
         Rectangle {
             height: 24px;
-            border-radius: 4px;
+            border-radius: 5px;
             background: Theme.panel-raised;
             Text {
                 text: @tr("Show or hide folders panel");

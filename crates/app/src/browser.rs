@@ -997,6 +997,13 @@ pub(crate) struct LibraryControls {
     source_open: ControlHandle,
     /// Folds or unfolds the folders panel.
     toggle_sidebar: ControlHandle,
+    /// The next column to the right / left: sources, folders, tracks.
+    column_right: ControlHandle,
+    column_left: ControlHandle,
+    /// Into the picked folder (opens it) / out of it (closes it, or up to
+    /// its parent); in the sources, Enter opens the highlighted one.
+    folder_enter: ControlHandle,
+    folder_leave: ControlHandle,
     /// Which pane the browse knob moves in, as Mixxx's `focused_widget`:
     /// 2 the folders, 3 the track list.
     focused_widget: ControlHandle,
@@ -1042,6 +1049,10 @@ impl LibraryControls {
             ],
             source_open: lib("SourceOpen"),
             toggle_sidebar: lib("ToggleSidebar"),
+            column_right: lib("ColumnRight"),
+            column_left: lib("ColumnLeft"),
+            folder_enter: lib("FolderEnter"),
+            folder_leave: lib("FolderLeave"),
             focused_widget: lib("focused_widget"),
         }
     }
@@ -5016,6 +5027,37 @@ impl Browser {
             app.global::<BrowserFocus>()
                 .invoke_focus(BrowserPane::Sources);
             self.navigate_browser(3, 1);
+        }
+        // Columns: one pad each way; with SHIFT (mapped on the shift layer)
+        // the same pads go into and out of folders.
+        let focus = app.global::<BrowserFocus>();
+        if take(&self.lib.column_right) > 0.0 {
+            match focus.get_pane() {
+                BrowserPane::Sources => {
+                    self.settle_rail(true);
+                    focus.invoke_focus(BrowserPane::Folders);
+                }
+                BrowserPane::Folders if focus.get_content_available() => {
+                    focus.invoke_focus(BrowserPane::Content);
+                }
+                _ => {}
+            }
+        }
+        if take(&self.lib.column_left) > 0.0 {
+            match focus.get_pane() {
+                BrowserPane::Content => focus.invoke_focus(BrowserPane::Folders),
+                BrowserPane::Folders => focus.invoke_focus(BrowserPane::Sources),
+                _ => {}
+            }
+        }
+        if take(&self.lib.folder_enter) > 0.0 {
+            match focus.get_pane() {
+                BrowserPane::Sources | BrowserPane::Folders => self.navigate_browser(3, 1),
+                _ => {}
+            }
+        }
+        if take(&self.lib.folder_leave) > 0.0 && focus.get_pane() == BrowserPane::Folders {
+            self.navigate_browser(2, 1);
         }
         if take(&self.lib.toggle_sidebar) > 0.0 {
             let edit = app.global::<LibraryEdit>();
