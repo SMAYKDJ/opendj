@@ -645,3 +645,30 @@ msgstr "Zoom da waveform (knob)"
 msgid "View"
 msgstr "Visualização"
 
+
+msgid "Scroll sources"
+msgstr "Girar fontes"
+
+msgid "Previous source"
+msgstr "Fonte anterior"
+
+msgid "Next source"
+msgstr "Próxima fonte"
+
+msgid "Open source"
+msgstr "Abrir fonte"
+
+msgid "Scroll folders"
+msgstr "Girar pastas"
+
+msgid "Previous folder"
+msgstr "Pasta anterior"
+
+msgid "Next folder"
+msgstr "Próxima pasta"
+
+msgid "Map browsing"
+msgstr "MAPEAR NAVEGAÇÃO"
+
+msgid "Show or hide folders panel"
+msgstr "Mostrar/ocultar painel de pastas"

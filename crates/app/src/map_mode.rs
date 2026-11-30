@@ -57,6 +57,8 @@ struct Step {
     name: String,
     /// The Quick map step it answered.
     walk_at: Option<usize>,
+    /// "" or [`learn::SHIFT_LAYER`]: acts only while SHIFT is held.
+    layer: String,
 }
 
 /// Quick map under way.
@@ -460,6 +462,11 @@ impl Mapper {
                 return;
             }
         }
+        let layer = if g.get_shift_layer() && control != learn::SHIFT_BUTTON {
+            learn::SHIFT_LAYER.to_string()
+        } else {
+            String::new()
+        };
         let step = Step {
             file,
             id: mine.id.clone(),
@@ -468,7 +475,10 @@ impl Mapper {
             control,
             name,
             walk_at: walking.as_ref().map(|(at, _, _)| *at),
+            layer,
         };
+        // SHIFT is asked for one control at a time.
+        g.set_shift_layer(false);
         self.apply(&step, false);
         // A device set to play another deck moves every deck it maps along:
         // what was learned for deck 1 then reaches deck 2, and deck 2's
@@ -512,13 +522,14 @@ impl Mapper {
             return;
         };
         mine.mapping = step.before.clone();
-        let was = learn::learn(
+        let was = learn::learn_on(
             &mut mine.mapping,
             base.as_ref(),
             &step.heard,
             &step.control,
             &step.name,
             keep,
+            &step.layer,
         );
         if let Err(e) = own::save(&dir, &mine) {
             g.set_status(tf("Couldn't save the mapping: {}", &[&e.to_string()]).into());
@@ -528,7 +539,12 @@ impl Mapper {
             c.reload(&step.file);
         }
         let what = describe(&step.control);
-        g.set_last(tf("{} now does {}.", &[&step.name, &what]).into());
+        let name = if step.layer.is_empty() {
+            step.name.clone()
+        } else {
+            format!("SHIFT + {}", step.name)
+        };
+        g.set_last(tf("{} now does {}.", &[&name, &what]).into());
         g.set_replaced(if keep { String::new() } else { was.join(", ") }.into());
         self.refresh_mapped();
     }
@@ -965,13 +981,18 @@ impl Mapper {
                         continue;
                     }
                     let control = match &input.action {
+                        // SHIFT's release row is the same line as its press.
+                        Some(line) if line == "set_var 'shift' 0" => continue,
                         Some(line) => format!("{}{line}", learn::SCRIPT),
                         None => format!("{},{}", input.group, input.key),
                     };
-                    let hardware = layout
+                    let mut hardware = layout
                         .as_ref()
                         .and_then(|l| l.find(status, number).map(|(p, _)| p.label.clone()))
                         .unwrap_or_else(|| opendj_controllers::view::message_text(status, number));
+                    if input.layer.iter().any(|(n, _)| n == learn::SHIFT_LAYER) {
+                        hardware = format!("SHIFT + {hardware}");
+                    }
                     entries.push(MappingEntry {
                         hardware: hardware.into(),
                         function: describe(&control).into(),
@@ -1001,6 +1022,9 @@ impl Mapper {
 fn describe(control: &str) -> String {
     if let Some(line) = control.strip_prefix(learn::SCRIPT) {
         let words: Vec<&str> = line.split_whitespace().collect();
+        if control == learn::SHIFT_BUTTON {
+            return "SHIFT".into();
+        }
         return match words.as_slice() {
             ["deck", d, "set", "'pad_tab'", t] => {
                 let t: u8 = t.parse().unwrap_or(0);

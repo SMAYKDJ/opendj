@@ -27,6 +27,9 @@ export global MapMode {
     in property <bool> can-undo;
     // The controls mapped so far, for the sidebar.
     in property <[MappingEntry]> entries;
+    // The next control picked is learned to act only while SHIFT is held
+    // (turned off again once it's learned).
+    in-out property <bool> shift-layer;
     // The sidebar of mapped controls is showing (MAP MIDI button).
     in-out property <bool> sidebar-open;
     // The control under the pointer, on screen or in the sidebar's list:
@@ -89,6 +92,42 @@ export component MapMidiButton inherits Rectangle {
 
 // The controls mapped so far, as a list on the right of the window while
 // Map mode is on: what each does, and the hardware control that does it.
+export component MapMark inherits Rectangle {
+    in property <string> key;
+    // How round its corners are: half the width for a round control.
+    in property <length> corner: 4px;
+    if MapMode.active: Rectangle {
+        property <bool> armed: MapMode.armed == root.key;
+        property <bool> mapped: MapMode.mapped(root.key, MapMode.tick);
+        // Its line in the sidebar's list is under the pointer.
+        property <bool> spotted: MapMode.hovered == root.key && !ta.has-hover;
+        border-radius: root.corner;
+        background: armed ? Theme.lilac.with-alpha(0.5)
+            : spotted ? Theme.lilac.with-alpha(0.7)
+            : ta.has-hover ? Theme.lilac.with-alpha(0.35)
+            : mapped ? Theme.lilac.with-alpha(0.24) : Theme.lilac.with-alpha(0.08);
+        border-width: armed || spotted ? 2px : 1px;
+        border-color: spotted ? #ffffff : armed ? Theme.lilac : Theme.lilac.with-alpha(mapped ? 0.7 : 0.35);
+        drop-shadow-blur: spotted ? 14px : 0px;
+        drop-shadow-color: Theme.lilac;
+        animate background, drop-shadow-blur { duration: 120ms; }
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            changed has-hover => {
+                if self.has-hover { MapMode.hovered = root.key; }
+                else if MapMode.hovered == root.key { MapMode.hovered = ""; }
+            }
+            clicked => {
+                // A first click picks it, mapped or not, so a new control
+                // can replace what it has; a click on the one picked takes
+                // its mapping away.
+                if armed && mapped { MapMode.remove(root.key); }
+                else { MapMode.pick(root.key); }
+            }
+        }
+    }
+}
+
 export component MappingSidebar inherits Rectangle {
     width: 280px; background: Theme.panel; border-width: 1px;
     border-color: Theme.lilac.with-alpha(0.4); clip: true;
@@ -111,6 +150,44 @@ export component MappingSidebar inherits Rectangle {
                                commands: "M 1 1 L 9 9 M 9 1 L 1 9"; }
                     }
                 }
+            }
+        }
+        // SHIFT: which button is SHIFT, and whether the next control
+        // learned needs it held (SHIFT + pad).
+        HorizontalLayout {
+            height: 40px;
+            padding-top: 6px; padding-bottom: 6px;
+            spacing: 6px;
+            shift-ta := TouchArea {
+                horizontal-stretch: 1;
+                mouse-cursor: pointer;
+                clicked => { MapMode.shift-layer = !MapMode.shift-layer; }
+                Rectangle {
+                    border-radius: 6px;
+                    border-width: 1px;
+                    border-color: MapMode.shift-layer ? Theme.lilac : Theme.border;
+                    background: MapMode.shift-layer ? Theme.lilac.with-alpha(0.35)
+                        : shift-ta.has-hover ? Theme.n-ffffff10 : transparent;
+                    Text {
+                        text: MapMode.shift-layer ? "SHIFT + … (próximo)" : "Usar SHIFT +";
+                        color: MapMode.shift-layer ? Theme.text : Theme.text-dim;
+                        font-size: 10px; font-weight: 700;
+                        horizontal-alignment: center; vertical-alignment: center;
+                    }
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: Theme.border;
+                Text {
+                    text: "Definir botão SHIFT";
+                    color: Theme.text-dim;
+                    font-size: 10px; font-weight: 700;
+                    horizontal-alignment: center; vertical-alignment: center;
+                }
+                MapMark { key: "script:set_var 'shift' 1"; corner: 6px; }
             }
         }
         Rectangle { height: 1px; background: Theme.border; }
@@ -179,38 +256,3 @@ export component MappingSidebar inherits Rectangle {
     }
 }
 
-export component MapMark inherits Rectangle {
-    in property <string> key;
-    // How round its corners are: half the width for a round control.
-    in property <length> corner: 4px;
-    if MapMode.active: Rectangle {
-        property <bool> armed: MapMode.armed == root.key;
-        property <bool> mapped: MapMode.mapped(root.key, MapMode.tick);
-        // Its line in the sidebar's list is under the pointer.
-        property <bool> spotted: MapMode.hovered == root.key && !ta.has-hover;
-        border-radius: root.corner;
-        background: armed ? Theme.lilac.with-alpha(0.5)
-            : spotted ? Theme.lilac.with-alpha(0.7)
-            : ta.has-hover ? Theme.lilac.with-alpha(0.35)
-            : mapped ? Theme.lilac.with-alpha(0.24) : Theme.lilac.with-alpha(0.08);
-        border-width: armed || spotted ? 2px : 1px;
-        border-color: spotted ? #ffffff : armed ? Theme.lilac : Theme.lilac.with-alpha(mapped ? 0.7 : 0.35);
-        drop-shadow-blur: spotted ? 14px : 0px;
-        drop-shadow-color: Theme.lilac;
-        animate background, drop-shadow-blur { duration: 120ms; }
-        ta := TouchArea {
-            mouse-cursor: pointer;
-            changed has-hover => {
-                if self.has-hover { MapMode.hovered = root.key; }
-                else if MapMode.hovered == root.key { MapMode.hovered = ""; }
-            }
-            clicked => {
-                // A first click picks it, mapped or not, so a new control
-                // can replace what it has; a click on the one picked takes
-                // its mapping away.
-                if armed && mapped { MapMode.remove(root.key); }
-                else { MapMode.pick(root.key); }
-            }
-        }
-    }
-}

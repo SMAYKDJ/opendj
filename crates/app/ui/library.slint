@@ -375,6 +375,8 @@ export global BrowserPanels {
 }
 
 export global LibraryEdit {
+    // Bumped by a controller's "Show or hide folders panel".
+    in-out property <int> fold-presses;
     // Colors a crate can have (see CrateColors).
     out property <[color]> list-colors: CrateColors.colors;
     // Gives the crate at a sidebar row a color (-1 for none) or an icon.
@@ -2841,6 +2843,77 @@ component SourceDragList inherits Rectangle {
 
 // The column of music sources down the left edge. The "..."
 // under them picks which sources are shown; the collection always is.
+struct MapPad { label: string, key: string }
+
+// Map mode's targets for browsing the rail and the folders: a knob tile
+// and separate tiles for pads (previous, next, open) in each column.
+component BrowseMapPads inherits Rectangle {
+    property <[MapPad]> sources: [
+        { label: @tr("Scroll sources"), key: "[Library],SourceKnob" },
+        { label: @tr("Previous source"), key: "[Library],SourcePrev" },
+        { label: @tr("Next source"), key: "[Library],SourceNext" },
+        { label: @tr("Open source"), key: "[Library],SourceOpen" },
+    ];
+    property <[MapPad]> folders: [
+        { label: @tr("Scroll folders"), key: "[Playlist],SelectPlaylist" },
+        { label: @tr("Previous folder"), key: "[Playlist],SelectPrevPlaylist" },
+        { label: @tr("Next folder"), key: "[Playlist],SelectNextPlaylist" },
+        { label: @tr("Open or close folder"), key: "[Playlist],ToggleSelectedSidebarItem" },
+    ];
+    width: 300px;
+    height: lay.preferred-height;
+    border-radius: 8px;
+    background: Theme.browser;
+    border-width: 1px;
+    border-color: Theme.lilac.with-alpha(0.5);
+    drop-shadow-blur: 12px;
+    drop-shadow-color: #00000080;
+    lay := VerticalLayout {
+        padding: 6px;
+        spacing: 4px;
+        Text {
+            text: @tr("Map browsing");
+            color: Theme.lilac-text;
+            font-size: 10px;
+            font-weight: 700;
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            for column in [root.sources, root.folders]: VerticalLayout {
+                spacing: 4px;
+                for p in column: Rectangle {
+                    height: 24px;
+                    border-radius: 4px;
+                    background: Theme.panel-raised;
+                    Text {
+                        text: p.label;
+                        color: Theme.text;
+                        font-size: 10px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        width: parent.width - 6px;
+                    }
+                    MapMark { key: p.key; }
+                }
+            }
+        }
+        Rectangle {
+            height: 24px;
+            border-radius: 4px;
+            background: Theme.panel-raised;
+            Text {
+                text: @tr("Show or hide folders panel");
+                color: Theme.text;
+                font-size: 10px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            MapMark { key: "[Library],ToggleSidebar"; }
+        }
+    }
+}
+
 component SourceRail inherits Rectangle {
     property <int> navigation-request: BrowserFocus.request;
     changed navigation-request => { focus-pending = true; }
@@ -8142,6 +8215,15 @@ export component Browser inherits HorizontalLayout {
     in-out property <bool> lists-out;
     // The source whose lists the panel shows, to tell a second click.
     property <int> lists-for: source;
+    // A controller folds or unfolds the folders panel.
+    property <int> fold-requests: LibraryEdit.fold-presses;
+    changed fold-requests => {
+        if !narrow {
+            BrowserPanels.lists-folded[layout] = !lists-folded;
+            BrowserPanels.changed();
+            lists-out = false;
+        }
+    }
     // A click in the track list while the side panel is over it.
     callback side-dismissed();
     // On a narrow window the lists panel and the side panel both lie over
@@ -8394,6 +8476,44 @@ export component Browser inherits HorizontalLayout {
                 spotify-disconnect => { spotify-disconnect(); }
                 spotify-refresh => { spotify-refresh(); }
             }
+        }
+        // A handle on its right edge folds it away; folded, the same
+        // handle at the track list's left edge brings it back. (A second
+        // click on the open source in the rail does the same.)
+        if !narrow: Rectangle {
+            property <bool> folded: !lists-docked;
+            x: folded ? 0px : parent.width - 14px;
+            y: (parent.height - 44px) / 2;
+            width: 14px;
+            height: 44px;
+            z: 3;
+            border-radius: 4px;
+            background: fold-touch.has-hover ? Theme.panel-raised : Theme.browser;
+            border-width: 1px;
+            border-color: Theme.border;
+            Text {
+                text: folded ? "›" : "‹";
+                color: fold-touch.has-hover ? Theme.text : Theme.text-dim;
+                font-size: 14px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            fold-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    BrowserPanels.lists-folded[layout] = !lists-folded;
+                    BrowserPanels.changed();
+                    lists-out = false;
+                }
+            }
+            MapMark { key: "[Library],ToggleSidebar"; }
+        }
+        // In Map mode: the rail's and the folders' controls, one tile each,
+        // so a knob or separate pads can step and open them.
+        if MapMode.active: BrowseMapPads {
+            x: 6px;
+            y: parent.height - self.height - 6px;
+            z: 4;
         }
         // Its right edge drags it 200 to 360 px wide.
         if lists-docked: PanelEdge {

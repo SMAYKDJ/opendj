@@ -991,6 +991,12 @@ pub(crate) struct LibraryControls {
     folder_steps: [(ControlHandle, f64); 3],
     /// Opens or closes the folder picked in the folders pane.
     toggle_folder: ControlHandle,
+    /// Steps through the sources in the rail (knob, next, previous).
+    source_steps: [(ControlHandle, f64); 3],
+    /// Opens the source highlighted in the rail.
+    source_open: ControlHandle,
+    /// Folds or unfolds the folders panel.
+    toggle_sidebar: ControlHandle,
     /// Which pane the browse knob moves in, as Mixxx's `focused_widget`:
     /// 2 the folders, 3 the track list.
     focused_widget: ControlHandle,
@@ -1029,6 +1035,13 @@ impl LibraryControls {
                 (playlist("SelectPlaylist"), 1.0),
             ],
             toggle_folder: playlist("ToggleSelectedSidebarItem"),
+            source_steps: [
+                (lib("SourceKnob"), 1.0),
+                (lib("SourceNext"), 1.0),
+                (lib("SourcePrev"), -1.0),
+            ],
+            source_open: lib("SourceOpen"),
+            toggle_sidebar: lib("ToggleSidebar"),
             focused_widget: lib("focused_widget"),
         }
     }
@@ -4983,6 +4996,30 @@ impl Browser {
                 if folder_steps > 0 { 1 } else { 0 },
                 folder_steps.saturating_abs(),
             );
+        }
+        let source_steps = self
+            .lib
+            .source_steps
+            .iter()
+            .map(|(c, sign)| take(c) * sign)
+            .sum::<f64>()
+            .round() as i32;
+        if source_steps != 0 {
+            app.global::<BrowserFocus>()
+                .invoke_focus(BrowserPane::Sources);
+            self.navigate_browser(
+                if source_steps > 0 { 1 } else { 0 },
+                source_steps.saturating_abs(),
+            );
+        }
+        if take(&self.lib.source_open) > 0.0 {
+            app.global::<BrowserFocus>()
+                .invoke_focus(BrowserPane::Sources);
+            self.navigate_browser(3, 1);
+        }
+        if take(&self.lib.toggle_sidebar) > 0.0 {
+            let edit = app.global::<LibraryEdit>();
+            edit.set_fold_presses(edit.get_fold_presses().wrapping_add(1));
         }
         self.folders_focused = app.global::<BrowserFocus>().get_pane() == BrowserPane::Folders;
         app.set_folders_focused(self.folders_focused);

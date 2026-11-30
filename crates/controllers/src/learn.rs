@@ -177,6 +177,12 @@ fn held(control: &str) -> bool {
         || key == "bpm_tap"
 }
 
+/// The control that makes a button the mapping's SHIFT: held, it turns the
+/// `shift` layer on (rows learned with [`SHIFT_LAYER`] act only then).
+pub const SHIFT_BUTTON: &str = "script:set_var 'shift' 1";
+/// The layer of a control learned to need SHIFT held.
+pub const SHIFT_LAYER: &str = "shift";
+
 /// Binds what was heard to `control` (`[Channel1],play`, or
 /// [`SCRIPT`] and a line) in the own mapping,
 /// pressing on no layer. What that message did there before goes, unless
@@ -190,21 +196,38 @@ pub fn learn(
     name: &str,
     keep: bool,
 ) -> Vec<String> {
+    learn_on(own, base, heard, control, name, keep, "")
+}
+
+/// [`learn`] on `layer` ("" for none, [`SHIFT_LAYER`] for a control that
+/// acts only while SHIFT is held). The same button keeps what it does on
+/// other layers.
+pub fn learn_on(
+    own: &mut OpenDjMapping,
+    base: Option<&Mapping>,
+    heard: &Heard,
+    control: &str,
+    name: &str,
+    keep: bool,
+    layer: &str,
+) -> Vec<String> {
     let key = (heard.midi.status, heard.midi.number);
     let built = own.build(base, Path::new(""));
+    let wanted = crate::format::parse_layer(layer);
     let before: Vec<_> = built
         .inputs
         .get(&key)
         .map(|list| {
             list.iter()
-                .filter(|i| i.layer.is_empty() && i.when == When::Press)
+                .filter(|i| i.layer == wanted && i.when == When::Press)
                 .cloned()
                 .collect()
         })
         .unwrap_or_default();
+    let on_layer = |r: &Row| r.layer.trim() == layer;
     let same = |r: &Row| {
         (r.midi.status, r.midi.number) == key
-            && r.layer.is_empty()
+            && on_layer(r)
             && r.when == When::Press
             && !r.off
     };
@@ -218,14 +241,14 @@ pub fn learn(
             .rows
             .iter()
             .filter(|r| {
-                r.layer.is_empty()
+                on_layer(r)
                     && matches!(&r.action, Action::Bind { control: c, .. } if c == control)
             })
             .map(|r| (r.midi.status, r.midi.number))
             .collect();
         if !moved.is_empty() {
             own.rows.retain(|r| {
-                !(r.layer.is_empty()
+                !(on_layer(r)
                     && matches!(&r.action, Action::Bind { control: c, .. } if c == control))
             });
             let indicator = light_for_bind(control);
@@ -260,7 +283,20 @@ pub fn learn(
         None => Row::bind(heard.midi, control, &option_names),
     };
     row.name = name.to_string();
+    row.layer = layer.to_string();
     own.rows.push(row);
+    // The SHIFT button turns the layer off again when let go.
+    if control == SHIFT_BUTTON {
+        own.rows.retain(|r| {
+            !((r.midi.status, r.midi.number) == key
+                && r.when == When::Release
+                && matches!(&r.action, Action::Script(l) if l.contains("'shift'")))
+        });
+        let mut up = Row::script(heard.midi, "set_var 'shift' 0");
+        up.when = When::Release;
+        up.name = format!("{name} (release)");
+        own.rows.push(up);
+    }
     // A button held for a push control (CUE, bend, a hot cue) must be heard
     // let go too. Without a base mapping nothing else listens for its Note
     // Off, so CUE would stay in preview and bend stay on.
@@ -269,11 +305,12 @@ pub fn learn(
         let off = Midi::new(0x80 | (heard.midi.status & 0x0F), heard.midi.number);
         own.rows.retain(|r| {
             !((r.midi.status, r.midi.number) == (off.status, off.number)
-                && r.layer.is_empty()
+                && on_layer(r)
                 && r.when == When::Press)
         });
         let mut release = Row::bind(off, control, &option_names);
         release.name = format!("{name} (release)");
+        release.layer = layer.to_string();
         own.rows.push(release);
     }
     // Add a light for button controls that have a known visual indicator,
@@ -281,6 +318,10 @@ pub fn learn(
     // A button that does something else now no longer lights for what it
     // did (a note's lights on any channel: some devices set the brightness
     // by the channel).
+    // The LED shows what the button does without SHIFT.
+    if !layer.is_empty() {
+        return said_before(before, control);
+    }
     if !keep && heard.midi.status & 0xF0 == 0x90 {
         own.lights.retain(|l| {
             !(l.midi.status & 0xF0 == 0x90
@@ -309,6 +350,11 @@ pub fn learn(
             own.lights.push(light);
         }
     }
+    said_before(before, control)
+}
+
+/// What the message did before, in words, leaving out `control` itself.
+fn said_before(before: Vec<crate::mapping::Input>, control: &str) -> Vec<String> {
     let mut said: Vec<String> = Vec::new();
     for i in before {
         if format!("{},{}", i.group, i.key) == control
@@ -433,7 +479,8 @@ mod tests {
             "PLAY",
             false,
         );
-        assert_eq!(own.rows.len(), 1);
+        // (CUE also gets its release row, on the Note Off.)
+        assert_eq!(own.rows.iter().filter(|r| r.midi.status == 0x90).count(), 1);
 
         let mut both = OpenDjMapping::new("Both");
         learn(
@@ -447,6 +494,60 @@ mod tests {
         let built = both.build(Some(&base), &dir);
         let inputs = &built.inputs[&(0x90, 0x0B)];
         assert_eq!(inputs.len(), base.inputs[&(0x90, 0x0B)].len() + 1);
+    }
+
+    #[test]
+    fn shift_and_a_pad_do_another_thing() {
+        let pad = Heard {
+            midi: Midi::new(0x90, 0x10),
+            options: Vec::new(),
+        };
+        let shift = Heard {
+            midi: Midi::new(0x90, 0x62),
+            options: Vec::new(),
+        };
+        let mut own = OpenDjMapping::new("Mine");
+        learn(&mut own, None, &shift, SHIFT_BUTTON, "SHIFT", false);
+        learn(&mut own, None, &pad, "[Library],MoveFocusForward", "Pad", false);
+        learn_on(
+            &mut own,
+            None,
+            &pad,
+            "[Library],MoveFocusBackward",
+            "Pad",
+            false,
+            SHIFT_LAYER,
+        );
+        // SHIFT: down sets the layer, up clears it.
+        let lines: Vec<_> = own
+            .rows
+            .iter()
+            .filter(|r| r.midi.number == 0x62)
+            .filter_map(|r| match &r.action {
+                Action::Script(l) => Some((l.clone(), r.when)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                ("set_var 'shift' 1".to_string(), When::Press),
+                ("set_var 'shift' 0".to_string(), When::Release),
+            ]
+        );
+        // The pad keeps its plain action and gains the shifted one.
+        let pad_rows: Vec<_> = own
+            .rows
+            .iter()
+            .filter(|r| r.midi.number == 0x10)
+            .map(|r| (r.layer.clone(), r.action.clone()))
+            .collect();
+        assert_eq!(pad_rows.len(), 2);
+        assert!(pad_rows.iter().any(|(l, _)| l.is_empty()));
+        assert!(pad_rows.iter().any(|(l, _)| l == SHIFT_LAYER));
+        // Learning the shifted one again replaces only it.
+        learn_on(&mut own, None, &pad, "[Library],GoToItem", "Pad", false, SHIFT_LAYER);
+        assert_eq!(own.rows.iter().filter(|r| r.midi.number == 0x10).count(), 2);
     }
 
     #[test]
