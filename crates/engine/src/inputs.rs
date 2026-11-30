@@ -151,6 +151,11 @@ const DUCK_HOLD: f32 = 0.5;
 /// Time constants of the music going down and coming back up, in seconds.
 const DUCK_ATTACK: f32 = 0.03;
 const DUCK_RELEASE: f32 = 0.6;
+/// Push-to-talk riding the music as a radio host rides the fader
+/// (`[Master],duck_dynamic`): down within this hold of the last word, and
+/// up this fast in the pauses, to halfway (in dB) between ducked and full.
+const RIDE_HOLD: f32 = 0.25;
+const RIDE_RELEASE: f32 = 0.12;
 
 /// The Instrument input's pads, `pad_1` to `pad_16`: the white keys from
 /// middle C up, moved by `octave`, for the Keyboard pad page and
@@ -253,6 +258,9 @@ struct InputControls {
     /// A strip's `peak_db`: its highest peak lately, in dBFS, read past
     /// full scale, for the readout over its meter.
     peak_db: Option<ControlHandle>,
+    /// The microphone's `talkover_hold`: talks over only while held (a
+    /// push-to-talk button), besides `talkover`, which stays on.
+    hold: Option<ControlHandle>,
 }
 
 impl InputControls {
@@ -428,6 +436,7 @@ impl InputControls {
             fx,
             mixer,
             peak_db,
+            hold: (input == MICROPHONE).then(|| reg.push(g, "talkover_hold")),
         }
     }
 }
@@ -489,6 +498,9 @@ pub(crate) struct Input {
     pub(crate) in_mixer: bool,
     /// On and connected: the microphone is talking over the music.
     pub(crate) live: bool,
+    /// The microphone's push-to-talk (`talkover_hold`) is held: the music
+    /// ducks at once, as with Manual ducking, voice or not.
+    pub(crate) held: bool,
 }
 
 impl Input {
@@ -574,6 +586,7 @@ impl Input {
             pfl: false,
             in_mixer: false,
             live: false,
+            held: false,
         }
     }
 
@@ -750,7 +763,8 @@ impl Input {
         };
 
         self.raw[..frames].copy_from_slice(buf);
-        let on = self.c.on.get_bool();
+        self.held = self.c.hold.as_ref().is_some_and(|h| h.get_bool());
+        let on = self.c.on.get_bool() || self.held;
         let (on, live) = match routing {
             Routing::Main => (on && !self.c.mute.get_bool(), on),
             Routing::Deck | Routing::Off => (false, false),
@@ -952,6 +966,11 @@ pub(crate) struct Ducker {
     hold_len: f32,
     attack: f32,
     release: f32,
+    /// `[Master],duck_dynamic`: push-to-talk rides the music (see
+    /// [`RIDE_HOLD`]) instead of holding it down.
+    dynamic: ControlHandle,
+    ride_hold_len: f32,
+    ride_release: f32,
 }
 
 impl Ducker {
@@ -980,7 +999,35 @@ impl Ducker {
             hold_len: DUCK_HOLD * sr,
             attack: coef(DUCK_ATTACK),
             release: coef(DUCK_RELEASE),
+            dynamic: reg.toggle("[Master]", "duck_dynamic"),
+            ride_hold_len: RIDE_HOLD * sr,
+            ride_release: coef(RIDE_RELEASE),
         }
+    }
+
+    /// Whether push-to-talk rides the music, read once per buffer.
+    pub(crate) fn dynamic(&self) -> bool {
+        self.dynamic.get_bool()
+    }
+
+    /// The music's gain for one frame while push-to-talk is held and rides
+    /// it: down to `low` under the voice, up to halfway in the pauses.
+    #[inline]
+    pub(crate) fn ride(&mut self, low: f32, mic: [f32; 2]) -> f32 {
+        let loud = mic[0].abs().max(mic[1].abs()) > DUCK_THRESHOLD;
+        if loud {
+            self.hold = self.ride_hold_len;
+        } else {
+            self.hold = (self.hold - 1.0).max(0.0);
+        }
+        let target = if self.hold > 0.0 { low } else { low.max(1e-4).sqrt() };
+        let k = if target < self.gain {
+            self.attack
+        } else {
+            self.ride_release
+        };
+        self.gain += (target - self.gain) * k;
+        self.gain
     }
 
     /// The mode and how far down the music goes (as a gain), read once per

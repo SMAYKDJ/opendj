@@ -38,6 +38,8 @@ const ORIENTATION: &str = "live_orientation"; // 0 = 9:16 (Vertical), 1 = 16:9 (
 const RECORD: &str = "live_record";
 const SCREEN_ONLY: &str = "live_screen_only";
 const QUALITY: &str = "live_quality";
+const TALK_LIVE_ONLY: &str = "live_talk_live_only";
+const TALK_DYNAMIC: &str = "live_talk_dynamic";
 const SERVER: &str = "live_rtmp_server";
 const SERVER_TIKTOK: &str = "live_rtmp_server_tiktok";
 const SERVER_INSTAGRAM: &str = "live_rtmp_server_instagram";
@@ -186,6 +188,16 @@ impl Live {
         });
         ui.set_b2b(settings::flag(MODE, true));
         ui.set_screen_only(settings::flag(SCREEN_ONLY, false));
+        let talk_dynamic = settings::flag(TALK_DYNAMIC, false);
+        ui.set_talk_dynamic(talk_dynamic);
+        if let Some(c) = registry.get("[Master]", "duck_dynamic") {
+            c.set_bool(talk_dynamic);
+        }
+        let talk_live_only = settings::flag(TALK_LIVE_ONLY, false);
+        ui.set_talk_live_only(talk_live_only);
+        if let Some(c) = registry.get("[Master]", "talkover_live_only") {
+            c.set_bool(talk_live_only);
+        }
         ui.set_dj_a(name_or(DJ_A, "DJ A").into());
         ui.set_dj_b(name_or(DJ_B, "DJ B").into());
         ui.set_rotate_bars(settings::number(ROTATE, 16.0) as i32);
@@ -220,6 +232,32 @@ impl Live {
                     app.global::<LiveUi>().set_manual(-1);
                 }
                 live.borrow().apply(&weak);
+            }
+        });
+        ui.on_set_talk_dynamic({
+            let weak = weak.clone();
+            let registry = registry.clone();
+            move |on| {
+                settings::set(TALK_DYNAMIC, json!(on));
+                if let Some(c) = registry.get("[Master]", "duck_dynamic") {
+                    c.set_bool(on);
+                }
+                if let Some(app) = weak.upgrade() {
+                    app.global::<LiveUi>().set_talk_dynamic(on);
+                }
+            }
+        });
+        ui.on_set_talk_live_only({
+            let weak = weak.clone();
+            let registry = registry.clone();
+            move |on| {
+                settings::set(TALK_LIVE_ONLY, json!(on));
+                if let Some(c) = registry.get("[Master]", "talkover_live_only") {
+                    c.set_bool(on);
+                }
+                if let Some(app) = weak.upgrade() {
+                    app.global::<LiveUi>().set_talk_live_only(on);
+                }
             }
         });
         ui.on_set_screen_only({

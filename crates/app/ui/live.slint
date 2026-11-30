@@ -21,6 +21,10 @@ export global LiveUi {
     in property <bool> b2b: true;
     // Only openDJ's screen, whole, no cameras.
     in property <bool> screen-only: false;
+    // The mic and its ducking only on air (the room keeps the music).
+    in property <bool> talk-live-only: false;
+    // Push-to-talk rides the music between phrases instead of holding it down.
+    in property <bool> talk-dynamic: false;
     in property <string> dj-a: "DJ A";
     in property <string> dj-b: "DJ B";
     // Seconds or bars between shots when nothing happens.
@@ -83,6 +87,8 @@ export global LiveUi {
     callback paste-key();
     callback set-b2b(bool);
     callback set-screen-only(bool);
+    callback set-talk-live-only(bool);
+    callback set-talk-dynamic(bool);
     callback set-names(string, string);
     callback set-rotate(int);
     callback set-stream(bool);
@@ -534,6 +540,40 @@ export component LivePanel inherits PopupWindow {
                         chosen: LiveUi.orientation;
                         picked(i) => { LiveUi.set-orientation(i); }
                     }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Label { text: "MIC"; vertical-alignment: center; }
+                    Choice {
+                        choices: ["Caixas + live", "Só na live"];
+                        chosen: LiveUi.talk-live-only ? 1 : 0;
+                        picked(i) => { LiveUi.set-talk-live-only(i == 1); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Label { text: "AO FALAR"; vertical-alignment: center; }
+                    Choice {
+                        choices: ["Fixa", "Dinâmica"];
+                        chosen: LiveUi.talk-dynamic ? 1 : 0;
+                        picked(i) => { LiveUi.set-talk-dynamic(i == 1); }
+                    }
+                }
+                Text {
+                    text: LiveUi.talk-dynamic
+                        ? "Dinâmica: segurando o botão de falar, a música baixa sob a voz e sobe rápido até a metade nas pausas entre as frases."
+                        : "Fixa: segurando o botão de falar, a música fica baixa até você soltar.";
+                    color: Theme.text-dim;
+                    font-size: 10px;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: LiveUi.talk-live-only
+                        ? "Ao falar, a música baixa e a voz entra só na transmissão; as caixas seguem normais."
+                        : "Ao falar, a música baixa e a voz entra nas caixas e na transmissão.";
+                    color: Theme.text-dim;
+                    font-size: 10px;
+                    wrap: word-wrap;
                 }
                 HorizontalLayout {
                     spacing: 8px;

@@ -702,7 +702,8 @@ component FooterButton inherits Rectangle {
 // microphone's and auxiliary input's levels, EQ and effects.
 component MicButton inherits Rectangle {
     property <int> on-index: Controls.resolve("[Microphone]", "talkover");
-    property <bool> on: Controls.value(on-index, Controls.tick) > 0;
+    property <bool> held: Controls.value(Controls.resolve("[Microphone]", "talkover_hold"), Controls.tick) > 0;
+    property <bool> on: Controls.value(on-index, Controls.tick) > 0 || held;
     property <bool> configured: Controls.value(Controls.resolve("[Microphone]", "input_configured"), Controls.tick) > 0;
     property <color> tint: Theme.mic;
     background: ta.pressed ? Theme.control-pressed : ta.has-hover ? Theme.pill-hover : Theme.pill;
@@ -729,7 +730,7 @@ component MicButton inherits Rectangle {
             fill: transparent;
             commands: "M 3.5 3 A 2.5 2.5 0 0 1 8.5 3 L 8.5 7.5 A 2.5 2.5 0 0 1 3.5 7.5 Z M 1 7 A 5 5 0 0 0 11 7 M 6 12 L 6 15 M 3 15 L 9 15";
         }
-        Text { text: "Mic"; color: on ? tint : Theme.pill-off-text; font-size: 12px; font-weight: 500; vertical-alignment: center; }
+        Text { text: held ? "🎙 FALANDO" : "Mic"; color: on ? tint : Theme.pill-off-text; font-size: 12px; font-weight: held ? 700 : 500; vertical-alignment: center; }
         if configured: VerticalLayout {
             alignment: center;
             VuMeter { group: "[Microphone]"; key: "VuMeter"; width: 4px; height: 16px; segments: 8; }
@@ -743,6 +744,21 @@ component MicButton inherits Rectangle {
             }
         }
         clicked => { Controls.toggle(on-index); }
+    }
+    // Map mode: the left half maps push-to-talk (talks, and ducks, while
+    // held), the right half the on/off.
+    if MapMode.active: HorizontalLayout {
+        spacing: 2px;
+        Rectangle {
+            Text { text: @tr("Hold"); color: Theme.text; font-size: 9px; font-weight: 700;
+                   horizontal-alignment: center; vertical-alignment: center; }
+            MapMark { key: "[Microphone],talkover_hold"; corner: 10px; }
+        }
+        Rectangle {
+            Text { text: @tr("On/off"); color: Theme.text; font-size: 9px; font-weight: 700;
+                   horizontal-alignment: center; vertical-alignment: center; }
+            MapMark { key: "[Microphone],talkover"; corner: 10px; }
+        }
     }
     panel := MicPanel {
         x: 0px;

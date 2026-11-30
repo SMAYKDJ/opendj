@@ -672,3 +672,12 @@ msgstr "MAPEAR NAVEGAÇÃO"
 
 msgid "Show or hide folders panel"
 msgstr "Mostrar/ocultar painel de pastas"
+
+msgid "Hold"
+msgstr "Segurar"
+
+msgid "On/off"
+msgstr "Liga/desliga"
+
+msgid "Talk while held"
+msgstr "Falar (segurando)"

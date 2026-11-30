@@ -1870,6 +1870,11 @@ pub struct Engine {
     click_buf: Vec<Vec<f32>>,
     main_buf: Vec<[f32; 2]>,
     cue_buf: Vec<[f32; 2]>,
+    /// With `talkover_live_only`: the music's ducking and the mic, kept out
+    /// of the main mix, for the live feed alone; and that feed.
+    live_duck: Vec<f32>,
+    live_mic: Vec<[f32; 2]>,
+    live_mix: Vec<[f32; 2]>,
     /// Each deck's and the sampler's own output for this buffer, filled
     /// only when the buffer has room for them (see [`OUTPUT_CHANNELS`]).
     tap_buf: Vec<Vec<[f32; 2]>>,
@@ -2222,6 +2227,9 @@ impl Engine {
                 mixer_dry: vec![[0.0; 2]; BLOCK],
                 click_buf: vec![vec![0.0; BLOCK]; NUM_DECKS],
                 main_buf: vec![[0.0; 2]; BLOCK],
+                live_duck: vec![1.0; BLOCK],
+                live_mic: vec![[0.0; 2]; BLOCK],
+                live_mix: vec![[0.0; 2]; BLOCK],
                 cue_buf: vec![[0.0; 2]; BLOCK],
                 tap_buf: vec![vec![[0.0; 2]; BLOCK]; TAP_SOURCES],
                 tap_delay: vec![
@@ -3579,6 +3587,8 @@ impl Engine {
             input.start(frames, &mut self.fx, input_target(i), on_deck);
         }
         let duck = self.ducker.settings();
+        let live_only = self.master.talkover_live_only.get_bool();
+        let ride = self.ducker.dynamic();
 
         let mut x = self.master.crossfader.get() as f32;
         if self.master.xfader_reverse.get_bool() {
@@ -4439,7 +4449,25 @@ impl Engine {
             let ducked = if external {
                 1.0
             } else {
-                self.ducker.next(duck, mic.live && gm > 0.0, m)
+                // Push-to-talk ducks as Manual does, before a word is said,
+                // or rides the music between phrases.
+                if mic.held && duck.0 != crate::inputs::DUCK_OFF && gm > 0.0 && ride {
+                    self.ducker.ride(duck.1, m)
+                } else {
+                    let mode = if mic.held && duck.0 == crate::inputs::DUCK_AUTO {
+                        (crate::inputs::DUCK_MANUAL, duck.1)
+                    } else {
+                        duck
+                    };
+                    self.ducker.next(mode, mic.live && gm > 0.0, m)
+                }
+            };
+            // Talking only on air: the room keeps the music as it is.
+            let ducked = if live_only && !external {
+                self.live_duck[f] = ducked;
+                1.0
+            } else {
+                ducked
             };
             // The auxiliary inputs, the instrument and the Session play
             // with the music.
@@ -4513,8 +4541,12 @@ impl Engine {
             } else {
                 lerp(mic.level_ramp)
             };
-            for c in 0..2 {
-                main[c] += m[c] * gm;
+            if live_only {
+                self.live_mic[f] = [m[0] * gm, m[1] * gm];
+            } else {
+                for c in 0..2 {
+                    main[c] += m[c] * gm;
+                }
             }
             if mic.pfl {
                 cue[0] += m[0];
@@ -4740,7 +4772,16 @@ impl Engine {
         self.record.push(rec, 2);
         self.meter.push(rec, 2);
         self.broadcast.push(rec, 2);
-        self.live.push(rec, 2);
+        if live_only && !external && source.is_none() {
+            // On air: the music ducked under the mic, and the mic.
+            for f in 0..frames {
+                let (m, d, v) = (self.main_buf[f], self.live_duck[f], self.live_mic[f]);
+                self.live_mix[f] = [soft_clip(m[0] * d + v[0]), soft_clip(m[1] * d + v[1])];
+            }
+            self.live.push(self.live_mix[..frames].as_flattened(), 2);
+        } else {
+            self.live.push(rec, 2);
+        }
         if !external {
             self.spectrum.push(out, channels);
         }
@@ -8561,6 +8602,44 @@ mod tests {
         let talking = talk(&mut engine, &mut tx, 0.5, sine(1000.0, 0.3));
         let level = level_at(&talking[talking.len() / 2..], 440.0);
         assert!((level / music - 1.0).abs() < 0.03, "{}", level / music);
+    }
+
+    #[test]
+    fn push_to_talk_on_air_only_leaves_the_room_alone() {
+        let (reg, mut engine, mut input) = setup();
+        let deck = |k: &str| reg.get("[Channel1]", k).unwrap();
+        load(&mut input, 0, long_tone_track(440.0, "Am", 10.0));
+        run(&mut engine, 0.05);
+        deck("play").set_bool(true);
+        let (feed, mut tx) = mic_feed();
+        engine.set_input(MICROPHONE, Some(feed));
+        let mut air = engine.take_live_feed().unwrap();
+        air.set_active(true);
+        reg.get("[Master]", "talkover_live_only").unwrap().set_bool(true);
+        let quiet = talk(&mut engine, &mut tx, 0.5, |_| 0.0);
+        let music = level_at(&quiet[quiet.len() / 2..], 440.0);
+        let mut sent = Vec::new();
+        air.drain_into(&mut sent);
+        // Held, with Auto ducking: on air the music goes 12 dB down at once
+        // and the voice is heard; the room hears neither change.
+        reg.get("[Microphone]", "talkover_hold").unwrap().set_bool(true);
+        sent.clear();
+        let room = talk(&mut engine, &mut tx, 0.5, sine(1000.0, 0.3));
+        air.drain_into(&mut sent);
+        let half = |v: &[f32]| v[v.len() / 2..].to_vec();
+        assert!((level_at(&half(&room), 440.0) / music - 1.0).abs() < 0.03);
+        assert!(level_at(&half(&room), 1000.0) < 0.01, "no voice in the room");
+        let on_air = half(&sent);
+        assert!((level_at(&on_air, 440.0) / music - 0.25).abs() < 0.05);
+        assert!(level_at(&on_air, 1000.0) > 0.2, "the voice on air");
+        // Riding: in a pause the music comes back up to halfway (-6 dB).
+        reg.get("[Master]", "duck_dynamic").unwrap().set_bool(true);
+        sent.clear();
+        talk(&mut engine, &mut tx, 0.5, sine(1000.0, 0.3));
+        talk(&mut engine, &mut tx, 1.0, |_| 0.0);
+        air.drain_into(&mut sent);
+        let pause = &sent[sent.len() - 9_600 * 2..];
+        assert!((level_at(pause, 440.0) / music - 0.5).abs() < 0.05);
     }
 
     #[test]

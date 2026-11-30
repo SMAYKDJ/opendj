@@ -842,6 +842,9 @@ pub(crate) struct MasterControls {
     /// loudness meter take: 0 the main mix, 1 to 8 Auxiliary input 1 to 8
     /// as it comes in (a hardware mixer's record out).
     pub(crate) record_source: ControlHandle,
+    /// `[Master] talkover_live_only`: the mic and its ducking reach only
+    /// what goes on air (the live feed); the room hears the music as it is.
+    pub(crate) talkover_live_only: ControlHandle,
 }
 
 pub(crate) fn create_global_controls(reg: &ControlRegistry) -> MasterControls {
@@ -928,6 +931,7 @@ pub(crate) fn create_global_controls(reg: &ControlRegistry) -> MasterControls {
             crate::inputs::NUM_AUXILIARIES as f64,
             Behavior::Free,
         ),
+        talkover_live_only: reg.toggle("[Master]", "talkover_live_only"),
         vu_l: reg.indicator("[Master]", "VuMeterL", 1.0),
         vu_r: reg.indicator("[Master]", "VuMeterR", 1.0),
         // Mixxx keeps its ReplayGain switch in the [ReplayGain] group too.

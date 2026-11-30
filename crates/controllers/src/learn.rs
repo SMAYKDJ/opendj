@@ -175,6 +175,7 @@ fn held(control: &str) -> bool {
         || key.starts_with("beats_")
         || (key.starts_with("beatjump_") && key.ends_with("ward"))
         || key == "bpm_tap"
+        || key == "talkover_hold"
 }
 
 /// The control that makes a button the mapping's SHIFT: held, it turns the

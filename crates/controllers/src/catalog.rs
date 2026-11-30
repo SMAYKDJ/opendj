@@ -401,6 +401,7 @@ fn deck_function(key: &str, target: &str) -> Function {
         "orientation" => ("Mixer", "Crossfader side"),
         "mute" => ("Mixer", "Mute"),
         "talkover" => ("Mic & aux", "Talk over"),
+        "talkover_hold" => ("Mic & aux", "Talk while held"),
         "pad_panel" => ("Pads", "Pad mode"),
         "pad_tab" => ("Pads", "Pad tab"),
         "slicer_enabled" => ("Pads", "Slicer on"),
@@ -661,6 +662,7 @@ pub fn describe(group: &str, key: &str) -> Function {
             };
             let name = match key {
                 "talkover" => "Talk over".into(),
+                "talkover_hold" => "Talk while held".into(),
                 "pregain" => "Gain".into(),
                 "volume" => "Level".into(),
                 "pfl" => "Headphone cue".into(),
