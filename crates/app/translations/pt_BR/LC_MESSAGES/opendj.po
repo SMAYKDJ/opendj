@@ -2542,3 +2542,15 @@ msgstr "De quem uma faixa mantém título, nota e cor."
 
 msgid "Your own lines, ticked by hand (Option+1–9 in Prep). Clear a line to take it away."
 msgstr "Suas próprias linhas, marcadas à mão (Option+1–9 no Preparo). Apague uma linha para tirá-la."
+
+msgid "Moved {} to {}."
+msgstr "{} movida(s) para {}."
+
+msgid "Moved {} to {}; {} couldn't move (open, or a file of that name is there)."
+msgstr "{} movida(s) para {}; {} não deu para mover (aberta num deck, ou já existe um arquivo com esse nome lá)."
+
+msgid "Move {} here"
+msgstr "Mover {} para cá"
+
+msgid "Already in {}."
+msgstr "Já estão em {}."

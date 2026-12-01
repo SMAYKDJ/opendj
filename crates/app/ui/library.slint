@@ -4126,7 +4126,8 @@ component FolderTree inherits Rectangle {
                         }
                     }
                     // Tracks dragged from the list onto one of the DJ's lists or
-                    // crates join it; dropped on a stage, they move there.
+                    // crates join it; dropped on a stage, or on a folder in
+                    // Files, their files move there.
                     // A dragged list or folder goes before, into or after
                     // the row, by which part of it the pointer is over.
                     drop := DropArea {
@@ -4140,7 +4141,8 @@ component FolderTree inherits Rectangle {
                             }
                             cell.zone = -1;
                             cell.badge = LibraryEdit.drop-badge(i, e.data, TrackDrag.alt-held);
-                            (((f.editable && (f.kind == 2 || f.kind == 17)) || f.stage) && LibraryEdit.accepts-drop(i, e.data)) ? DragAction.copy : DragAction.none
+                            // In Files, any folder takes tracks: their files move there.
+                            (((f.editable && (f.kind == 2 || f.kind == 17)) || f.stage || source == 1) && LibraryEdit.accepts-drop(i, e.data)) ? DragAction.copy : DragAction.none
                         }
                         dropped(e) => {
                             drag-ended();

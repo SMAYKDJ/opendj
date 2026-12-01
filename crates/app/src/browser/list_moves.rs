@@ -466,6 +466,16 @@ impl Browser {
     /// What a track drag would do on tree row `row`: "Add 3" or "Move 3",
     /// or nothing when it can't go there.
     pub(super) fn drop_badge(&self, row: usize, data: &DataTransfer, moving: bool) -> String {
+        // A folder in Files: the files move there.
+        if self.tree == super::FILES && self.own_list_at(row).is_none() && self.dir_at(row).is_some() {
+            let n = match dragged(data) {
+                Some(Dragged::Rows(first, last)) => self.chosen_rows(first, last).len(),
+                Some(Dragged::Side(_, first, last)) => last + 1 - first,
+                Some(Dragged::Deck(_)) => 1,
+                None => return String::new(),
+            };
+            return crate::i18n::tf("Move {} here", &[&n.to_string()]);
+        }
         let Some(list) = self.own_list_at(row) else {
             return String::new();
         };

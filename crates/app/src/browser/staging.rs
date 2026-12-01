@@ -323,6 +323,111 @@ impl Browser {
         self.refresh_prep();
     }
 
+    /// Moves the files of the tracks at `indices` into the folder `dir`, on
+    /// whatever disk it is (another disk copies, then removes the original),
+    /// keeping their analysis, cues and stage, as one batch Undo takes back.
+    /// Tracks from Files join the collection first, so the move is kept.
+    pub(super) fn move_to_dir(&mut self, indices: &[usize], dir: &Path) {
+        if self.adopt(indices) > 0 {
+            self.refresh_rows();
+        }
+        if !self.saved() {
+            return;
+        }
+        let mut planned: HashSet<PathBuf> = HashSet::new();
+        let mut picked: Vec<(usize, PathBuf)> = Vec::new();
+        for &i in indices {
+            let Some(t) = self.library.get(i).filter(|t| !is_browsed(t)) else {
+                continue;
+            };
+            let Some(path) = file_path(t) else { continue };
+            if path.parent() == Some(dir) {
+                continue;
+            }
+            let Some(to) = stages::destination_in(dir, path, |p| {
+                p.exists() || planned.contains(p) || self.path_index.contains_key(p)
+            }) else {
+                continue;
+            };
+            planned.insert(to.clone());
+            picked.push((i, to));
+        }
+        let folder = dir
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| dir.display().to_string());
+        if picked.is_empty() {
+            self.set_files_status(crate::i18n::tf("Already in {}.", &[&folder]));
+            return;
+        }
+        let Some(db) = &mut self.db else { return };
+        let changes: Vec<Change> = picked
+            .iter()
+            .map(|(i, to)| Change {
+                track: self.library[*i].id,
+                to: Some(to.clone()),
+            })
+            .collect();
+        let batch = match db.relocate(&changes) {
+            Ok(b) => b,
+            Err(e) => {
+                eprintln!("can't move the files: {e}");
+                return;
+            }
+        };
+        let report = match db.apply_batch(batch) {
+            Ok(r) => r,
+            Err(e) => {
+                eprintln!("can't move the files: {e}");
+                return;
+            }
+        };
+        let failed: HashSet<PathBuf> = report
+            .failed
+            .into_iter()
+            .map(|(path, why)| {
+                eprintln!("can't move {}: {why}", path.display());
+                path
+            })
+            .collect();
+        for (i, to) in &picked {
+            let mut t = (*self.library[*i]).clone();
+            if let Some(from) = file_path(&t).map(Path::to_path_buf) {
+                if !failed.contains(&from) {
+                    self.path_index.remove(&from);
+                    self.path_index.insert(to.clone(), *i);
+                    t.source = Source::File(to.clone());
+                }
+            }
+            self.indexed[*i] = Indexed::new(&t);
+            self.library[*i] = Arc::new(t);
+        }
+        self.read_pending_moves();
+        let n = picked.len();
+        let moved = n - failed.len();
+        self.undo = Some(Undo {
+            batch: Some(batch),
+            text: format!("Undo Move to {folder} ({n} track{})", if n == 1 { "" } else { "s" }),
+            restore: Vec::new(),
+            changes: None,
+            relinked: Vec::new(),
+            lists: Vec::new(),
+        });
+        self.set_files_status(if failed.is_empty() {
+            crate::i18n::tf("Moved {} to {}.", &[&moved.to_string(), &folder])
+        } else {
+            crate::i18n::tf(
+                "Moved {} to {}; {} couldn't move (open, or a file of that name is there).",
+                &[&moved.to_string(), &folder, &failed.len().to_string()],
+            )
+        });
+        // The folder listed in Files is read again, without the files that left.
+        self.files.dir = None;
+        self.list_current_dir();
+        self.refresh_tree();
+        self.refresh_rows();
+    }
+
     /// Takes back the last stage change (stages, file moves and all), or
     /// the last merge of copies.
     fn undo_stage(&mut self) {

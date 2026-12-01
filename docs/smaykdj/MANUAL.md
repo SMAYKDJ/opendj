@@ -212,6 +212,17 @@ O **puxador ‹** na borda direita do painel de pastas recolhe o painel; o
 o intervalo, ⌘+clique para somar ou tirar uma. Shift+↑/↓ também estende a
 seleção. O cabeçalho mostra "N selecionadas · tempo total".
 
+**Mover arquivos para outra pasta (organizar por gênero)**: na aba
+**Folders**, selecione as músicas na lista (por exemplo, olhando o BPM para
+achar as que estão no gênero errado) e **arraste até a pasta certa** na
+coluna de pastas. Aparece "Mover N para cá" e, ao soltar, os **arquivos
+mudam de lugar de verdade**, em qualquer disco: Google Drive, HD, SSD ou
+pendrive. Entre discos diferentes, o openDJ copia e só apaga o original
+depois que a cópia termina. Análise, cues, grid e notas vão junto. As
+faixas da aba Folders entram na coleção antes de mover. **Desfazer** volta
+tudo para onde estava. Se já existir um arquivo com o mesmo nome no
+destino, o novo ganha " (2)" no nome.
+
 **Etapas** (Ajustes › Coleção): **Entrada** (onde chega música nova), **Em
 preparo** e **Pronta para tocar**.
 

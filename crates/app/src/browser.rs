@@ -2230,6 +2230,12 @@ impl Browser {
                     } else if let Some((stage, dir)) = b.stage_at(i as usize) {
                         let ids = b.dropped_tracks(&data);
                         b.change_stage(&ids, stage, dir.as_deref());
+                    } else if b.tree == FILES {
+                        // Onto a folder in Files: the files move there.
+                        if let Some(dir) = b.dir_at(i as usize) {
+                            let ids = b.dropped_tracks(&data);
+                            b.move_to_dir(&ids, &dir);
+                        }
                     }
                 }
             })
