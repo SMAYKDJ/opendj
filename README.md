@@ -1,7 +1,23 @@
-> **Edição SMAYKDJ** — fork do openDJ com ajustes próprios (botão MAP MIDI,
-> progresso dos stems HQ e a especificação de transmissão para o TikTok).
-> Veja [docs/smaykdj](docs/smaykdj/README.md) e o
-> [histórico de ajustes](docs/smaykdj/CHANGELOG.md).
+> ## 🎧 openDJ — edição SMAYKDJ
+>
+> Fork do [openDJ](https://github.com/openwave-studio/opendj) (v0.9.5) com
+> personalizações para tocar com a **AKAI APC Key 25 mk2** e fazer **live no
+> YouTube, TikTok e Instagram**. Obrigado ao **dj_nahuel** pelo projeto!
+>
+> - APC Key 25 mk2: LEDs por função, PLAY/CUE estilo CDJ, frases nas fileiras de cima, navegação no browser com ◀ ▶ e SHIFT
+> - Map MIDI com barra lateral, SHIFT + botão, exportar e backup automático
+> - Seletor estilo CDJ na tela; grid fino e zoom da waveform mapeáveis
+> - Microfone para live: falar segurando, redução só na live, modo dinâmico
+> - Live: só a tela, só os decks, 1080p, "tocando agora", tracklist com capítulos, checagem antes de entrar, celular como câmera
+> - Biblioteca: análise de 5 faixas por vez, "combinam com o que toca", Google Drive sem baixar
+> - Mixer com knobs estilo Pioneer DJM; interface em português
+>
+> 📖 **[Manual em português](docs/smaykdj/MANUAL.md)** ·
+> [O que mudou](docs/smaykdj/CHANGELOG.md) ·
+> [Notas da versão v0.9.5-smaykdj.1](docs/smaykdj/releases/v0.9.5-smaykdj.1.md) ·
+> [Como compilar](docs/smaykdj/README.md#como-compilar-no-mac)
+>
+> *Abaixo, o README original do openDJ.*
 
 # openDJ
 
