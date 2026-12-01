@@ -484,10 +484,10 @@ export component SideKnob inherits Rectangle {
             key: ["parameter3", "parameter2", "parameter1", "super1"][place];
             tour-id: self.group + "," + self.key;
             // The filter knob plays the chosen Color FX, and says which.
-            label: place == 3 ? (cfx >= 1 && cfx <= EffectList.color-fx.length ? EffectList.color-fx[cfx - 1] : "Filter") : caps ? ["Hi", "Mid", "Low"][place] : ["High", "Mid", "Low"][place];
-            // Arc knobs from the centre, each band in its waveform colour;
-            // the label shows the value under the pointer.
-            look: 4;
+            label: place == 3 ? (cfx >= 1 && cfx <= EffectList.color-fx.length ? EffectList.color-fx[cfx - 1] : "Filter") : ["High", "Mid", "Low"][place];
+            // Black knobs with a white line, named in white under them, as
+            // on a DJM; the label shows the value under the pointer.
+            look: 5;
             readout: place == 3 ? (self.label == "Filter" ? 2 : 0) : 1;
             arc-color: [Theme.band-high, Theme.band-mid, Theme.band-low, Theme.accent][place];
             // A right click on the filter knob picks its Color FX.
@@ -663,13 +663,13 @@ component ChannelGrid inherits HorizontalLayout {
             VerticalLayout {
                 width: 36px;
                 alignment: start;
-                Knob { group: "[Channel1]"; key: "pregain"; label: "Gain"; size: 28px; look: 4; readout: 1; caps: true; arc-color: Theme.accent; }
+                Knob { group: "[Channel1]"; key: "pregain"; label: "Gain"; size: 28px; look: 5; readout: 1; caps: true; arc-color: Theme.accent; }
             }
             VerticalLayout { alignment: start; padding-top: 2px; ModeStack { } }
             VerticalLayout {
                 width: 36px;
                 alignment: start;
-                Knob { group: "[Channel2]"; key: "pregain"; label: "Gain"; size: 28px; look: 4; readout: 1; caps: true; arc-color: Theme.accent; }
+                Knob { group: "[Channel2]"; key: "pregain"; label: "Gain"; size: 28px; look: 5; readout: 1; caps: true; arc-color: Theme.accent; }
             }
         }
         HorizontalLayout {
