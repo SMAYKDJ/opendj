@@ -52,6 +52,8 @@ export global MapMode {
     // Removes the mapping for a control (by its key) from all controllers.
     callback remove(key: string);
     callback undo();
+    // Copies the mapping in use to Downloads.
+    callback export();
     // The last control does what it did before too.
     callback keep-both();
     // Starts Quick map for the controller on `port` ("" for the one
@@ -139,6 +141,21 @@ export component MappingSidebar inherits Rectangle {
                 spacing: 8px;
                 Text { text: "CONTROLES MAPEADOS"; color: Theme.lilac-text; font-size: 10px;
                        font-weight: 700; letter-spacing: 0.8px; vertical-alignment: center; horizontal-stretch: 1; }
+                // A copy of the mapping in Downloads, to keep or share.
+                export-btn := TouchArea {
+                    width: 62px; mouse-cursor: pointer;
+                    clicked => { MapMode.export(); }
+                    Rectangle {
+                        y: 6px; height: 24px;
+                        border-radius: 6px;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        background: export-btn.has-hover ? Theme.n-ffffff18 : transparent;
+                        Text { text: "Exportar"; color: export-btn.has-hover ? Theme.text : Theme.text-dim;
+                               font-size: 10px; font-weight: 700;
+                               horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                }
                 close-btn := TouchArea {
                     width: 24px; mouse-cursor: pointer;
                     clicked => { MapMode.sidebar-open = false; }

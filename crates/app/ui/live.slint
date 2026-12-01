@@ -23,6 +23,11 @@ export global LiveUi {
     in property <bool> screen-only: false;
     // The window cut above the browser: decks, waveforms and mixer only.
     in property <bool> decks-only: false;
+    // "Now playing" in a corner of the picture, and the track it shows.
+    in property <bool> now-playing: true;
+    in property <string> now-playing-text;
+    // The last broadcast's tracklist, "00:00 Artist – Title" a line.
+    in property <string> tracklist;
     // The mic and its ducking only on air (the room keeps the music).
     in property <bool> talk-live-only: false;
     // Push-to-talk rides the music between phrases instead of holding it down.
@@ -90,6 +95,8 @@ export global LiveUi {
     callback set-b2b(bool);
     callback set-screen-only(bool);
     callback set-decks-only(bool);
+    callback set-now-playing(bool);
+    callback copy-tracklist();
     callback set-talk-live-only(bool);
     callback set-talk-dynamic(bool);
     callback set-names(string, string);
@@ -482,7 +489,7 @@ export component LivePanel inherits PopupWindow {
                 }
             }
             Text {
-                text: "Aponte a câmera dos celulares para os QR codes (mesma rede Wi-Fi). Toque em Mostrar detalhes › Visitar o site.";
+                text: "Celular e Mac na mesma rede Wi-Fi (não use os dados móveis). Leia o QR code com a câmera do celular. No Android (Chrome), no aviso de \"conexão não particular\" toque em Avançado › Continuar para o site; no iPhone, Mostrar detalhes › Visitar o site. Depois toque em Ligar câmera e permita. Se não conectar, libere o openDJ no Firewall do Mac (Ajustes do Sistema › Rede › Firewall).";
                 color: Theme.text-dim;
                 font-size: 10px;
                 wrap: word-wrap;
@@ -547,6 +554,55 @@ export component LivePanel inherits PopupWindow {
                         choices: ["📱 9:16 (Vertical)", "🖥 16:9 (Horizontal)"];
                         chosen: LiveUi.orientation;
                         picked(i) => { LiveUi.set-orientation(i); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Label { text: "TOCANDO AGORA"; vertical-alignment: center; }
+                    Choice {
+                        choices: ["Mostrar", "Ocultar"];
+                        chosen: LiveUi.now-playing ? 0 : 1;
+                        picked(i) => { LiveUi.set-now-playing(i == 0); }
+                    }
+                }
+                if LiveUi.now-playing-text != "": Text {
+                    text: "No ar: " + LiveUi.now-playing-text;
+                    color: Theme.text-dim;
+                    font-size: 10px;
+                    overflow: elide;
+                }
+                if LiveUi.tracklist != "": VerticalLayout {
+                    spacing: 4px;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Label { text: "TRACKLIST DA ÚLTIMA LIVE"; vertical-alignment: center; }
+                        Rectangle { horizontal-stretch: 1; }
+                        copy-ta := TouchArea {
+                            width: 130px;
+                            height: 24px;
+                            mouse-cursor: pointer;
+                            clicked => { LiveUi.copy-tracklist(); }
+                            Rectangle {
+                                border-radius: 5px;
+                                background: copy-ta.has-hover ? Theme.accent.with-alpha(0.35) : Theme.accent.with-alpha(0.18);
+                                Text { text: "Copiar para o YouTube"; color: Theme.lilac-text; font-size: 11px; font-weight: 600;
+                                       horizontal-alignment: center; vertical-alignment: center; }
+                            }
+                        }
+                    }
+                    Rectangle {
+                        height: min(140px, tl-text.preferred-height + 12px);
+                        border-radius: 6px;
+                        background: Theme.panel-raised;
+                        clip: true;
+                        tl-text := Text {
+                            x: 8px; y: 6px;
+                            width: parent.width - 16px;
+                            text: LiveUi.tracklist;
+                            color: Theme.text;
+                            font-size: 11px;
+                            wrap: word-wrap;
+                        }
                     }
                 }
                 HorizontalLayout {

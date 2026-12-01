@@ -124,6 +124,8 @@ impl Mapper {
         let e = m.clone();
         g.on_undo(move || e.borrow_mut().undo());
         let e = m.clone();
+        g.on_export(move || e.borrow_mut().export());
+        let e = m.clone();
         g.on_keep_both(move || e.borrow_mut().keep_both());
         let e = m.clone();
         g.on_quick_map(move |port| e.borrow_mut().quick_map(&port));
@@ -561,6 +563,55 @@ impl Mapper {
             file.to_string()
         };
         Mapping::load(&dir.join(file)).ok()
+    }
+
+    /// Copies the own mapping each controller runs to Downloads, named
+    /// after it, and shows the last one in Finder.
+    fn export(&mut self) {
+        let (Some(dir), Some(home), Some(app)) = (
+            settings::own_mappings_dir(),
+            opendj_engine::paths::home_dir(),
+            self.app.upgrade(),
+        ) else {
+            return;
+        };
+        let out = home.join("Downloads");
+        let mut done: Vec<std::path::PathBuf> = Vec::new();
+        for (_, file) in self.ports() {
+            let from = if is_own_file(&file) {
+                dir.join(&file)
+            } else {
+                match settings::controller_version(&file) {
+                    Some(id) => own::path(&dir, &id),
+                    None => continue,
+                }
+            };
+            let Some(m) = OwnMapping::read(&from) else {
+                continue;
+            };
+            let name: String = m
+                .name
+                .chars()
+                .map(|c| if c.is_alphanumeric() || " -_".contains(c) { c } else { '_' })
+                .collect();
+            let to = out.join(format!("{name}.opendj-mapping.json"));
+            if std::fs::copy(&from, &to).is_ok() {
+                done.push(to);
+            }
+        }
+        let g = app.global::<MapMode>();
+        match done.last() {
+            Some(last) => {
+                g.set_last(tf("Exported to Downloads: {}", &[&last
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default()]).into());
+                if cfg!(target_os = "macos") {
+                    let _ = std::process::Command::new("open").arg("-R").arg(last).spawn();
+                }
+            }
+            None => g.set_last(t("Nothing mapped to export yet.").into()),
+        }
     }
 
     /// The own mapping that changes for the controller running `file`:

@@ -38,6 +38,7 @@ const ORIENTATION: &str = "live_orientation"; // 0 = 9:16 (Vertical), 1 = 16:9 (
 const RECORD: &str = "live_record";
 const SCREEN_ONLY: &str = "live_screen_only";
 const DECKS_ONLY: &str = "live_decks_only";
+const NOW_PLAYING: &str = "live_now_playing";
 const QUALITY: &str = "live_quality";
 const TALK_LIVE_ONLY: &str = "live_talk_live_only";
 const TALK_DYNAMIC: &str = "live_talk_dynamic";
@@ -120,6 +121,13 @@ pub struct Live {
     clipboard_timer: Timer,
     last_clipboard_text: String,
     clipboard_status_time: Option<Instant>,
+    /// The deck on air and its "Artist – Title", and since when it is.
+    on_air_track: Option<(usize, String, Instant)>,
+    /// This broadcast's tracks: seconds into it, and "Artist – Title".
+    tracklist: Vec<(f64, String)>,
+    was_on_air: bool,
+    /// Another deck louder than the one on air, and since when.
+    candidate: Option<(usize, String, Instant)>,
 }
 
 impl Live {
@@ -160,6 +168,10 @@ impl Live {
             clipboard_timer: Timer::default(),
             last_clipboard_text: String::new(),
             clipboard_status_time: None,
+            on_air_track: None,
+            tracklist: Vec::new(),
+            was_on_air: false,
+            candidate: None,
         }));
 
         {
@@ -190,6 +202,7 @@ impl Live {
         ui.set_b2b(settings::flag(MODE, true));
         ui.set_screen_only(settings::flag(SCREEN_ONLY, false));
         ui.set_decks_only(settings::flag(DECKS_ONLY, false));
+        ui.set_now_playing(settings::flag(NOW_PLAYING, true));
         let talk_dynamic = settings::flag(TALK_DYNAMIC, false);
         ui.set_talk_dynamic(talk_dynamic);
         if let Some(c) = registry.get("[Master]", "duck_dynamic") {
@@ -259,6 +272,28 @@ impl Live {
                 }
                 if let Some(app) = weak.upgrade() {
                     app.global::<LiveUi>().set_talk_live_only(on);
+                }
+            }
+        });
+        ui.on_set_now_playing({
+            let live = live.clone();
+            let weak = weak.clone();
+            move |on| {
+                settings::set(NOW_PLAYING, json!(on));
+                if let Some(app) = weak.upgrade() {
+                    app.global::<LiveUi>().set_now_playing(on);
+                }
+                live.borrow().apply(&weak);
+            }
+        });
+        ui.on_copy_tracklist({
+            let weak = weak.clone();
+            move || {
+                if let Some(app) = weak.upgrade() {
+                    let text = app.global::<LiveUi>().get_tracklist().to_string();
+                    if !text.is_empty() {
+                        live_b2b::copy_to_clipboard(&text);
+                    }
                 }
             }
         });
@@ -802,13 +837,110 @@ impl Live {
         let (Some(s), Some(app)) = (&self.session, weak.upgrade()) else {
             return;
         };
-        let new = settings_from(&app.global::<LiveUi>());
+        let mut new = settings_from(&app.global::<LiveUi>());
+        new.look.now_playing = self.now_playing_shown(&app.global::<LiveUi>());
         s.update(|cur| {
             *cur = Settings {
                 votes: cur.votes,
                 ..new
             }
         });
+    }
+
+    /// The track the audience hears: of the decks playing a track, the one
+    /// with its volume fader highest. A new deck takes over once it has
+    /// been louder for a few seconds, so a mix's overlap doesn't flicker.
+    fn on_air_deck(&self, app: &AppWindow) -> Option<(usize, String)> {
+        use slint::Model as _;
+        let decks = app.get_decks();
+        let mut best: Option<(usize, f64, String)> = None;
+        for d in 0..NUM_DECKS.min(decks.row_count()) {
+            let group = format!("[Channel{}]", d + 1);
+            let get = |k: &str| self.registry.get(&group, k).map_or(0.0, |c| c.get());
+            if get("play") < 0.5 {
+                continue;
+            }
+            let info = decks.row_data(d).unwrap_or_default();
+            let (artist, title) = (info.artist.trim().to_string(), info.title.trim().to_string());
+            if title.is_empty() {
+                continue;
+            }
+            let text = if artist.is_empty() { title } else { format!("{artist} – {title}") };
+            let volume = get("volume");
+            if best.as_ref().is_none_or(|(_, v, _)| volume > *v) {
+                best = Some((d, volume, text));
+            }
+        }
+        best.map(|(d, _, t)| (d, t))
+    }
+
+    /// What the picture shows as "now playing", if switched on.
+    fn now_playing_shown(&self, ui: &LiveUi) -> Option<String> {
+        if !ui.get_now_playing() {
+            return None;
+        }
+        self.on_air_track.as_ref().map(|(_, t, _)| t.clone())
+    }
+
+    /// Follows the track on air: the picture's "now playing", and while on
+    /// air the tracklist, which is shown when the broadcast ends.
+    fn follow_on_air_track(&mut self, app: &AppWindow, on_air: bool, seconds: f64) {
+        const TAKE_OVER: Duration = Duration::from_secs(6);
+        let ui = app.global::<LiveUi>();
+        if on_air && !self.was_on_air {
+            self.tracklist.clear();
+            ui.set_tracklist("".into());
+            // The track already playing opens the list at 00:00.
+            if let Some((_, t, _)) = &self.on_air_track {
+                self.tracklist.push((0.0, t.clone()));
+            }
+        }
+        if !on_air && self.was_on_air && !self.tracklist.is_empty() {
+            let text = tracklist_text(&self.tracklist);
+            ui.set_tracklist(text.clone().into());
+            save_tracklist(&text);
+        }
+        self.was_on_air = on_air;
+        let now = Instant::now();
+        let heard = self.on_air_deck(app);
+        let changed = match (&self.on_air_track, heard) {
+            (_, None) => {
+                self.candidate = None;
+                None
+            }
+            (None, Some((d, t))) => Some((d, t)),
+            (Some((cd, ct, _)), Some((d, t))) if (*cd, ct.as_str()) == (d, t.as_str()) => {
+                self.candidate = None;
+                None
+            }
+            // The same deck with a new track: at once.
+            (Some((cd, _, _)), Some((d, t))) if *cd == d => Some((d, t)),
+            // Another deck: once it has been the loudest for a while, so a
+            // mix's overlap doesn't flicker.
+            (Some(_), Some((d, t))) => match &self.candidate {
+                Some((pd, pt, since)) if (*pd, pt.as_str()) == (d, t.as_str()) => {
+                    (now.duration_since(*since) >= TAKE_OVER).then_some((d, t))
+                }
+                _ => {
+                    self.candidate = Some((d, t, now));
+                    None
+                }
+            },
+        };
+        if let Some((d, t)) = changed {
+            self.candidate = None;
+            self.on_air_track = Some((d, t.clone(), now));
+            if on_air && self.tracklist.last().is_none_or(|(_, last)| *last != t) {
+                self.tracklist.push((seconds.max(0.0), t));
+            }
+            let shown = self.now_playing_shown(&ui);
+            if let Some(s) = &self.session {
+                s.update(|cur| cur.look.now_playing = shown.clone());
+            }
+            ui.set_now_playing_text(
+                self.on_air_track.as_ref().map(|(_, t, _)| t.as_str()).unwrap_or("").into(),
+            );
+        }
     }
 
     fn go(&self, app: &AppWindow) {
@@ -908,6 +1040,7 @@ impl Live {
         ui.set_cam2_status(camera_text(&cams[1]).into());
         ui.set_on_air(st.on_air);
         ui.set_time(clock(st.seconds).into());
+        self.follow_on_air_track(app, st.on_air, st.seconds as f64);
         ui.set_health(
             if st.output.fps > 0.0 {
                 format!(
@@ -1204,6 +1337,44 @@ impl Live {
     }
 }
 
+/// The tracklist as YouTube reads chapters: "00:00 Artist – Title", one a
+/// line, the first at 00:00 (YouTube needs that), hours when the set is
+/// longer than one.
+fn tracklist_text(list: &[(f64, String)]) -> String {
+    let long = list.last().is_some_and(|(s, _)| *s >= 3600.0);
+    list.iter()
+        .enumerate()
+        .map(|(i, (secs, track))| {
+            let t = if i == 0 { 0 } else { secs.round() as u64 };
+            let stamp = if long {
+                format!("{}:{:02}:{:02}", t / 3600, t / 60 % 60, t % 60)
+            } else {
+                format!("{:02}:{:02}", t / 60, t % 60)
+            };
+            format!("{stamp} {track}")
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Keeps the tracklist in openDJ's folder (`live-tracklists`), named by
+/// when the broadcast ended.
+fn save_tracklist(text: &str) {
+    let Some(dir) = settings::config_dir().map(|d| d.join("live-tracklists")) else {
+        return;
+    };
+    let name = chrono_name();
+    let _ = std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(dir.join(name), text));
+}
+
+/// "live-<seconds since 1970>.txt": sortable, and needs no clock crate.
+fn chrono_name() -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    format!("live-{secs}.txt")
+}
+
 fn settings_from(ui: &LiveUi) -> Settings {
     let b2b = ui.get_b2b();
     let manual = match (b2b, ui.get_manual()) {
@@ -1372,4 +1543,17 @@ fn civil(z: i64) -> (i64, u32, u32) {
     let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
     let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
     (yoe + era * 400 + i64::from(m <= 2), m, d)
+}
+
+#[cfg(test)]
+mod tracklist_tests {
+    use super::tracklist_text;
+
+    #[test]
+    fn reads_as_youtube_chapters() {
+        let list = vec![(12.0, "A – One".to_string()), (330.4, "B – Two".to_string())];
+        assert_eq!(tracklist_text(&list), "00:00 A – One\n05:30 B – Two");
+        let long = vec![(0.0, "A".to_string()), (3725.0, "B".to_string())];
+        assert_eq!(tracklist_text(&long), "0:00:00 A\n1:02:05 B");
+    }
 }

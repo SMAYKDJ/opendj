@@ -66,7 +66,13 @@ async function startCamera() {
       video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
     });
   } catch (e) {
-    $("msg").textContent = "Sem acesso à câmera: " + (e.message || e.name);
+    const why = {
+      NotAllowedError: "A câmera foi bloqueada. No Chrome do Android: toque no cadeado (ou ⓘ) ao lado do endereço › Permissões › Câmera › Permitir, e recarregue a página.",
+      NotReadableError: "Outro app está usando a câmera (WhatsApp, Instagram, câmera do sistema). Feche-o e toque em Ligar câmera de novo.",
+      OverconstrainedError: "Esta câmera não aceitou o formato pedido. Toque em Trocar câmera.",
+      NotFoundError: "Nenhuma câmera encontrada neste aparelho.",
+    }[e.name];
+    $("msg").textContent = why || ("Sem acesso à câmera: " + (e.message || e.name));
     return;
   }
   video.srcObject = stream;
@@ -92,7 +98,7 @@ function connect() {
   ws.onclose = () => {
     setLive(false);
     if (replaced) return;
-    status("Reconectando…");
+    status("Reconectando… (o openDJ está aberto e o celular no mesmo Wi-Fi?)");
     setTimeout(connect, 1000);
   };
 }
@@ -117,7 +123,14 @@ function send() {
 
 $("start").onclick = startCamera;
 $("flip").onclick = () => { facing = facing === "user" ? "environment" : "user"; startCamera(); };
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") keepAwake(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    keepAwake();
+    // Android pauses the camera in the background: bring it back.
+    if (stream && stream.getVideoTracks().some((t) => t.readyState === "ended")) startCamera();
+    else video.play().catch(() => {});
+  }
+});
 setInterval(send, 1000 / FPS);
 </script>
 </body>

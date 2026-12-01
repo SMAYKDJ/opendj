@@ -19,8 +19,12 @@ para o mais antigo. As datas seguem o horário de Belém (UTC−3).
 - **Google Drive e outras nuvens:** índice por pasta (`.opendj-index.json`) e análise guardada em `openDJ/analysis` no topo do drive, para listar sem baixar; `_tracklist.md` opcional para o Obsidian; pré-carregamento da faixa selecionada.
 - **Waveform:** zoom − / + e knob de zoom mapeáveis; ajuste fino de grid mapeável.
 
+- **Live:** caixa "Tocando agora" no vídeo com artista e título da faixa no ar (troca sozinha quando outro deck fica mais alto por alguns segundos); tracklist com horários ao terminar a live, pronta para colar na descrição do YouTube (capítulos), guardada também em `live-tracklists`.
+- **Celular Android como câmera:** instruções no painel (aviso do Chrome, Wi-Fi, firewall) e mensagens de erro claras na página da câmera; a câmera volta sozinha ao reabrir o app.
+- **Mapeamentos:** cópia automática em `Documentos/openDJ/Mapeamentos` a cada mudança, e botão **Exportar** na barra do Map MIDI (salva em Downloads).
+
 ### Mudado
-- Tradução pt-BR de boa parte da interface: decks, mixer, lista de músicas, menus, tarefas em segundo plano e títulos dos Ajustes.
+- Tradução pt-BR de boa parte da interface, incluindo as descrições dos Ajustes: decks, mixer, lista de músicas, menus, tarefas em segundo plano e títulos dos Ajustes.
 
 ### Corrigido
 - Zoom da waveform ignorava pressões repetidas.

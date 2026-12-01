@@ -2338,3 +2338,207 @@ msgstr "Player"
 
 msgid "APC Key 25"
 msgstr "APC Key 25"
+
+msgid "Exported to Downloads: {}"
+msgstr "Exportado para Downloads: {}"
+
+msgid "Nothing mapped to export yet."
+msgstr "Nada mapeado para exportar ainda."
+
+msgid "A deck's gain knob makes its large waveform taller or shorter."
+msgstr "O ganho de um deck deixa a waveform grande dele mais alta ou mais baixa."
+
+msgid "A playing deck's remaining time blinks red this long before the track ends. Not while a loop plays."
+msgstr "O tempo restante de um deck tocando pisca em vermelho por esse tempo antes do fim da faixa. Não durante um loop."
+
+msgid "A short beep in the headphones."
+msgstr "Um bipe curto no fone."
+
+msgid "A short beep in the master."
+msgstr "Um bipe curto no master."
+
+msgid "A track can't be loaded onto a deck while it plays."
+msgstr "Não dá para carregar uma faixa num deck enquanto ele toca."
+
+msgid "A track loaded while another deck plays is shifted up or down to mix with it, with key lock on. The track list marks those tracks with the shift they'd get."
+msgstr "Uma faixa carregada enquanto outro deck toca é transposta para cima ou para baixo para combinar com ele, com a trava de tom ligada. A lista de faixas mostra o ajuste que cada uma receberia."
+
+msgid "A track loaded while another deck plays takes its tempo (or half or double it), without syncing."
+msgstr "Uma faixa carregada enquanto outro deck toca pega o andamento dele (ou a metade, ou o dobro), sem sincronizar."
+
+msgid "Adds Discogs to cover search and Look up online. Make one on discogs.com under Settings › Developers."
+msgstr "Acrescenta o Discogs à busca de capas e à busca online. Crie um em discogs.com, em Settings › Developers."
+
+msgid "Allow openDJ to move files between stage folders."
+msgstr "Permite que o openDJ mova arquivos entre as pastas de etapa."
+
+msgid "Allow openDJ to rename files when moving them to the In Prep folder."
+msgstr "Permite que o openDJ renomeie arquivos ao movê-los para a pasta Em preparo."
+
+msgid "Analyze also saves the closest lyrics LRCLIB has for each track that has none. Pick others with Find in the Lyrics tab."
+msgstr "A análise também salva a letra mais próxima que o LRCLIB tiver para cada faixa sem letra. Escolha outras com Buscar na aba Letras."
+
+msgid "Auto turns the music down while you talk into the mic; Manual whenever the mic is on."
+msgstr "Auto abaixa a música enquanto você fala no mic; Manual, sempre que o mic estiver ligado."
+
+msgid "Beat This! (an open-source neural network) finds downbeats, so bar 1 starts on one. It takes a few seconds more per track, after the waveform. Edited and imported grids stay."
+msgstr "Beat This! (uma rede neural de código aberto) encontra os tempos fortes, para o compasso 1 começar no um. Leva alguns segundos a mais por faixa, depois da waveform. Grids editados e importados são mantidos."
+
+msgid "Bring in another DJ app's library: its tracks, cues, grids and lists join your collection. openDJ keeps them up to date while you still use that app."
+msgstr "Traz a biblioteca de outro app de DJ: as faixas, cues, grids e listas entram na sua coleção. O openDJ mantém tudo atualizado enquanto você ainda usa aquele app."
+
+msgid "Clean: before EQ, filter and deck FX, for your own effects in a DAW. Pre-fader: after them, before the channel fader and crossfader. Post-fader: what each deck adds to the master mix; together they add up to it."
+msgstr "Limpo: antes do EQ, do filtro e dos FX do deck, para seus próprios efeitos numa DAW. Pré-fader: depois deles, antes do fader do canal e do crossfader. Pós-fader: o que cada deck soma ao master; juntos, formam o master."
+
+msgid "Controller mappings were not found, so MIDI controllers are off."
+msgstr "Os mapeamentos de controladora não foram encontrados, então as controladoras MIDI estão desligadas."
+
+msgid "Controller with a sound card, such as the DDJ-FLX4: pick it for both, on channels 1 & 2 and 3 & 4."
+msgstr "Controladora com placa de som, como a DDJ-FLX4: escolha-a para os dois, nos canais 1 e 2 e 3 e 4."
+
+msgid "Corrects the room the main output or the booth plays into."
+msgstr "Corrige a sala onde a saída principal ou o retorno tocam."
+
+msgid "Cue in the left ear and master in the right, both in mono."
+msgstr "Cue no ouvido esquerdo e master no direito, ambos em mono."
+
+msgid "Decks start with quantize on: cues, loops, play and jumps land on the beat. Right-click a deck's SYNC to switch it for that deck."
+msgstr "Os decks começam com a quantização ligada: cues, loops, play e saltos caem na batida. Clique com o botão direito no SYNC de um deck para trocar só nele."
+
+msgid "Each track gets quick stems a second or two after it loads, from the cue point, so the stem pads and knobs work at once. Off saves CPU on older computers; Prepare High Quality Stems still works."
+msgstr "Cada faixa ganha stems rápidos um ou dois segundos depois de carregar, a partir do cue, para os pads e knobs de stems funcionarem na hora. Desligado economiza CPU em computadores antigos; Preparar stems HQ continua funcionando."
+
+msgid "External: a hardware mixer (DJM, Xone, Rane) does the EQ, faders, crossfader and headphone cue. Each deck plays on its own output at full level, and openDJ's mixer, Automix and limiter are off."
+msgstr "Externo: um mixer físico (DJM, Xone, Rane) faz o EQ, os faders, o crossfader e o cue do fone. Cada deck toca na sua própria saída em volume cheio, e o mixer, o Automix e o limitador do openDJ ficam desligados."
+
+msgid "FLAC is lossless and about half the size of WAV."
+msgstr "FLAC não tem perdas e tem cerca de metade do tamanho de um WAV."
+
+msgid "Find in the Lyrics tab looks the track up on LRCLIB, a free lyrics database, and saves what you pick as an .lrc file beside it. Sends only the track's names and length."
+msgstr "Buscar na aba Letras procura a faixa no LRCLIB, um banco de letras gratuito, e salva a escolhida como arquivo .lrc ao lado dela. Envia só os nomes e a duração da faixa."
+
+msgid "Hamster style: the left side plays the right deck."
+msgstr "Estilo hamster: o lado esquerdo toca o deck da direita."
+
+msgid "Hold to preview plays while CUE is held, as on club players."
+msgstr "Segurar para pré-escutar toca enquanto o CUE está segurado, como nos players de clube."
+
+msgid "How far from the end the crossfader opens a side fully, as a share of its travel. 2% is under a millimetre on most controllers."
+msgstr "A que distância do fim o crossfader abre um lado por completo, em proporção do curso. 2% é menos de um milímetro na maioria das controladoras."
+
+msgid "How far the music goes down under the mic."
+msgstr "Quanto a música abaixa sob o microfone."
+
+msgid "How far the tempo fader changes the speed, either way."
+msgstr "Quanto o fader de andamento muda a velocidade, para cada lado."
+
+msgid "How grids follow the tempo. Auto keeps one tempo unless the track drifts for a while. Fixed always keeps one. Flexible follows the beats bar by bar, for live drums. A track can have its own in Edit Grid or its right-click menu. Edited and locked grids stay."
+msgstr "Como os grids seguem o andamento. Auto mantém um andamento, a não ser que a faixa varie por um tempo. Fixo sempre mantém um. Flexível segue as batidas compasso a compasso, para bateria ao vivo. Uma faixa pode ter o seu próprio em Editar grid ou no menu do botão direito. Grids editados e travados são mantidos."
+
+msgid "How keys are written on the decks and in the track list. Clicking a deck's key switches between the wheel and notes. Keys in your files' tags stay as they are."
+msgstr "Como os tons aparecem nos decks e na lista de faixas. Clicar no tom de um deck alterna entre a roda e as notas. Os tons nas tags dos seus arquivos continuam como estão."
+
+msgid "Ignores incoming controls, so other apps can follow openDJ but not change it. /subscribe still works."
+msgstr "Ignora os controles recebidos, para outros apps acompanharem o openDJ sem alterá-lo. /subscribe continua funcionando."
+
+msgid "Larger text in the track list, the lists and the side panel, with taller rows to match."
+msgstr "Texto maior na lista de faixas, nas listas e no painel lateral, com linhas mais altas."
+
+msgid "Lets TouchOSC, Open Stage Control, Resolume, TouchDesigner, QLab and other Open Sound Control apps press any button and move any fader, and follow what changes. /channel1/play 1 plays deck 1. See the user guide for every address."
+msgstr "Permite que o TouchOSC, Open Stage Control, Resolume, TouchDesigner, QLab e outros apps Open Sound Control apertem qualquer botão, movam qualquer fader e acompanhem o que muda. /channel1/play 1 toca o deck 1. Veja o guia do usuário para todos os endereços."
+
+msgid "Levels every track to the same loudness, measured when it is analysed. The gain knob still trims on top."
+msgstr "Deixa todas as faixas com o mesmo volume percebido, medido na análise. O ganho continua ajustando por cima."
+
+msgid "Light is easier to read in daylight and at outdoor gigs; the waveforms stay on black in both. Match system follows your computer's light or dark setting."
+msgstr "O claro é mais fácil de ler à luz do dia e em shows ao ar livre; as waveforms ficam no preto nos dois. Seguir o sistema acompanha o modo claro ou escuro do computador."
+
+msgid "Loading a track cues its deck in the headphones and takes the other decks out of the cue. What the room hears doesn't change, and automix leaves the cue alone."
+msgstr "Carregar uma faixa põe o deck dela no fone e tira os outros decks do cue. O que a pista ouve não muda, e o Automix não mexe no cue."
+
+msgid "Louder levels leave less headroom before the master limiter."
+msgstr "Níveis mais altos deixam menos folga antes do limitador do master."
+
+msgid "Makes everything smaller to fit a small screen, or larger to read from further away. A step too large for this screen uses the largest that fits."
+msgstr "Deixa tudo menor para caber numa tela pequena, ou maior para ler de longe. Um passo grande demais para esta tela usa o maior que couber."
+
+msgid "Neural is more accurate, mostly on electronic music, but slower. Keys from tags stay."
+msgstr "Neural é mais preciso, principalmente em música eletrônica, mas mais lento. Tons das tags são mantidos."
+
+msgid "No other DJ app found. Settings › Collection › Import has them later."
+msgstr "Nenhum outro app de DJ encontrado. Ajustes › Coleção › Importar tem as opções depois."
+
+msgid "Off, tablets and other computers on your network can control openDJ too."
+msgstr "Desligado, tablets e outros computadores na sua rede também podem controlar o openDJ."
+
+msgid "Off: the crossfader does nothing and every deck plays through. Right-click the crossfader to switch it too."
+msgstr "Desligado: o crossfader não faz nada e todos os decks tocam. Clique com o botão direito no crossfader para alternar também."
+
+msgid "Plug in a MIDI or HID controller and it shows up here within a second or so."
+msgstr "Conecte uma controladora MIDI ou HID e ela aparece aqui em cerca de um segundo."
+
+msgid "Pressing PLAY on a deck that isn't synced lines its beats up with the other deck once."
+msgstr "Apertar PLAY num deck sem sync alinha as batidas dele com o outro deck uma vez."
+
+msgid "Recognizes tracks by their sound. A free key from acoustid.org under My applications."
+msgstr "Reconhece faixas pelo som. Uma chave gratuita em acoustid.org, em My applications."
+
+msgid "Smooth for blends; Scratch cuts in sharply at the ends."
+msgstr "Suave para transições longas; Scratch corta seco nas pontas."
+
+msgid "Some deck outputs are on another device than the master, so they can drift apart by a few samples. Put them all on one device (or a macOS aggregate device) to record them in step."
+msgstr "Algumas saídas de deck estão num dispositivo diferente do master, então podem se desalinhar alguns samples. Coloque todas num só dispositivo (ou num dispositivo agregado do macOS) para gravá-las em sincronia."
+
+msgid "Squares in each deck header light up beat by beat, the first of the bar brighter, with the bars of the phrase under them. With phrases, the header also counts down the bars to the next phrase and names it."
+msgstr "Quadrados no cabeçalho de cada deck acendem batida a batida, o primeiro do compasso mais forte, com os compassos da frase embaixo. Com frases, o cabeçalho também conta os compassos até a próxima frase e diz o nome dela."
+
+msgid "Stages follow a track from new to ready to play. New music lands in the Inbox, you prepare it in In Prep (tags, cover, rating, tempo and key), and it ends up in Play Ready."
+msgstr "As etapas acompanham uma faixa de nova a pronta para tocar. Música nova cai na Entrada, você a prepara em Em preparo (tags, capa, nota, andamento e tom) e ela termina em Pronta para tocar."
+
+msgid "Such as \"Vocals checked\" or \"Intro is clean\"."
+msgstr "Como \"Vocais conferidos\" ou \"Intro limpa\"."
+
+msgid "Tempo changes keep the key. Right-click a deck's tempo fader to switch it; its line turns lilac while on."
+msgstr "Mudar o andamento mantém o tom. Clique com o botão direito no fader de andamento de um deck para alternar; a linha dele fica lilás enquanto ligado."
+
+msgid "The UDP port openDJ listens on. 9000 at first."
+msgstr "A porta UDP em que o openDJ escuta. 9000 no início."
+
+msgid "The microphone turns on with MIC; auxiliary inputs mix in with the decks."
+msgstr "O microfone liga com MIC; as entradas auxiliares entram junto com os decks."
+
+msgid "The small waveforms in the track list: shades of lilac, or the full color of the deck waveforms (deep red lows, amber mids, ice-blue highs)."
+msgstr "As waveforms pequenas da lista de faixas: tons de lilás, ou as cores das waveforms dos decks (graves vermelho escuro, médios âmbar, agudos azul-gelo)."
+
+msgid "Touching the top of a controller's jog grabs the record to scratch. Off, the top bends the tempo like the rim, as CDJ mode does."
+msgstr "Tocar no topo do jog de uma controladora segura o disco para scratch. Desligado, o topo curva o andamento como a borda, como no modo CDJ."
+
+msgid "What Collection Health's \"Junk in names\" looks for. Clean up shows every change before it is made."
+msgstr "O que o \"Lixo nos nomes\" da Saúde da coleção procura. Limpar mostra cada mudança antes de fazê-la."
+
+msgid "What blinks near the track's end: the remaining time in red, the ring round the deck's jog in its color, or both."
+msgstr "O que pisca perto do fim da faixa: o tempo restante em vermelho, o anel em volta do jog do deck na cor dele, ou os dois."
+
+msgid "What makes a track ready, in the Prep layout's Checklist tab. Play Ready lights up when every line is ticked. The app ticks these itself when the track has them:"
+msgstr "O que deixa uma faixa pronta, na aba Checklist do layout Preparo. Pronta para tocar acende quando todas as linhas estão marcadas. O app marca estas sozinho quando a faixa as tem:"
+
+msgid "What recordings and broadcasts take: the master mix, or one Mixer channel as it comes in. With an external mixer, pick the channel its record out comes in on."
+msgstr "O que gravações e transmissões captam: o master, ou um canal do mixer como chega. Com mixer externo, escolha o canal por onde entra a saída de gravação dele."
+
+msgid "When a controller is missing or stops answering."
+msgstr "Quando uma controladora some ou para de responder."
+
+msgid "Where tempos are looked for in newly analysed tracks. A track tagged with a genre known for its tempo, like drum & bass or hip-hop, is read at that genre's tempo instead."
+msgstr "Onde procurar o andamento das faixas recém-analisadas. Uma faixa com gênero conhecido pelo andamento, como drum & bass ou hip-hop, é lida no andamento desse gênero."
+
+msgid "Which keys the track list marks in lilac as mixing with the track playing. Harmonic: the same number, or the next one with the same letter (8A: 8A, 8B, 7A, 9A). Fuzzy ignores the letter, so 7B and 9B mix too."
+msgstr "Quais tons a lista de faixas marca em lilás como compatíveis com a faixa tocando. Harmônico: o mesmo número, ou o vizinho com a mesma letra (8A: 8A, 8B, 7A, 9A). Fuzzy ignora a letra, então 7B e 9B também combinam."
+
+msgid "Which way the tempo faders, on screen and on controllers, speed the deck up. Club players slow down as the fader goes up."
+msgstr "Para que lado os faders de andamento, na tela e nas controladoras, aceleram o deck. Os players de clube desaceleram com o fader para cima."
+
+msgid "Whose titles, ratings and colors a track keeps."
+msgstr "De quem uma faixa mantém título, nota e cor."
+
+msgid "Your own lines, ticked by hand (Option+1–9 in Prep). Clear a line to take it away."
+msgstr "Suas próprias linhas, marcadas à mão (Option+1–9 no Preparo). Apague uma linha para tirá-la."

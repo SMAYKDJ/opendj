@@ -824,6 +824,14 @@ fn run(graphics: Rc<graphics::Choice>) -> Result<(), Box<dyn std::error::Error>>
     // Portuguese unless Settings say English; before the window opens.
     i18n::select();
     opendj_engine::folder_index::set_tracklist(settings::flag(settings::TRACKLIST_MD, false));
+    // A copy of the controller mappings outside the protected settings
+    // folder: Documents/openDJ/Mapeamentos.
+    opendj_controllers::own::set_backup_dir(
+        opendj_engine::paths::home_dir().map(|h| h.join("Documents/openDJ/Mapeamentos")),
+    );
+    if let Some(dir) = settings::own_mappings_dir() {
+        std::thread::spawn(move || opendj_controllers::own::back_up_all(&dir));
+    }
     let app = AppWindow::new()?;
     {
         use slint::winit_030::{EventResult, WinitWindowAccessor};

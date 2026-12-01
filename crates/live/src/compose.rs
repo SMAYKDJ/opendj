@@ -32,7 +32,15 @@ pub struct Look {
     pub tagline: String,
     /// Only openDJ's screen, whole, filling the picture: no cameras.
     pub screen_only: bool,
+    /// "Artist – Title" of the track on air, in a box in a corner; None
+    /// hides it.
+    pub now_playing: Option<String>,
 }
+
+/// The "now playing" box's colours.
+const NOW_PLAYING_BG: u32 = 0x17151d;
+const NOW_PLAYING_ACCENT: u32 = 0xb49cff;
+const NOW_PLAYING_TEXT: u32 = 0xf2f0f7;
 
 impl Default for Look {
     fn default() -> Self {
@@ -41,6 +49,7 @@ impl Default for Look {
             colors: [0xb49cff, 0xff9f43],
             tagline: "B2B BATTLE".into(),
             screen_only: false,
+            now_playing: None,
         }
     }
 }
@@ -132,12 +141,47 @@ impl Composer {
     /// Draws the picture for `shot` and returns it, RGBA.
     pub fn render(&mut self, look: &Look, shot: &Shot, votes: Option<Votes>) -> &[u8] {
         if look.screen_only {
-            return self.render_screen_only();
+            let _ = self.render_screen_only();
+        } else if self.is_horizontal() {
+            let _ = self.render_horizontal(look, shot, votes);
+        } else {
+            let _ = self.render_vertical(look, shot, votes);
         }
-        if self.is_horizontal() {
-            return self.render_horizontal(look, shot, votes);
+        if let Some(text) = look.now_playing.as_deref().filter(|t| !t.is_empty()) {
+            self.now_playing(text);
         }
-        self.render_vertical(look, shot, votes)
+        self.canvas.data()
+    }
+
+    /// The track on air, in a box: bottom left on a horizontal picture,
+    /// top left on a vertical one (TikTok's own buttons and chat cover the
+    /// bottom and the right).
+    fn now_playing(&mut self, text: &str) {
+        let s = self.scale;
+        let (w, h) = (self.canvas.width() as f32, self.canvas.height() as f32);
+        let size = 16.0 * s;
+        let label = "TOCANDO AGORA";
+        let label_size = 10.0 * s;
+        let max_w = w * if self.is_horizontal() { 0.5 } else { 0.8 };
+        let mut shown = text.to_string();
+        if self.text_width(&shown, size) > max_w {
+            while self.text_width(&format!("{shown}…"), size) > max_w && shown.chars().count() > 4 {
+                shown.pop();
+            }
+            shown = format!("{}…", shown.trim_end());
+        }
+        let inner = self.text_width(&shown, size).max(self.text_width(label, label_size));
+        let (bw, bh) = (inner + 30.0 * s, 52.0 * s);
+        let x = 18.0 * s;
+        let y = if self.is_horizontal() {
+            h - bh - 18.0 * s
+        } else {
+            110.0 * s
+        };
+        self.fill_round((x, y, bw, bh), 10.0 * s, NOW_PLAYING_BG);
+        self.fill_round((x, y, 4.0 * s, bh), 2.0 * s, NOW_PLAYING_ACCENT);
+        self.text(label, x + 15.0 * s, y + 19.0 * s, label_size, NOW_PLAYING_ACCENT);
+        self.text(&shown, x + 15.0 * s, y + 41.0 * s, size, NOW_PLAYING_TEXT);
     }
 
     /// Vertical 9:16 layout (TikTok / Instagram Live).
@@ -735,6 +779,28 @@ mod tests {
         assert_eq!(&s.rgba[..4], &[10, 20, 30, 255]);
         let small = solid(800, 500, [1, 2, 3]);
         assert_eq!(shrink(small.clone(), 1080), small);
+    }
+
+    #[test]
+    fn now_playing_sits_in_a_corner() {
+        let mut c = Composer::new(1280, 720);
+        c.set_screen(Some(solid(1280, 720, [0, 255, 0])));
+        let look = Look {
+            screen_only: true,
+            now_playing: Some("Artist – A rather long title (Original Mix)".into()),
+            ..Look::default()
+        };
+        c.render(&look, &shot(Scene::Both), None);
+        // Inside the box, left of the text: the box colour.
+        assert_eq!(px(&c, 28, 720 - 30), [0x17, 0x15, 0x1d]);
+        // Far right, the screen as it was.
+        assert_eq!(px(&c, 1200, 700), [0, 255, 0]);
+        let hidden = Look {
+            screen_only: true,
+            ..Look::default()
+        };
+        c.render(&hidden, &shot(Scene::Both), None);
+        assert_eq!(px(&c, 28, 720 - 30), [0, 255, 0]);
     }
 
     #[test]

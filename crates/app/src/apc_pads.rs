@@ -176,6 +176,7 @@ mod tests {
             bar_in_phrase,
             bars_left,
             next: None,
+            kind: None,
         }
     }
 
