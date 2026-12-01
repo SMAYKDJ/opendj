@@ -877,9 +877,28 @@ impl Browser {
     }
 
     /// A chip changed: list again and show it.
+    /// "Combinam": tracks whose tempo is near the playing track's (within
+    /// the BPM filter's tolerance) and whose key mixes with it
+    /// (harmonically), or back to every track.
+    pub(super) fn toggle_suggest(&mut self) {
+        let f = &mut self.filter.filters;
+        let on = !(f.bpm_follow && f.key_follow);
+        f.bpm_follow = on;
+        f.key_follow = on;
+        if on {
+            f.key_match = 2;
+        }
+        self.update_reference();
+        self.filters_changed();
+    }
+
     fn filters_changed(&mut self) {
         self.refresh_rows();
         self.refresh_filter_ui();
+        if let Some(app) = self.app.upgrade() {
+            let f = &self.filter.filters;
+            app.global::<crate::LibraryEdit>().set_suggesting(f.bpm_follow && f.key_follow);
+        }
     }
 
     /// Grouping or the tag groups changed in Settings (or an import).

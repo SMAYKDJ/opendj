@@ -3,6 +3,48 @@
 Tudo o que mudou nesta edição em relação ao openDJ original, do mais novo
 para o mais antigo. As datas seguem o horário de Belém (UTC−3).
 
+## v0.9.5-smaykdj.1 — 2026-12-01
+
+### Adicionado
+- **Checar antes de entrar ao vivo:** mede o envio da internet (e recomenda 720p ou 1080p), o microfone, se o master estoura e as câmeras, com ✔ / ⚠ / ✖ em cada linha.
+- **"Combinam com o que toca":** um clique no cabeçalho da lista mostra só faixas com BPM perto e tom harmônico com a música tocando.
+- **Coluna ativa visível:** barra lilás no topo da coluna onde o knob está e o nome dela (FONTES / PASTAS / MÚSICAS) sob o seletor redondo.
+- **Pads do microfone acesos na APC:** vermelho enquanto fala (segurando) e vermelho piscando com o mic ligado.
+- **`scripts/opendj-atualizar.sh`:** traz as novidades, envia para a sua cópia e abre o openDJ num comando.
+- **Manual completo em português:** [MANUAL.md](MANUAL.md).
+
+## 2026-11-30
+
+### Adicionado
+- **Navegação pela controladora em duas teclas (APC Key 25 mk2):**
+  - `[Library],BrowseLeft` / `BrowseRight`: ◀ / ▶ fazem o que cabe na coluna — na lista de músicas, load no Deck 1 / Deck 2; nas pastas, sair / entrar na pasta; nas fontes, ▶ abre a fonte.
+  - `[Library],ColumnLeft` / `ColumnRight` (pensados para SHIFT + ◀ / ▶): troca de coluna (fontes ↔ pastas ↔ músicas). O knob do browse sobe e desce na coluna ativa.
+  - `[Library],FolderEnter` / `FolderLeave`, `SourceKnob`/`SourceNext`/`SourcePrev`/`SourceOpen`, `ToggleSidebar` (puxador do painel de pastas).
+  - Luzes: ◀ / ▶ acesos na lista, piscando nas pastas, ▶ piscando nas fontes; com SHIFT segurado, acendem para onde dá para mudar de coluna.
+- **SHIFT no Map MIDI:** "Definir botão SHIFT" e "Usar SHIFT +" na barra lateral; a lista mostra "SHIFT + Pad".
+- **Puxador ‹ › para recolher o painel de pastas**, mapeável.
+- **Microfone para live:** botão de falar segurando (`[Microphone],talkover_hold`) com redução imediata da música; modo "Só na live" (as caixas seguem normais); redução "Dinâmica" que sobe a música nas pausas entre frases. O botão Mic mostra "🎙 FALANDO".
+- **Live:** "Só a tela" (sem câmera, tela inteira sem cortes), recorte "Só os decks" e qualidade 1080p · 6 Mb/s.
+- **Análise:** até 5 faixas ao mesmo tempo (Ajustes › Análise), uma por vez enquanto um deck toca; faixas da aba Folders entram na coleção e são analisadas de verdade; o botão "Analisar X faixas" usa toda a seleção.
+- **Google Drive e outras nuvens:** índice por pasta (`.opendj-index.json`) e análise guardada em `openDJ/analysis` no topo do drive, para listar sem baixar; `_tracklist.md` opcional para o Obsidian; pré-carregamento da faixa selecionada.
+- **Waveform:** zoom − / + e knob de zoom mapeáveis; ajuste fino de grid mapeável.
+
+- **Live:** caixa "Tocando agora" no vídeo com artista e título da faixa no ar (troca sozinha quando outro deck fica mais alto por alguns segundos); tracklist com horários ao terminar a live, pronta para colar na descrição do YouTube (capítulos), guardada também em `live-tracklists`.
+- **Celular Android como câmera:** instruções no painel (aviso do Chrome, Wi-Fi, firewall) e mensagens de erro claras na página da câmera; a câmera volta sozinha ao reabrir o app.
+- **Mapeamentos:** cópia automática em `Documentos/openDJ/Mapeamentos` a cada mudança, e botão **Exportar** na barra do Map MIDI (salva em Downloads).
+
+### Mudado
+- Tradução pt-BR de boa parte da interface, incluindo as descrições dos Ajustes: decks, mixer, lista de músicas, menus, tarefas em segundo plano e títulos dos Ajustes.
+
+### Corrigido
+- Zoom da waveform ignorava pressões repetidas.
+- Trocar o formato ou a qualidade com a live no ar podia corromper o vídeo; agora vale na próxima transmissão.
+
+## 2026-11-28
+
+### Adicionado
+- **Integração com o openDJ v0.9.5** (veja `plano-migracao-v0.9.5.md`), mantendo Map MIDI, APC Key 25, Battle Live e o seletor CDJ.
+
 ## 2026-11-27
 
 ### Adicionado

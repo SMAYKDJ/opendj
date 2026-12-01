@@ -30,7 +30,17 @@ pub struct Look {
     pub colors: [u32; 2],
     /// Under "openDJ" in the corner, as "B2B BATTLE".
     pub tagline: String,
+    /// Only openDJ's screen, whole, filling the picture: no cameras.
+    pub screen_only: bool,
+    /// "Artist – Title" of the track on air, in a box in a corner; None
+    /// hides it.
+    pub now_playing: Option<String>,
 }
+
+/// The "now playing" box's colours.
+const NOW_PLAYING_BG: u32 = 0x17151d;
+const NOW_PLAYING_ACCENT: u32 = 0xb49cff;
+const NOW_PLAYING_TEXT: u32 = 0xf2f0f7;
 
 impl Default for Look {
     fn default() -> Self {
@@ -38,6 +48,8 @@ impl Default for Look {
             names: ["DJ A".into(), "DJ B".into()],
             colors: [0xb49cff, 0xff9f43],
             tagline: "B2B BATTLE".into(),
+            screen_only: false,
+            now_playing: None,
         }
     }
 }
@@ -128,10 +140,48 @@ impl Composer {
 
     /// Draws the picture for `shot` and returns it, RGBA.
     pub fn render(&mut self, look: &Look, shot: &Shot, votes: Option<Votes>) -> &[u8] {
-        if self.is_horizontal() {
-            return self.render_horizontal(look, shot, votes);
+        if look.screen_only {
+            let _ = self.render_screen_only();
+        } else if self.is_horizontal() {
+            let _ = self.render_horizontal(look, shot, votes);
+        } else {
+            let _ = self.render_vertical(look, shot, votes);
         }
-        self.render_vertical(look, shot, votes)
+        if let Some(text) = look.now_playing.as_deref().filter(|t| !t.is_empty()) {
+            self.now_playing(text);
+        }
+        self.canvas.data()
+    }
+
+    /// The track on air, in a box: bottom left on a horizontal picture,
+    /// top left on a vertical one (TikTok's own buttons and chat cover the
+    /// bottom and the right).
+    fn now_playing(&mut self, text: &str) {
+        let s = self.scale;
+        let (w, h) = (self.canvas.width() as f32, self.canvas.height() as f32);
+        let size = 16.0 * s;
+        let label = "TOCANDO AGORA";
+        let label_size = 10.0 * s;
+        let max_w = w * if self.is_horizontal() { 0.5 } else { 0.8 };
+        let mut shown = text.to_string();
+        if self.text_width(&shown, size) > max_w {
+            while self.text_width(&format!("{shown}…"), size) > max_w && shown.chars().count() > 4 {
+                shown.pop();
+            }
+            shown = format!("{}…", shown.trim_end());
+        }
+        let inner = self.text_width(&shown, size).max(self.text_width(label, label_size));
+        let (bw, bh) = (inner + 30.0 * s, 52.0 * s);
+        let x = 18.0 * s;
+        let y = if self.is_horizontal() {
+            h - bh - 18.0 * s
+        } else {
+            110.0 * s
+        };
+        self.fill_round((x, y, bw, bh), 10.0 * s, NOW_PLAYING_BG);
+        self.fill_round((x, y, 4.0 * s, bh), 2.0 * s, NOW_PLAYING_ACCENT);
+        self.text(label, x + 15.0 * s, y + 19.0 * s, label_size, NOW_PLAYING_ACCENT);
+        self.text(&shown, x + 15.0 * s, y + 41.0 * s, size, NOW_PLAYING_TEXT);
     }
 
     /// Vertical 9:16 layout (TikTok / Instagram Live).
@@ -357,6 +407,28 @@ impl Composer {
             }
         }
 
+        self.canvas.data()
+    }
+
+    /// openDJ's screen alone, whole (nothing cropped), as big as the
+    /// picture allows, centred on the background.
+    fn render_screen_only(&mut self) -> &[u8] {
+        self.canvas.fill(color(BACKGROUND));
+        let (w, h) = (self.canvas.width() as f32, self.canvas.height() as f32);
+        match self.screen.take() {
+            Some(p) => {
+                let (pw, ph) = (p.width() as f32, p.height() as f32);
+                let k = (w / pw).min(h / ph);
+                let (dw, dh) = (pw * k, ph * k);
+                let area = rect((w - dw) / 2.0, (h - dh) / 2.0, dw, dh);
+                self.image(&p, area, 0.0);
+                self.screen = Some(p);
+            }
+            None => {
+                let s = self.scale;
+                self.text_centered("aguardando a tela do openDJ", w / 2.0, h / 2.0, 14.0 * s, MUTED);
+            }
+        }
         self.canvas.data()
     }
 
@@ -707,6 +779,46 @@ mod tests {
         assert_eq!(&s.rgba[..4], &[10, 20, 30, 255]);
         let small = solid(800, 500, [1, 2, 3]);
         assert_eq!(shrink(small.clone(), 1080), small);
+    }
+
+    #[test]
+    fn now_playing_sits_in_a_corner() {
+        let mut c = Composer::new(1280, 720);
+        c.set_screen(Some(solid(1280, 720, [0, 255, 0])));
+        let look = Look {
+            screen_only: true,
+            now_playing: Some("Artist – A rather long title (Original Mix)".into()),
+            ..Look::default()
+        };
+        c.render(&look, &shot(Scene::Both), None);
+        // Inside the box, left of the text: the box colour.
+        assert_eq!(px(&c, 28, 720 - 30), [0x17, 0x15, 0x1d]);
+        // Far right, the screen as it was.
+        assert_eq!(px(&c, 1200, 700), [0, 255, 0]);
+        let hidden = Look {
+            screen_only: true,
+            ..Look::default()
+        };
+        c.render(&hidden, &shot(Scene::Both), None);
+        assert_eq!(px(&c, 28, 720 - 30), [0, 255, 0]);
+    }
+
+    #[test]
+    fn screen_only_shows_the_whole_screen() {
+        let mut c = Composer::new(1280, 720);
+        c.set_camera(0, Some(solid(64, 64, [255, 0, 0])));
+        // A 16:10 screen in a 16:9 picture: full height, bars at the sides.
+        c.set_screen(Some(solid(1600, 1000, [0, 255, 0])));
+        let look = Look {
+            screen_only: true,
+            ..Look::default()
+        };
+        c.render(&look, &shot(Scene::Both), None);
+        assert_eq!(px(&c, 640, 5), [0, 255, 0], "top edge is the screen");
+        assert_eq!(px(&c, 640, 715), [0, 255, 0], "bottom edge is the screen");
+        assert_eq!(px(&c, 640, 360), [0, 255, 0]);
+        assert_ne!(px(&c, 10, 360), [255, 0, 0], "no camera");
+        assert_ne!(px(&c, 10, 360), [0, 255, 0], "side bar is background");
     }
 
     #[test]

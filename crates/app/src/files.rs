@@ -8,13 +8,14 @@
 //! Files the collection already has are not read again: the browser shows
 //! what the library knows about them.
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
 
-use opendj_engine::scan::{find_audio_files, is_audio, read_track};
+use opendj_engine::folder_index::{self, Index};
+use opendj_engine::scan::{find_audio_files, is_audio, is_cloud_only, read_track};
 use opendj_engine::Track;
 use serde_json::json;
 
@@ -457,6 +458,8 @@ fn work(jobs: Receiver<Job>, found: Sender<Found>, collection: Arc<RwLock<HashSe
         let mut already = Vec::new();
         let mut last = Instant::now();
         let mut dropped = false;
+        // Folders' indexes, so files read before are not opened again.
+        let mut indexes: HashMap<PathBuf, (Index, bool)> = HashMap::new();
         let send = |batch: &mut Vec<Track>, already: &mut Vec<PathBuf>, done: bool| {
             let tracks = std::mem::take(batch);
             let _ = found.send(match generation {
@@ -499,18 +502,55 @@ fn work(jobs: Receiver<Job>, found: Sender<Found>, collection: Arc<RwLock<HashSe
                 }
                 continue;
             }
-            batch.push(read_track(0, &path));
+            batch.push(read_known(&mut indexes, &path));
             sent.insert(path);
             if batch.len() >= BATCH || last.elapsed() >= BATCH_TIME {
                 send(&mut batch, &mut already, false);
                 last = Instant::now();
             }
         }
+        save_indexes(&indexes);
         if !dropped {
             send(&mut batch, &mut already, true);
         } else if !batch.is_empty() {
             // Read already: keep them, though nobody is looking.
             send(&mut batch, &mut already, false);
+        }
+    }
+}
+
+/// `path`'s tags: from its folder's index when the file hasn't changed
+/// since they were read, else read now (and noted in the index). A file
+/// only in the cloud is not opened, which would download it.
+fn read_known(indexes: &mut HashMap<PathBuf, (Index, bool)>, path: &Path) -> Track {
+    let (Some(dir), Some(name)) = (path.parent(), path.file_name()) else {
+        return read_track(0, path);
+    };
+    let name = name.to_string_lossy().into_owned();
+    let (index, dirty) = indexes
+        .entry(dir.to_path_buf())
+        .or_insert_with(|| (folder_index::load(dir), false));
+    let Some((size, mtime)) = folder_index::stamp(path) else {
+        return read_track(0, path);
+    };
+    if let Some(e) = index.get(&name, size, mtime) {
+        return e.track(0, path);
+    }
+    if is_cloud_only(path) {
+        return read_track(0, path);
+    }
+    let track = read_track(0, path);
+    index
+        .files
+        .insert(name, folder_index::Entry::of(&track, size, mtime));
+    *dirty = true;
+    track
+}
+
+fn save_indexes(indexes: &HashMap<PathBuf, (Index, bool)>) {
+    for (dir, (index, dirty)) in indexes {
+        if *dirty {
+            folder_index::save(dir, index);
         }
     }
 }

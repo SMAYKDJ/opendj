@@ -204,6 +204,7 @@ impl Session {
             height,
             fps: self.fps,
             sample_rate: self.sample_rate,
+            video_kbps: output::video_kbps(width, height),
             destinations,
             ..output::Settings::default()
         });
@@ -254,8 +255,14 @@ fn run(
     let mut written = 0u64;
 
     while !shared.stop.load(Ordering::Acquire) {
-        // Dynamic orientation/size change
-        if let Some((nw, nh)) = shared.target_size.lock().unwrap().take() {
+        // Dynamic orientation/size change; on air the encoder keeps the size
+        // it started with, so a new one waits until the broadcast ends.
+        let resize = if out.is_none() {
+            shared.target_size.lock().unwrap().take()
+        } else {
+            None
+        };
+        if let Some((nw, nh)) = resize {
             if (nw, nh) != (cur_w, cur_h) {
                 cur_w = nw;
                 cur_h = nh;
@@ -266,6 +273,12 @@ fn run(
         // Going on air, or off.
         if let Some(settings) = shared.go.lock().unwrap().take() {
             out = None;
+            // The picture takes the size the encoder is started with.
+            if (settings.width, settings.height) != (cur_w, cur_h) {
+                cur_w = settings.width;
+                cur_h = settings.height;
+                composer.resize(cur_w, cur_h);
+            }
             let ffmpeg = output::find_ffmpeg();
             let started = ffmpeg
                 .ok_or_else(|| "O ffmpeg não foi encontrado.".to_string())

@@ -5,6 +5,9 @@ Este repositório é um fork do [openDJ](https://github.com/openwave-studio/open
 continua igual; as mudanças ficam no branch `smaykdj` e estão listadas em
 [CHANGELOG.md](CHANGELOG.md).
 
+**Manual completo em português: [MANUAL.md](MANUAL.md)** — do básico (decks,
+mixer, coleção) à APC Key 25, Map MIDI com SHIFT, microfone e live.
+
 ## O que esta edição acrescenta
 
 | Recurso | O que faz | Estado |
@@ -16,11 +19,17 @@ continua igual; as mudanças ficam no branch `smaykdj` e estão listadas em
 | Licenciamento & Proteção Comercial | Blindagem de binário (strip/LTO), anti-debug, hardware ID (macOS), chaves Ed25519 e webhook de pagamento automático | Pronto (Modo Soft/Testes Livres ativo): [documentação](licensing-commercial.md) |
 | RTMP Direto (TikTok & Instagram) | Transmissão H.264+AAC direto do openDJ para TikTok e Instagram Live Producer (sem exigência de 1.000 seguidores), seletor de plataforma, chave no Keychain | Pronto: [guia RTMP](guia-transmissao-rtmp.md) |
 | Modo Solo documentado | Guia completo de câmeras iguais no modo Solo, posicionamento, cenas, transmissão | Pronto: [guia Solo](guia-solo-modo.md) |
+| APC Key 25 mk2 | Luzes no brilho máximo por função, PLAY/CUE como CDJ, fileiras de frase, navegação no browser com ◀ ▶ e SHIFT, luzes que mostram a coluna | Pronto: [manual, cap. 11](MANUAL.md#11-akai-apc-key-25-mk2) |
+| Map MIDI com SHIFT, exportar e backup | SHIFT + botão, exportar para Downloads, cópia automática em Documentos | Pronto: [manual, cap. 10](MANUAL.md#10-controladoras-e-map-midi) |
+| Microfone para live | Falar segurando, só na live, redução dinâmica | Pronto: [manual, cap. 12](MANUAL.md#12-microfone-e-falar-por-cima) |
+| Live para YouTube | Só a tela, só os decks, 1080p, tocando agora, tracklist com capítulos, checagem antes de entrar | Pronto: [manual, cap. 13](MANUAL.md#13-live-youtube-tiktok-e-instagram) |
+| Pastas na nuvem | Índice por pasta e análise no Drive, pré-carregamento, lista .md para o Obsidian | Pronto: [manual, cap. 9](MANUAL.md#9-pastas-na-nuvem-google-drive-dropbox-icloud) |
+| Interface em português | Tradução pt-BR da interface e dos Ajustes | Em andamento |
 | Arquitetura Técnica | Referência completa: pipeline, crates, protocolos, diagramas, comandos dev | Pronto: [arquitetura](arquitetura-tecnica.md) |
 
 ## Base
 
-- openDJ 0.6.0, commit `34b76f0` do projeto original.
+- openDJ 0.9.5 (veja [plano-migracao-v0.9.5.md](plano-migracao-v0.9.5.md)).
 - Testado em MacBook Air (Apple Silicon), macOS, Rust estável.
 
 ## Como compilar no Mac
@@ -29,9 +38,12 @@ continua igual; as mudanças ficam no branch `smaykdj` e estão listadas em
 git clone https://github.com/SMAYKDJ/opendj.git ~/dev/opendj
 cd ~/dev/opendj
 git checkout smaykdj
-cargo build --release -p opendj
-cargo run --release -p opendj --bin opendj
+cargo run --profile fast -p opendj --bin opendj
 ```
+
+Para atualizar depois com um comando só, veja o script
+[`scripts/opendj-atualizar.sh`](../../scripts/opendj-atualizar.sh) e o
+[manual, cap. 1](MANUAL.md#1-instalar-compilar-e-atualizar).
 
 A primeira compilação depois de mudar arquivos `.slint` demora bastante
 (perto de 12 minutos num MacBook Air); as seguintes levam segundos.

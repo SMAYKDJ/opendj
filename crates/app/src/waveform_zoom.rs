@@ -147,6 +147,8 @@ struct DeckControls {
     up: ControlHandle,
     down: ControlHandle,
     reset: ControlHandle,
+    /// Steps a knob turned (relative): + tighter, − wider.
+    moved: ControlHandle,
     seen: [u32; 4],
 }
 
@@ -162,7 +164,7 @@ impl DeckControls {
 }
 
 /// The deck groups' zoom controls, for `--list-controls` and controllers.
-pub fn create_controls(registry: &ControlRegistry) -> Vec<[ControlHandle; 4]> {
+pub fn create_controls(registry: &ControlRegistry) -> Vec<[ControlHandle; 5]> {
     (1..=NUM_DECKS)
         .map(|d| {
             let g = format!("[Channel{d}]");
@@ -178,6 +180,7 @@ pub fn create_controls(registry: &ControlRegistry) -> Vec<[ControlHandle; 4]> {
                 registry.push(&g, "waveform_zoom_up"),
                 registry.push(&g, "waveform_zoom_down"),
                 registry.push(&g, "waveform_zoom_set_default"),
+                registry.free(&g, "waveform_zoom_move"),
             ]
         })
         .collect()
@@ -195,13 +198,14 @@ pub fn install(app: &AppWindow, registry: &ControlRegistry) -> slint::Timer {
     ui.set_seconds(seconds(level as f64) as f32);
     let decks = create_controls(registry)
         .into_iter()
-        .map(|[zoom, up, down, reset]| {
+        .map(|[zoom, up, down, reset, moved]| {
             zoom.set(level as f64);
             let mut c = DeckControls {
                 zoom,
                 up,
                 down,
                 reset,
+                moved,
                 seen: [0; 4],
             };
             c.seen = c.versions();
@@ -284,6 +288,25 @@ fn from_controllers() -> Option<i32> {
                 asked = Some(current - 1);
             } else if pressed(3, &d.reset) {
                 asked = Some(DEFAULT_LEVEL);
+            }
+            // A press is used once: let the button go, so the next press
+            // of a button whose release isn't heard (a pad, a key) counts
+            // too.
+            let mut let_go = false;
+            for h in [&d.up, &d.down, &d.reset] {
+                if h.get_bool() {
+                    h.set(0.0);
+                    let_go = true;
+                }
+            }
+            let turned = d.moved.get();
+            if turned != 0.0 {
+                d.moved.set(0.0);
+                asked = Some(asked.unwrap_or_else(level) + turned.round() as i32);
+                let_go = true;
+            }
+            if let_go {
+                d.seen = d.versions();
             }
         }
         asked.map(clamp).filter(|l| *l != level())

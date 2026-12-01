@@ -92,6 +92,9 @@ impl Browser {
                 let len = b.rows.len();
                 b.picks.range(from, to, add, len);
                 b.show_picks();
+                if from == to && !add {
+                    b.prefetch_row(from);
+                }
             }
         });
         let w = Rc::downgrade(b);

@@ -102,6 +102,17 @@ pub fn find_ffmpeg() -> Option<PathBuf> {
     candidates.into_iter().find(|p| p.is_file())
 }
 
+/// The video bit rate for a picture `width` × `height` at 30 fps: 3 Mb/s
+/// for 720p, 6 Mb/s for 1080p (within what YouTube, TikTok and Instagram
+/// take for live).
+pub fn video_kbps(width: u32, height: u32) -> u32 {
+    if width.max(height) >= 1920 {
+        6000
+    } else {
+        3000
+    }
+}
+
 /// The H.264 encoder: the Mac's hardware one, else x264.
 fn video_encoder(kbps: u32, fps: u32) -> Vec<String> {
     let gop = fps.to_string(); // Keyframe a cada 1s (30 quadros) para sincronização e baixa latência no Instagram/TikTok
