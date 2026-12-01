@@ -522,7 +522,7 @@ component Timeline inherits Rectangle {
         Text {
             x: root.width - self.width - 6px;
             y: 2px;
-            text: "Mix";
+            text: @tr("Mix");
             color: Theme.text-dim;
             font-size: 10px;
         }
@@ -685,7 +685,7 @@ component TransitionsTab inherits VerticalLayout {
                     vertical-alignment: center;
                 }
                 Button {
-                    text: "▶ Listen";
+                    text: @tr("▶ Listen");
                     clicked => { MixedSetUi.select-transition(MixedSetUi.selected-transition); }
                 }
                 Button {
@@ -735,7 +735,7 @@ component TransitionsTab inherits VerticalLayout {
                 spacing: 4px;
                 alignment: start;
                 Text {
-                    text: "Bars";
+                    text: @tr("Bars");
                     color: Theme.text-dim;
                     font-size: 11px;
                     width: 44px;
@@ -751,7 +751,7 @@ component TransitionsTab inherits VerticalLayout {
                 spacing: 4px;
                 alignment: start;
                 Text {
-                    text: "Curve";
+                    text: @tr("Curve");
                     color: Theme.text-dim;
                     font-size: 11px;
                     width: 44px;
@@ -773,7 +773,7 @@ component TransitionsTab inherits VerticalLayout {
                     clicked => { MixedSetUi.mix-transition(); }
                 }
                 if MixedSetUi.detail-mixed != "": Button {
-                    text: "As played";
+                    text: @tr("As played");
                     enabled: !MixedSetUi.mixing;
                     clicked => { MixedSetUi.unmix-transition(); }
                 }
@@ -842,7 +842,7 @@ component TransitionsTab inherits VerticalLayout {
     if MixedSetUi.transitions.length > 0: HorizontalLayout {
         spacing: 8px;
         Text {
-            text: "Ticked transitions become pair mixes: Automix mixes those two tracks this way next time.";
+            text: @tr("Ticked transitions become pair mixes: Automix mixes those two tracks this way next time.");
             color: Theme.text-dim;
             font-size: 10px;
             wrap: word-wrap;
@@ -923,7 +923,7 @@ component TracksTab inherits VerticalLayout {
                 }
             }
             if MixedSetUi.tracks.length == 0: Text {
-                text: "No tracklist: the recording has no control log or cue sheet.";
+                text: @tr("No tracklist: the recording has no control log or cue sheet.");
                 color: Theme.text-dim;
                 font-size: 12px;
                 wrap: word-wrap;
@@ -948,7 +948,7 @@ component TracksTab inherits VerticalLayout {
                     vertical-alignment: center;
                 }
                 if MixedSetUi.track-swapped != "": Button {
-                    text: "As played";
+                    text: @tr("As played");
                     enabled: !MixedSetUi.swapping;
                     clicked => { MixedSetUi.unswap-track(); }
                 }
@@ -961,7 +961,7 @@ component TracksTab inherits VerticalLayout {
                 overflow: elide;
             }
             Text {
-                text: "Plays the same stretch on the same beats, with its transitions mixed as recorded. Best matches first.";
+                text: @tr("Plays the same stretch on the same beats, with its transitions mixed as recorded. Best matches first.");
                 color: Theme.text-dim;
                 font-size: 10px;
                 wrap: word-wrap;
@@ -1086,7 +1086,7 @@ component ChecksTab inherits VerticalLayout {
         }
     }
     Text {
-        text: "Click an item to hear it from 2 bars before.";
+        text: @tr("Click an item to hear it from 2 bars before.");
         color: Theme.text-dim;
         font-size: 10px;
     }
@@ -1125,19 +1125,19 @@ component FixesTab inherits VerticalLayout {
         fl := VerticalLayout {
             spacing: 8px;
             FixCard {
-                title: "Trim start and end";
+                title: @tr("Trim start and end");
                 text: MixedSetUi.has-selection ? "Keep " + MixedSetUi.selection-text + ", with a 2 s fade in and 5 s fade out." : "Drag over the waveform to pick what to keep.";
                 HorizontalLayout {
                     alignment: start;
                     Button {
-                        text: "Trim to selection";
+                        text: @tr("Trim to selection");
                         enabled: MixedSetUi.has-selection;
                         clicked => { MixedSetUi.trim(); }
                     }
                 }
             }
             FixCard {
-                title: "Track level";
+                title: @tr("Track level");
                 text: MixedSetUi.level-track == "" ? "Click a track on the timeline." : MixedSetUi.level-note;
                 if MixedSetUi.level-track != "": HorizontalLayout {
                     spacing: 6px;
@@ -1159,26 +1159,26 @@ component FixesTab inherits VerticalLayout {
                         clicked => { MixedSetUi.level(MixedSetUi.level-db + 1); }
                     }
                     Button {
-                        text: "Apply";
+                        text: @tr("Apply");
                         enabled: MixedSetUi.level-db != 0;
                         clicked => { MixedSetUi.apply-level(); }
                     }
                 }
             }
             FixCard {
-                title: "Cut a section";
+                title: @tr("Cut a section");
                 text: MixedSetUi.has-selection ? "Cut " + MixedSetUi.selection-text + ". The join gets a short crossfade, and the tracklist after it moves earlier." : "Drag over the waveform to pick what to cut.";
                 HorizontalLayout {
                     alignment: start;
                     Button {
-                        text: "Cut selection";
+                        text: @tr("Cut selection");
                         enabled: MixedSetUi.has-selection;
                         clicked => { MixedSetUi.cut(); }
                     }
                 }
             }
             FixCard {
-                title: "Loudness for";
+                title: @tr("Loudness for");
                 text: MixedSetUi.loudness-text;
                 VerticalLayout {
                     for p[i] in MixedSetUi.loudness-presets: Rectangle {
@@ -1213,14 +1213,14 @@ component FixesTab inherits VerticalLayout {
                     }
                 }
                 if MixedSetUi.loudness-warning: Text {
-                    text: "That needs more than 3 dB of limiting: the mix may sound squashed.";
+                    text: @tr("That needs more than 3 dB of limiting: the mix may sound squashed.");
                     color: Theme.health-check;
                     font-size: 11px;
                     wrap: word-wrap;
                 }
             }
             if MixedSetUi.fixes.length > 0: Label {
-                text: "YOUR FIXES";
+                text: @tr("YOUR FIXES");
             }
             for f[i] in MixedSetUi.fixes: HorizontalLayout {
                 spacing: 8px;
@@ -1239,14 +1239,14 @@ component FixesTab inherits VerticalLayout {
                     }
                 }
                 Button {
-                    text: "Undo";
+                    text: @tr("Undo");
                     clicked => { MixedSetUi.undo(i); }
                 }
             }
         }
     }
     Text {
-        text: "Your recording is never changed. Save edited mix writes a new file beside it, and the tracklist and chapters follow your fixes.";
+        text: @tr("Your recording is never changed. Save edited mix writes a new file beside it, and the tracklist and chapters follow your fixes.");
         color: Theme.text-dim;
         font-size: 10px;
         wrap: word-wrap;
@@ -1255,7 +1255,7 @@ component FixesTab inherits VerticalLayout {
 
 component ExportMenu inherits PopupWindow {
     TitledList {
-        title: "Export";
+        title: @tr("Export");
         for item[i] in ["Mixcloud tracklist", "YouTube chapters", "Cue sheet (.cue)", "Export for Mixcloud…"]: ListRow {
             clicked => { MixedSetUi.export(i); }
             Text { x: 10px; text: item; color: parent.ink; font-size: 12px; vertical-alignment: center; height: parent.height; }
@@ -1325,7 +1325,7 @@ export component MixedSetEditor inherits Rectangle {
                     spacing: 8px;
                     alignment: center;
                     Text {
-                        text: "Show decks";
+                        text: @tr("Show decks");
                         color: Theme.text;
                         font-size: 12px;
                         vertical-alignment: center;
@@ -1339,7 +1339,7 @@ export component MixedSetEditor inherits Rectangle {
                 VerticalLayout {
                     alignment: center;
                     export-button := Button {
-                        text: "Export ▾";
+                        text: @tr("Export ▾");
                         clicked => { menu.show(); }
                     }
                 }
@@ -1394,7 +1394,7 @@ export component MixedSetEditor inherits Rectangle {
                     HorizontalLayout {
                         spacing: 8px;
                         Label {
-                            text: "WHOLE SET";
+                            text: @tr("WHOLE SET");
                             vertical-alignment: center;
                         }
                         Rectangle {
@@ -1442,7 +1442,7 @@ export component MixedSetEditor inherits Rectangle {
                                 clicked => { MixedSetUi.tab = 3; }
                             }
                             Tab {
-                                text: "Transitions";
+                                text: @tr("Transitions");
                                 on: MixedSetUi.tab == 0;
                                 clicked => { MixedSetUi.tab = 0; }
                             }
@@ -1476,7 +1476,7 @@ export component MixedSetEditor inherits Rectangle {
         if MixedSetUi.loading: Rectangle {
             background: Theme.s-000000a0;
             Text {
-                text: "Opening the set…";
+                text: @tr("Opening the set…");
                 color: Theme.text;
                 font-size: 14px;
             }

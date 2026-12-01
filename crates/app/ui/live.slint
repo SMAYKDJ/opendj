@@ -21,6 +21,8 @@ export global LiveUi {
     in property <bool> b2b: true;
     // Only openDJ's screen, whole, no cameras.
     in property <bool> screen-only: false;
+    // The window cut above the browser: decks, waveforms and mixer only.
+    in property <bool> decks-only: false;
     // The mic and its ducking only on air (the room keeps the music).
     in property <bool> talk-live-only: false;
     // Push-to-talk rides the music between phrases instead of holding it down.
@@ -87,6 +89,7 @@ export global LiveUi {
     callback paste-key();
     callback set-b2b(bool);
     callback set-screen-only(bool);
+    callback set-decks-only(bool);
     callback set-talk-live-only(bool);
     callback set-talk-dynamic(bool);
     callback set-names(string, string);
@@ -280,6 +283,11 @@ export component LivePanel inherits PopupWindow {
                     choices: ["Câmera + tela", "Só a tela"];
                     chosen: LiveUi.screen-only ? 1 : 0;
                     picked(i) => { LiveUi.set-screen-only(i == 1); }
+                }
+                Choice {
+                    choices: ["Tela inteira", "Só os decks"];
+                    chosen: LiveUi.decks-only ? 1 : 0;
+                    picked(i) => { LiveUi.set-decks-only(i == 1); }
                 }
                 Rectangle { horizontal-stretch: 1; }
             }

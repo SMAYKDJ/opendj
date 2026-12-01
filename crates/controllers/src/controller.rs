@@ -48,6 +48,8 @@ pub struct Controller {
     /// The APC Key 25 mk2's top pad rows as phrase bars (its own
     /// feature, on whatever mapping it runs).
     phrase_rows: Option<crate::apc_phrase::PhraseRows>,
+    /// The APC's ◀ / ▶ lit by the browser's column (see `apc_nav`).
+    nav_lights: Option<crate::apc_nav::NavLights>,
 }
 
 /// The device an HID mapping talks to when there is none (a test, or the
@@ -260,7 +262,11 @@ impl Controller {
             rows,
             repeats: Repeats::default(),
             phrase_rows: crate::apc_phrase::is_apc(name).then(Default::default),
+            nav_lights: None,
         };
+        if crate::apc_phrase::is_apc(name) {
+            c.nav_lights = crate::apc_nav::NavLights::of(&c.mapping);
+        }
         let id = serde_str(&c.name);
         for p in c.prefixes.clone() {
             if c.script.has_function(&format!("{p}.init")) {
@@ -524,6 +530,9 @@ impl Controller {
             if let Some(p) = &mut self.phrase_rows {
                 p.resend();
             }
+            if let Some(n) = &mut self.nav_lights {
+                n.resend();
+            }
         }
         {
             let registry = self.host.borrow().registry.clone();
@@ -550,6 +559,13 @@ impl Controller {
             }
             None => false,
         };
+        if let Some(n) = &mut self.nav_lights {
+            let registry = self.host.borrow().registry.clone();
+            let shift = self.rows.var("shift") > 0.0;
+            let mut sent = Vec::new();
+            n.poll(&registry, shift, &mut sent);
+            self.host.borrow_mut().sent.extend(sent);
+        }
         let mut h = self.host.borrow_mut();
         // A side switched decks, or the instrument the device follows
         // moved: the LEDs follow the other deck.
@@ -565,6 +581,13 @@ impl Controller {
             }
         }
         for o in &mut self.outputs {
+            if self
+                .nav_lights
+                .as_ref()
+                .is_some_and(|n| n.takes(o.output.status, o.output.control))
+            {
+                continue;
+            }
             if rows_on && crate::apc_phrase::takes(o.output.status, o.output.control) {
                 continue;
             }
@@ -639,6 +662,9 @@ impl Controller {
                 let mut sent = Vec::new();
                 p.dark(&mut sent);
                 h.sent.extend(sent);
+            }
+            if let Some(n) = &self.nav_lights {
+                h.sent.extend(n.dark());
             }
             for o in &mut self.outputs {
                 if o.output.off != 0xFF && o.last.is_some_and(|b| b != o.output.off) {

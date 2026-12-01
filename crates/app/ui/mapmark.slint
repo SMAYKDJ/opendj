@@ -78,7 +78,7 @@ export component MapMidiButton inherits Rectangle {
             stroke: MapMode.active ? Theme.lilac : Theme.text-dim;
             commands: "M 2 7 L 12 7 M 2 4 A 2 2 0 1 0 2 10 A 2 2 0 1 0 2 4 M 12 4 A 2 2 0 1 0 12 10 A 2 2 0 1 0 12 4";
         }
-        Text { text: "MAP MIDI"; color: MapMode.active ? Theme.lilac : Theme.text-dim;
+        Text { text: @tr("MAP MIDI"); color: MapMode.active ? Theme.lilac : Theme.text-dim;
                font-size: 11px; font-weight: 700; letter-spacing: 0.5px; vertical-alignment: center; }
     }
     ta := TouchArea {

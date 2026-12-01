@@ -82,7 +82,7 @@ component PrepTransport inherits HorizontalLayout {
         HorizontalLayout {
             alignment: center;
             spacing: 4px;
-            ControlButton { group: group; key: "cue_default"; text: "CUE"; momentary: true; tip-title: "CUE"; tip-body: "Key: A"; tint: Theme.cue-lit; outline-when-lit: true; font-size: 14px; width: 108px; height: 24px; }
+            ControlButton { group: group; key: "cue_default"; text: @tr("CUE"); momentary: true; tip-title: @tr("CUE"); tip-body: "Key: A"; tint: Theme.cue-lit; outline-when-lit: true; font-size: 14px; width: 108px; height: 24px; }
             PlayButton { group: group; tint: tint; width: 108px; height: 24px; }
         }
         HorizontalLayout {
@@ -96,8 +96,8 @@ component PrepTransport inherits HorizontalLayout {
         HorizontalLayout {
             alignment: center;
             spacing: 4px;
-            PressButton { group: group; key: "beatjump_16_backward"; text: "−16"; width: 52px; tip-title: "Back 4 bars"; tip-body: "Key: ←"; }
-            PressButton { group: group; key: "beatjump_16_forward"; text: "+16"; width: 52px; tip-title: "On 4 bars"; tip-body: "Key: →  (Tab: the next phrase)"; }
+            PressButton { group: group; key: "beatjump_16_backward"; text: "−16"; width: 52px; tip-title: @tr("Back 4 bars"); tip-body: "Key: ←"; }
+            PressButton { group: group; key: "beatjump_16_forward"; text: "+16"; width: 52px; tip-title: @tr("On 4 bars"); tip-body: "Key: →  (Tab: the next phrase)"; }
             PressButton { group: group; key: "beatjump_32_backward"; text: "−32"; width: 52px; }
             PressButton { group: group; key: "beatjump_32_forward"; text: "+32"; width: 52px; }
         }
@@ -105,8 +105,8 @@ component PrepTransport inherits HorizontalLayout {
             alignment: center;
             spacing: 4px;
             ControlButton { group: group; key: "beatloop_activate"; light-key: "loop_enabled"; text: "LOOP " + info.loop-size; momentary: true; tint: Theme.loop; font-size: 12px; height: 22px; width: 108px; }
-            PressButton { group: group; key: "loop_in"; text: "IN"; width: 52px; tip-title: "Loop in"; tip-body: "Key: D"; }
-            PressButton { group: group; key: "loop_out"; text: "OUT"; width: 52px; tip-title: "Loop out"; tip-body: "Key: F  (G: loop on and off)"; }
+            PressButton { group: group; key: "loop_in"; text: @tr("IN"); width: 52px; tip-title: "Loop in"; tip-body: "Key: D"; }
+            PressButton { group: group; key: "loop_out"; text: @tr("OUT"); width: 52px; tip-title: "Loop out"; tip-body: "Key: F  (G: loop on and off)"; }
         }
     }
     ControlFader { group: group; key: "volume"; tint: tint; ticks: 5; width: 18px; look: 1; }
@@ -201,7 +201,7 @@ component PrepTile inherits Rectangle {
     in property <string> detail;
     in property <bool> set;
     in property <bool> enabled: true;
-    in property <string> empty-text: "Click to set";
+    in property <string> empty-text: @tr("Click to set");
     in property <color> tint;
     in property <color> ink: Theme.f-ffffff;
     in property <string> tip-title;
@@ -267,7 +267,7 @@ component LoopPad inherits PrepTile {
     tint: Theme.loop;
     ink: Theme.n-0e0e10;
     empty-text: looping ? "Click to save" : "Set a loop first";
-    tip-title: "Saved loop";
+    tip-title: @tr("Saved loop");
     tip-body: root.set ? "Play this loop\nShift-click removes it" : "Saves the loop playing, to play again later";
     pressed(clear) => { CueList.loop-pad(slot, clear); }
 }
@@ -282,8 +282,8 @@ component MemoryPad inherits PrepTile {
     detail: CueList.prep-memory[slot].detail;
     tint: Theme.accent;
     ink: Theme.n-0e0e10;
-    empty-text: "Click to add";
-    tip-title: "Memory cue";
+    empty-text: @tr("Click to add");
+    tip-title: @tr("Memory cue");
     tip-body: root.set ? "Jump here\nShift-click removes it" : "Adds a memory cue at the play line  (C)\nPioneer players step through these";
     pressed(clear) => { CueList.memory-pad(slot, clear); }
 }

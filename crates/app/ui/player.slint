@@ -83,7 +83,7 @@ component PlayerTransport inherits VerticalLayout {
         spacing: 4px;
         height: 26px;
         PlayButton { group: group; tint: tint; width: 42px; }
-        ControlButton { group: group; key: "cue_default"; text: "CUE"; momentary: true; tint: Theme.cue-lit; outline-when-lit: true; font-size: 11px; width: 42px; }
+        ControlButton { group: group; key: "cue_default"; text: @tr("CUE"); momentary: true; tint: Theme.cue-lit; outline-when-lit: true; font-size: 11px; width: 42px; }
         SyncButton { group: group; tint: tint; menu-right-aligned: Math.mod(deck, 2) == 1; font-size: 11px; width: 42px; }
     }
 }
@@ -319,7 +319,7 @@ export component PlayerBar inherits Rectangle {
                 min-width: 0px;
                 alignment: center;
                 spacing: 3px;
-                Text { text: info.loaded ? info.title : "Nothing playing"; color: Theme.text; font-size: 17px; font-weight: 700; overflow: elide; }
+                Text { text: info.loaded ? info.title : @tr("Nothing playing"); color: Theme.text; font-size: 17px; font-weight: 700; overflow: elide; }
                 HorizontalLayout {
                     alignment: start;
                     Text {
@@ -621,12 +621,12 @@ export component PlayerBar inherits Rectangle {
                                         vertical-alignment: center;
                                     }
                                 }
-                                SleepChoice { text: "15 minutes"; clicked => { SleepUi.set(1); } }
-                                SleepChoice { text: "30 minutes"; clicked => { SleepUi.set(2); } }
-                                SleepChoice { text: "45 minutes"; clicked => { SleepUi.set(3); } }
-                                SleepChoice { text: "1 hour"; clicked => { SleepUi.set(4); } }
-                                SleepChoice { text: "End of track"; clicked => { SleepUi.set(5); } }
-                                if SleepUi.on: SleepChoice { text: "Turn off timer"; clicked => { SleepUi.set(0); } }
+                                SleepChoice { text: @tr("15 minutes"); clicked => { SleepUi.set(1); } }
+                                SleepChoice { text: @tr("30 minutes"); clicked => { SleepUi.set(2); } }
+                                SleepChoice { text: @tr("45 minutes"); clicked => { SleepUi.set(3); } }
+                                SleepChoice { text: @tr("1 hour"); clicked => { SleepUi.set(4); } }
+                                SleepChoice { text: @tr("End of track"); clicked => { SleepUi.set(5); } }
+                                if SleepUi.on: SleepChoice { text: @tr("Turn off timer"); clicked => { SleepUi.set(0); } }
                             }
                         }
                     }
@@ -635,7 +635,7 @@ export component PlayerBar inherits Rectangle {
                 VerticalLayout {
                     alignment: center;
                     mini := BarButton {
-                        tip: "Mini player  (⇧⌘M)";
+                        tip: @tr("Mini player  (⇧⌘M)");
                         clicked => { mini-player(); }
                         Path {
                             width: 20px;
@@ -776,7 +776,7 @@ export component PlayerBar inherits Rectangle {
             width: drop-text.preferred-width + 20px;
             border-radius: 11px;
             background: Theme.accent;
-            drop-text := Text { text: "Play now"; color: Theme.f-ffffff; font-size: 13px; font-weight: 700; }
+            drop-text := Text { text: @tr("Play now"); color: Theme.f-ffffff; font-size: 13px; font-weight: 700; }
         }
     }
 }
@@ -841,7 +841,7 @@ export component TopSearch inherits Rectangle {
     edit := LineEdit {
         width: parent.width;
         height: parent.height;
-        placeholder-text: "Search songs, artists, albums  (⌘F)";
+        placeholder-text: @tr("Search songs, artists, albums  (⌘F)");
         text <=> QuickSearch.text;
         edited(t) => {
             QuickSearch.note = "";
@@ -1009,7 +1009,7 @@ export component QuickResults inherits Rectangle {
                 if QuickSearch.rows.length == 0: Text {
                     height: 40px;
                     x: 10px;
-                    text: "Nothing matches.";
+                    text: @tr("Nothing matches.");
                     color: Theme.text-dim;
                     font-size: 13px;
                     vertical-alignment: center;
@@ -1044,8 +1044,8 @@ export component QuickResults inherits Rectangle {
         }
         VerticalLayout {
             padding: 5px;
-            QuickChoice { text: "Play next"; clicked => { QuickSearch.act(root.menu-id, 2); } }
-            QuickChoice { text: "Add to queue"; clicked => { QuickSearch.act(root.menu-id, 1); } }
+            QuickChoice { text: @tr("Play next"); clicked => { QuickSearch.act(root.menu-id, 2); } }
+            QuickChoice { text: @tr("Add to queue"); clicked => { QuickSearch.act(root.menu-id, 1); } }
         }
     }
 }

@@ -708,7 +708,7 @@ impl Prefs {
             .map(|p| p.source().is_some_and(|s| s.plays()))
             .collect();
         let g = app.global::<Preferences>();
-        g.set_pages(strings(&PAGE_NAMES));
+        g.set_pages(strings(&PAGE_NAMES.map(crate::i18n::t)));
         g.set_audio_page(AUDIO);
         g.set_plugins_page(AUDIO_PLUGINS);
         g.set_broadcast_page(BROADCAST);

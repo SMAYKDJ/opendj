@@ -822,7 +822,7 @@ export component Crossfader inherits Rectangle {
             if automix: Text {
                 height: 22px;
                 x: 10px;
-                text: "Automix has it: turn Automix off to take over";
+                text: @tr("Automix has it: turn Automix off to take over");
                 color: Theme.automix;
                 font-size: 10px;
                 vertical-alignment: center;
@@ -1070,7 +1070,7 @@ export component SyncButton inherits Rectangle {
         group: group;
         key: "sync_enabled";
         shift-key: "beatsync";
-        text: "SYNC";
+        text: @tr("SYNC");
         tint: tint;
         pill: true;
         font-size: root.font-size;
@@ -1093,7 +1093,7 @@ export component SyncButton inherits Rectangle {
             padding: 8px;
             spacing: 8px;
             HorizontalLayout {
-                Text { text: "Quantize cue/loop"; color: Theme.text; font-size: 13px; vertical-alignment: center; horizontal-stretch: 1; }
+                Text { text: @tr("Quantize cue/loop"); color: Theme.text; font-size: 13px; vertical-alignment: center; horizontal-stretch: 1; }
                 Rectangle {
                     width: 32px;
                     height: 18px;
@@ -1140,7 +1140,7 @@ export component SyncButton inherits Rectangle {
                     }
                 }
             }
-            Text { text: "Steps in beats; 4 is a bar."; color: Theme.text-dim; font-size: 11px; }
+            Text { text: @tr("Steps in beats; 4 is a bar."); color: Theme.text-dim; font-size: 11px; }
         }
     }
     TourMark { id: root.tour-id; }
@@ -1190,7 +1190,7 @@ export component MasterBadge inherits Rectangle {
         running: touch.has-hover && !tip-mine;
         triggered => {
             tip-mine = true;
-            HoverTip.title = "Master";
+            HoverTip.title = @tr("Master");
             HoverTip.body = pinned ? "Synced decks follow this deck. Click to let openDJ pick the master again"
                 : leading ? "Synced decks follow this deck. Click to keep it the master"
                 : "Click to make this deck the master that synced decks follow";

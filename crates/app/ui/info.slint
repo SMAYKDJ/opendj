@@ -436,7 +436,7 @@ component TagField inherits VerticalLayout {
                         border-color: Theme.accent;
                         if find.text == "": Text {
                             x: 8px;
-                            text: "Find or add a tag";
+                            text: @tr("Find or add a tag");
                             color: Theme.text-dim.with-alpha(0.7);
                             font-size: 12px;
                             vertical-alignment: center;
@@ -540,7 +540,7 @@ component PickValue inherits Rectangle {
                 border-color: Theme.accent;
                 if find.text == "": Text {
                     x: 8px;
-                    text: "Find or type one";
+                    text: @tr("Find or type one");
                     color: Theme.text-dim.with-alpha(0.7);
                     font-size: 12px;
                     vertical-alignment: center;
@@ -776,7 +776,7 @@ component InfoCell inherits Rectangle {
                 VerticalLayout {
                     padding: 6px;
                     if TrackInfo.many > 0: ValueLine {
-                        text: "Keep each track's own";
+                        text: @tr("Keep each track's own");
                         dim: true;
                         clicked => { TrackInfo.keep(field.id); }
                     }
@@ -1056,7 +1056,7 @@ component CoverDialog inherits Rectangle {
             height: 24px;
             Text {
                 horizontal-stretch: 1;
-                text: "Cover Art";
+                text: @tr("Cover Art");
                 color: Theme.text;
                 font-size: 15px;
                 font-weight: 700;
@@ -1121,18 +1121,18 @@ component CoverDialog inherits Rectangle {
                 vertical-alignment: center;
             }
             TextButton {
-                text: "Search again";
+                text: @tr("Search again");
                 enabled: !TrackInfo.cover-searching;
                 clicked => {
                     TrackInfo.find-covers();
                 }
             }
             TextButton {
-                text: "Load File…";
+                text: @tr("Load File…");
                 clicked => { TrackInfo.load-cover-file(); }
             }
             TextButton {
-                text: "Save to Tag";
+                text: @tr("Save to Tag");
                 primary: true;
                 enabled: picked >= 0 && picked < TrackInfo.covers.length && TrackInfo.editable;
                 clicked => { TrackInfo.save-cover(picked); }
@@ -1148,7 +1148,7 @@ export component InfoPanel inherits Rectangle {
         alignment: center;
         padding: 20px;
         spacing: 6px;
-        Text { text: "No track"; color: Theme.text; font-size: 15px; font-weight: 600; horizontal-alignment: center; }
+        Text { text: @tr("No track"); color: Theme.text; font-size: 15px; font-weight: 600; horizontal-alignment: center; }
         Text {
             text: TrackInfo.subject == 0 ? "Click a track in the browser to see its info." : "Nothing is loaded on that deck.";
             color: Theme.text-dim;
@@ -1165,7 +1165,7 @@ export component InfoPanel inherits Rectangle {
         HorizontalLayout {
             height: 30px;
             spacing: 6px;
-            Text { text: "Info"; color: Theme.text; font-size: 15px; font-weight: 600; vertical-alignment: center; }
+            Text { text: @tr("Info"); color: Theme.text; font-size: 15px; font-weight: 600; vertical-alignment: center; }
             Rectangle {
                 width: subject-text.preferred-width + 26px;
                 border-radius: 4px;
@@ -1191,7 +1191,7 @@ export component InfoPanel inherits Rectangle {
                     }
                     VerticalLayout {
                         padding: 6px;
-                        MenuTitle { text: "Show"; }
+                        MenuTitle { text: @tr("Show"); }
                         for s[i] in ["Selected track", "Deck A", "Deck B"]: Rectangle {
                             height: 26px;
                             background: sta.has-hover ? Theme.n-38373d : i == TrackInfo.subject ? Theme.n-313036 : transparent;
@@ -1337,7 +1337,7 @@ export component InfoPanel inherits Rectangle {
             VerticalLayout {
                 alignment: center;
                 TextButton {
-                    text: "Discard";
+                    text: @tr("Discard");
                     enabled: TrackInfo.pending > 0;
                     clicked => { TrackInfo.discard(); }
                 }
@@ -1345,7 +1345,7 @@ export component InfoPanel inherits Rectangle {
             VerticalLayout {
                 alignment: center;
                 TextButton {
-                    text: "Apply";
+                    text: @tr("Apply");
                     primary: true;
                     enabled: TrackInfo.pending > 0 && TrackInfo.editable;
                     clicked => { TrackInfo.apply(); }

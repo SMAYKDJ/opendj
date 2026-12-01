@@ -111,7 +111,7 @@ export component DeckStrip inherits Rectangle {
                     spacing: 4px;
                     if external: Text {
                         horizontal-stretch: 1;
-                        text: "On the external mixer";
+                        text: @tr("On the external mixer");
                         color: Theme.text-dim;
                         font-size: 11px;
                         horizontal-alignment: center;
@@ -148,7 +148,7 @@ export component DeckStrip inherits Rectangle {
                 if live == 0: HorizontalLayout {
                     spacing: 6px;
                     PlayButton { group: group; tint: tint; width: 48px; height: 32px; }
-                    ControlButton { group: group; key: "cue_default"; text: "CUE"; momentary: true; tint: Theme.cue-lit; outline-when-lit: true; font-size: 13px; width: 48px; height: 32px; }
+                    ControlButton { group: group; key: "cue_default"; text: @tr("CUE"); momentary: true; tint: Theme.cue-lit; outline-when-lit: true; font-size: 13px; width: 48px; height: 32px; }
                     // The loop as on 2-Deck: length, LOOP, then IN/OUT.
                     HorizontalLayout {
                         horizontal-stretch: 1;
@@ -156,9 +156,9 @@ export component DeckStrip inherits Rectangle {
                         spacing: 6px;
                         LoopStepper { group: group; info: info; width: 88px; height: 32px; }
                         // The word goes in a small window, so OUT keeps its room.
-                        if LibraryEdit.window-width >= 1440px: SectionTitle { title: "Loop"; font-size: 11px; }
-                        ControlButton { group: group; key: "loop_in"; light-key: "loop_in_pending"; text: "IN"; momentary: true; tint: Theme.n-d1d1d6; font-size: 11px; width: 40px; height: 32px; }
-                        ControlButton { group: group; key: "loop_out"; light-key: "loop_enabled"; text: "OUT"; momentary: true; tint: Theme.lilac; font-size: 11px; width: 40px; height: 32px; }
+                        if LibraryEdit.window-width >= 1440px: SectionTitle { title: @tr("Loop"); font-size: 11px; }
+                        ControlButton { group: group; key: "loop_in"; light-key: "loop_in_pending"; text: @tr("IN"); momentary: true; tint: Theme.n-d1d1d6; font-size: 11px; width: 40px; height: 32px; }
+                        ControlButton { group: group; key: "loop_out"; light-key: "loop_enabled"; text: @tr("OUT"); momentary: true; tint: Theme.lilac; font-size: 11px; width: 40px; height: 32px; }
                     }
                 }
                 if live == 0 && pads-shown: Pads { deck: deck; group: group; info: info; vertical-stretch: 1; min-height: 77px; }
@@ -285,7 +285,7 @@ export component FourDeckBar inherits Rectangle {
         Rectangle {
             background: Theme.panel;
             width: 254px;
-            if external: Text { text: "EXTERNAL MIXER"; color: Theme.text-dim; font-size: 10px; font-weight: 600; letter-spacing: 0.5px; }
+            if external: Text { text: @tr("EXTERNAL MIXER"); color: Theme.text-dim; font-size: 10px; font-weight: 600; letter-spacing: 0.5px; }
             if !external: HorizontalLayout {
                 padding-left: 14px;
                 padding-right: 14px;

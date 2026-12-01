@@ -1009,6 +1009,9 @@ pub(crate) struct LibraryControls {
     /// ▶ opens the highlighted one.
     browse_left: ControlHandle,
     browse_right: ControlHandle,
+    /// The column the browse knob is in, for controllers' lights: 0 the
+    /// sources, 1 the folders, 2 the tracks.
+    browse_column: ControlHandle,
     /// Which pane the browse knob moves in, as Mixxx's `focused_widget`:
     /// 2 the folders, 3 the track list.
     focused_widget: ControlHandle,
@@ -1060,6 +1063,7 @@ impl LibraryControls {
             folder_leave: lib("FolderLeave"),
             browse_left: lib("BrowseLeft"),
             browse_right: lib("BrowseRight"),
+            browse_column: lib("browse_column"),
             focused_widget: lib("focused_widget"),
         }
     }
@@ -5084,6 +5088,14 @@ impl Browser {
                 BrowserPane::Sources if way == 1 => self.navigate_browser(3, 1),
                 _ => {}
             }
+        }
+        let column = match focus.get_pane() {
+            BrowserPane::Sources => 0.0,
+            BrowserPane::Folders => 1.0,
+            _ => 2.0,
+        };
+        if self.lib.browse_column.get() != column {
+            self.lib.browse_column.set(column);
         }
         if take(&self.lib.toggle_sidebar) > 0.0 {
             let edit = app.global::<LibraryEdit>();

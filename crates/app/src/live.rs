@@ -37,6 +37,7 @@ const PLATFORM: &str = "live_platform"; // 0 = TikTok, 1 = Instagram, 2 = YouTub
 const ORIENTATION: &str = "live_orientation"; // 0 = 9:16 (Vertical), 1 = 16:9 (Horizontal)
 const RECORD: &str = "live_record";
 const SCREEN_ONLY: &str = "live_screen_only";
+const DECKS_ONLY: &str = "live_decks_only";
 const QUALITY: &str = "live_quality";
 const TALK_LIVE_ONLY: &str = "live_talk_live_only";
 const TALK_DYNAMIC: &str = "live_talk_dynamic";
@@ -188,6 +189,7 @@ impl Live {
         });
         ui.set_b2b(settings::flag(MODE, true));
         ui.set_screen_only(settings::flag(SCREEN_ONLY, false));
+        ui.set_decks_only(settings::flag(DECKS_ONLY, false));
         let talk_dynamic = settings::flag(TALK_DYNAMIC, false);
         ui.set_talk_dynamic(talk_dynamic);
         if let Some(c) = registry.get("[Master]", "duck_dynamic") {
@@ -257,6 +259,15 @@ impl Live {
                 }
                 if let Some(app) = weak.upgrade() {
                     app.global::<LiveUi>().set_talk_live_only(on);
+                }
+            }
+        });
+        ui.on_set_decks_only({
+            let weak = weak.clone();
+            move |on| {
+                settings::set(DECKS_ONLY, json!(on));
+                if let Some(app) = weak.upgrade() {
+                    app.global::<LiveUi>().set_decks_only(on);
                 }
             }
         });
@@ -856,7 +867,15 @@ impl Live {
             self.last_screen = Instant::now();
             if let Ok(shot) = app.window().take_snapshot() {
                 let (w, h) = (shot.width(), shot.height());
-                if let Some(f) = Frame::new(w, h, shot.as_bytes().to_vec()) {
+                // "Decks only": the window cut where the browser starts.
+                let top = (app.get_browser_top() * app.window().scale_factor()).round() as u32;
+                let h = if ui.get_decks_only() && top > 40 && top < h {
+                    top
+                } else {
+                    h
+                };
+                let bytes = &shot.as_bytes()[..(w * h * 4) as usize];
+                if let Some(f) = Frame::new(w, h, bytes.to_vec()) {
                     s.set_screen(f);
                 }
             }

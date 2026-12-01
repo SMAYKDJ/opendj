@@ -62,7 +62,7 @@ export global RoomEqUi {
     in property <string> name-hint;
     // The main output's Room EQ as the MASTER panel shows it: the preset,
     // or Off.
-    in property <string> master-text: "Off";
+    in property <string> master-text: @tr("Off");
     callback preset-picked(index: int);
     callback save-as(name: string);
     callback pick-target(target: int);
@@ -134,7 +134,7 @@ export component RoomEqEditor inherits VerticalLayout {
             picked(i) => { RoomEqUi.pick-target(i); }
         }
         if !RoomEqUi.naming: MenuField {
-            title: "Preset";
+            title: @tr("Preset");
             width: 200px;
             text: RoomEqUi.preset;
             choices: RoomEqUi.preset-menu;
@@ -179,8 +179,8 @@ export component RoomEqEditor inherits VerticalLayout {
                     }
                 }
             }
-            NameButton { text: "Save"; clicked => { RoomEqUi.save-as(name.text); } }
-            NameButton { text: "Cancel"; clicked => { RoomEqUi.naming = false; } }
+            NameButton { text: @tr("Save"); clicked => { RoomEqUi.save-as(name.text); } }
+            NameButton { text: @tr("Cancel"); clicked => { RoomEqUi.naming = false; } }
         }
         Rectangle { horizontal-stretch: 1; }
         // Held: the output without the Room EQ, to compare.
@@ -191,14 +191,14 @@ export component RoomEqEditor inherits VerticalLayout {
             background: bypass-ta.pressed ? Theme.accent : bypass-ta.has-hover ? Theme.n-2a2a2e : Theme.control;
             border-width: 1px;
             border-color: Theme.border;
-            bypass-label := Text { text: "Bypass"; color: bypass-ta.pressed ? Theme.f-000000 : Theme.text; font-size: 12px; vertical-alignment: center; horizontal-alignment: center; }
+            bypass-label := Text { text: @tr("Bypass"); color: bypass-ta.pressed ? Theme.f-000000 : Theme.text; font-size: 12px; vertical-alignment: center; horizontal-alignment: center; }
             bypass-ta := TouchArea {
                 mouse-cursor: pointer;
                 changed pressed => { RoomEqUi.bypass(self.pressed); }
             }
         }
         Rectangle { width: 10px; }
-        Text { text: "On"; color: Theme.text; font-size: 12px; vertical-alignment: center; }
+        Text { text: @tr("On"); color: Theme.text; font-size: 12px; vertical-alignment: center; }
         VerticalLayout {
             alignment: center;
             Switch { on: RoomEqUi.on; toggled(on) => { RoomEqUi.toggled(on); } }
@@ -321,7 +321,7 @@ export component RoomEqEditor inherits VerticalLayout {
                     Text { text: RoomEqUi.show-spectrum ? "✓" : ""; color: Theme.f-000000; font-size: 10px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
                 }
             }
-            Text { text: "Spectrum"; color: Theme.text; font-size: 12px; vertical-alignment: center; }
+            Text { text: @tr("Spectrum"); color: Theme.text; font-size: 12px; vertical-alignment: center; }
             TouchArea {
                 mouse-cursor: pointer;
                 clicked => {

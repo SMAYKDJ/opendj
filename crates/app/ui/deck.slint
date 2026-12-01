@@ -330,9 +330,9 @@ export component Jog inherits Rectangle {
         width: 190px;
         close-policy: close-on-click-outside;
         TitledList {
-            title: "Jog";
-            JogMenuSwitch { group: group; key: "vinyl_mode"; text: "Vinyl"; detail: "The top holds the track"; }
-            JogMenuSwitch { group: group; key: "slip_enabled"; text: "Slip"; detail: "Tricks keep the track in time"; }
+            title: @tr("Jog");
+            JogMenuSwitch { group: group; key: "vinyl_mode"; text: @tr("Vinyl"); detail: "The top holds the track"; }
+            JogMenuSwitch { group: group; key: "slip_enabled"; text: @tr("Slip"); detail: "Tricks keep the track in time"; }
         }
     }
     // Elapsed over remaining, right-aligned to each other so the digits
@@ -446,7 +446,7 @@ export component Cover inherits Rectangle {
         VerticalLayout {
             padding: 4px;
             if occupied: GrooveMenuItem {
-                text: "Unload deck";
+                text: @tr("Unload deck");
                 detail: playing ? "Pause the deck first" : "";
                 clicked => {
                     if !playing {
@@ -455,12 +455,12 @@ export component Cover inherits Rectangle {
                 }
             }
             if live > 0: GrooveMenuItem {
-                text: "Choose image…";
+                text: @tr("Choose image…");
                 detail: "Or drop one on the deck";
                 clicked => { InstrumentsUi.choose-art(live, InstrumentsUi.instrument()); }
             }
             if InstrumentsUi.own-art(live): GrooveMenuItem {
-                text: "Remove image";
+                text: @tr("Remove image");
                 detail: "Back to its icon";
                 clicked => { InstrumentsUi.remove-art(live, InstrumentsUi.instrument()); }
             }
@@ -537,7 +537,7 @@ component DeckCover inherits TouchArea {
             mouse-cursor: pointer;
             changed has-hover => {
                 if self.has-hover {
-                    HoverTip.title = "Unload deck";
+                    HoverTip.title = @tr("Unload deck");
                     HoverTip.body = "";
                     HoverTip.right-aligned = mirrored;
                     HoverTip.x = mirrored ? self.absolute-position.x + self.width : self.absolute-position.x;
@@ -623,11 +623,11 @@ component DeckOptionsButton inherits Rectangle {
         width: 210px;
         close-policy: close-on-click-outside;
         TitledList {
-            title: "Deck options";
-            r1 := DeckOptionRow { id: "bpm_match_on_load"; title: "Match BPM"; on: DeckAuto.bpm; tip: "A track loaded while another deck plays takes its tempo, without syncing."; }
-            r2 := DeckOptionRow { id: "key_match_on_load"; title: "Match Key"; on: DeckAuto.key; tip: "A track loaded while another deck plays is shifted to mix with its key."; }
-            r3 := DeckOptionRow { id: "sync_on_play"; title: "Sync on Play"; on: DeckAuto.sync; tip: "PLAY lines the beats up with the other deck once."; }
-            r4 := DeckOptionRow { id: "keylock_default"; title: "Key Lock"; on: DeckAuto.pitch; tip: "Decks start with key lock on, so tempo changes keep the key."; }
+            title: @tr("Deck options");
+            r1 := DeckOptionRow { id: "bpm_match_on_load"; title: @tr("Match BPM"); on: DeckAuto.bpm; tip: @tr("A track loaded while another deck plays takes its tempo, without syncing."); }
+            r2 := DeckOptionRow { id: "key_match_on_load"; title: @tr("Match Key"); on: DeckAuto.key; tip: @tr("A track loaded while another deck plays is shifted to mix with its key."); }
+            r3 := DeckOptionRow { id: "sync_on_play"; title: @tr("Sync on Play"); on: DeckAuto.sync; tip: @tr("PLAY lines the beats up with the other deck once."); }
+            r4 := DeckOptionRow { id: "keylock_default"; title: @tr("Key Lock"); on: DeckAuto.pitch; tip: @tr("Decks start with key lock on, so tempo changes keep the key."); }
             // What the hovered helper does.
             property <string> hint: r1.hovered ? r1.tip : r2.hovered ? r2.tip : r3.hovered ? r3.tip : r4.hovered ? r4.tip : "";
             if hint != "": HorizontalLayout {
@@ -710,7 +710,7 @@ component KeyBox inherits VerticalLayout {
         width: 220px;
         close-policy: close-on-click-outside;
         TitledList {
-            title: "Key";
+            title: @tr("Key");
             for item in more ? info.key-menu-all : info.key-menu: ink-row := ListRow {
                 selected: item.current;
                 clicked => {
@@ -727,7 +727,7 @@ component KeyBox inherits VerticalLayout {
             }
             if !more && info.key-menu.length > 0: ListRow {
                 clicked => { more = true; }
-                Text { x: 10px; text: "More…"; color: parent.ink; font-size: 12px; vertical-alignment: center; }
+                Text { x: 10px; text: @tr("More…"); color: parent.ink; font-size: 12px; vertical-alignment: center; }
             }
             Rectangle { height: 9px; Rectangle { height: 1px; background: Theme.border; } }
             ListRow {
@@ -736,7 +736,7 @@ component KeyBox inherits VerticalLayout {
                     Controls.set-value(Controls.resolve(group, "sync_key"), 0);
                     menu.close();
                 }
-                Text { x: 10px; text: "Match key to the other deck"; color: parent.ink; font-size: 12px; vertical-alignment: center; }
+                Text { x: 10px; text: @tr("Match key to the other deck"); color: parent.ink; font-size: 12px; vertical-alignment: center; }
             }
             ListRow {
                 clicked => {
@@ -841,7 +841,7 @@ component PhaseLine inherits HorizontalLayout {
     property <bool> live: count.phase == 2;
     spacing: 5px;
     horizontal-stretch: 0;
-    Text { text: "EARLY"; color: live ? Theme.text-dim : Theme.n-48484c; font-size: 8px; font-weight: 700; vertical-alignment: center; }
+    Text { text: @tr("EARLY"); color: live ? Theme.text-dim : Theme.n-48484c; font-size: 8px; font-weight: 700; vertical-alignment: center; }
     Rectangle {
         width: 110px;
         property <length> mid: self.width / 2;
@@ -861,10 +861,10 @@ component PhaseLine inherits HorizontalLayout {
             width: master-text.preferred-width + 8px;
             height: 12px;
             background: Theme.well;
-            master-text := Text { text: "MASTER"; color: Theme.text-dim; font-size: 8px; font-weight: 800; letter-spacing: 0.6px; }
+            master-text := Text { text: @tr("MASTER"); color: Theme.text-dim; font-size: 8px; font-weight: 800; letter-spacing: 0.6px; }
         }
     }
-    Text { text: "LATE"; color: live ? Theme.text-dim : Theme.n-48484c; font-size: 8px; font-weight: 700; vertical-alignment: center; }
+    Text { text: @tr("LATE"); color: live ? Theme.text-dim : Theme.n-48484c; font-size: 8px; font-weight: 700; vertical-alignment: center; }
 }
 
 // The tempo guide: the arrow the tempo fader should move, lit until the
@@ -1028,7 +1028,7 @@ component PresetNamer inherits PopupWindow {
             spacing: 6px;
             field := LineEdit {
                 text: asking == 1 ? name : "";
-                placeholder-text: "Preset name";
+                placeholder-text: @tr("Preset name");
                 init => { self.focus(); }
                 accepted => { done(); }
             }
@@ -1036,7 +1036,7 @@ component PresetNamer inherits PopupWindow {
                 width: 60px;
                 border-radius: 4px;
                 background: ota.pressed ? Theme.control-pressed : Theme.accent;
-                Text { text: "Save"; color: Theme.f-000000; font-size: 12px; font-weight: 600; }
+                Text { text: @tr("Save"); color: Theme.f-000000; font-size: 12px; font-weight: 600; }
                 ota := TouchArea { mouse-cursor: pointer; clicked => { done(); } }
             }
         }
@@ -1096,7 +1096,7 @@ component PresetBar inherits Rectangle {
             border-width: 1px;
             border-color: tint;
             background: sta.pressed ? Theme.control-pressed : sta.has-hover ? Theme.n-2a2b2e : Theme.control;
-            Text { text: "SAVE"; color: Theme.text; font-size: 11px; font-weight: 600; }
+            Text { text: @tr("SAVE"); color: Theme.text; font-size: 11px; font-weight: 600; }
             sta := TouchArea { mouse-cursor: pointer; clicked => { menu.show(); } }
         }
     }
@@ -1108,26 +1108,26 @@ component PresetBar inherits Rectangle {
         VerticalLayout {
             padding: 4px;
             if name != "": GrooveMenuItem {
-                text: "Save";
+                text: @tr("Save");
                 detail: "Over “" + name + "”";
                 clicked => { PresetUi.save(deck); }
             }
             GrooveMenuItem {
-                text: "Save as new…";
+                text: @tr("Save as new…");
                 clicked => {
                     asking = 0;
                     namer.show();
                 }
             }
             if name != "": GrooveMenuItem {
-                text: "Rename…";
+                text: @tr("Rename…");
                 clicked => {
                     asking = 1;
                     namer.show();
                 }
             }
             if name != "": GrooveMenuItem {
-                text: "Tags…";
+                text: @tr("Tags…");
                 detail: "What it is and how it sounds";
                 clicked => { tagger.show(); }
             }
@@ -1281,14 +1281,14 @@ component MidiFromButton inherits Rectangle {
             padding: 4px;
             HorizontalLayout {
                 padding-left: 8px;
-                Text { text: "PLAY IT FROM"; color: Theme.text-dim; font-size: 10px; height: 16px; }
+                Text { text: @tr("PLAY IT FROM"); color: Theme.text-dim; font-size: 10px; height: 16px; }
             }
             if InstrumentsUi.playing-from != "": HorizontalLayout {
                 padding-left: 8px;
                 Text { text: "Now: " + InstrumentsUi.playing-from; color: Theme.text-dim; font-size: 10px; height: 20px; overflow: elide; }
             }
             GrooveMenuItem {
-                text: "Any keyboard";
+                text: @tr("Any keyboard");
                 checked: InstrumentsUi.midi-device == 0;
                 clicked => { InstrumentsUi.set-midi-from(0, InstrumentsUi.midi-channel); }
             }
@@ -1300,7 +1300,7 @@ component MidiFromButton inherits Rectangle {
             Rectangle { height: 1px; background: Theme.border; }
             HorizontalLayout {
                 padding-left: 8px;
-                Text { text: "CHANNEL"; color: Theme.text-dim; font-size: 10px; height: 18px; vertical-alignment: bottom; }
+                Text { text: @tr("CHANNEL"); color: Theme.text-dim; font-size: 10px; height: 18px; vertical-alignment: bottom; }
             }
             HorizontalLayout {
                 padding-left: 8px;
@@ -1349,15 +1349,15 @@ component GroovePreset inherits GrooveButton {
         // and Tags with a preset playing), with their lines between.
         height: min(PresetUi.groove.length * 24px + (name != "" ? 206px : 110px), 466px);
         GrooveMenuBackground { }
-        MenuTitle { x: 4px; y: 4px; width: parent.width - 8px; text: "Preset"; }
+        MenuTitle { x: 4px; y: 4px; width: parent.width - 8px; text: @tr("Preset"); }
         ScrollView {
             x: 4px;
             y: 30px;
             width: parent.width - 8px;
             height: parent.height - 34px;
             VerticalLayout {
-                GrooveMenuItem { text: "‹ Previous preset"; clicked => { PresetUi.step(deck, -1); } }
-                GrooveMenuItem { text: "› Next preset"; clicked => { PresetUi.step(deck, 1); } }
+                GrooveMenuItem { text: @tr("‹ Previous preset"); clicked => { PresetUi.step(deck, -1); } }
+                GrooveMenuItem { text: @tr("› Next preset"); clicked => { PresetUi.step(deck, 1); } }
                 Rectangle { height: 1px; background: Theme.border; }
                 for p in PresetUi.groove: GrooveMenuItem {
                     text: p.name;
@@ -1366,26 +1366,26 @@ component GroovePreset inherits GrooveButton {
                 }
                 if PresetUi.groove.length > 0: Rectangle { height: 1px; background: Theme.border; }
                 if name != "": GrooveMenuItem {
-                    text: "Save";
+                    text: @tr("Save");
                     detail: "Over “" + name + "”";
                     clicked => { PresetUi.save(deck); }
                 }
                 GrooveMenuItem {
-                    text: "Save as new…";
+                    text: @tr("Save as new…");
                     clicked => {
                         asking = 0;
                         namer.show();
                     }
                 }
                 if name != "": GrooveMenuItem {
-                    text: "Rename…";
+                    text: @tr("Rename…");
                     clicked => {
                         asking = 1;
                         namer.show();
                     }
                 }
                 if name != "": GrooveMenuItem {
-                    text: "Tags…";
+                    text: @tr("Tags…");
                     detail: "What it is and how it sounds";
                     clicked => { tagger.show(); }
                 }
@@ -1534,7 +1534,7 @@ export component Header inherits Rectangle {
                     spacing: 2px;
                     HorizontalLayout {
                         spacing: 8px;
-                        Text { text: groove ? "Groove Box" : looper ? "Looper" : live > 0 ? live-name : info.loaded || info.fetching ? info.title : "Empty deck"; color: Theme.text; font-size: compact ? 14px : 18px; font-weight: 500; overflow: elide; }
+                        Text { text: groove ? "Groove Box" : looper ? "Looper" : live > 0 ? live-name : info.loaded || info.fetching ? info.title : @tr("Empty deck"); color: Theme.text; font-size: compact ? 14px : 18px; font-weight: 500; overflow: elide; }
                         // Loaded a track already played tonight: a lilac note for a few seconds.
                         if played-note != "" && info.loaded && live == 0 && !groove && !looper: VerticalLayout {
                             alignment: center;
@@ -1580,7 +1580,7 @@ export component Header inherits Rectangle {
                         alignment: start;
                         spacing: 6px;
                         if !compact: Text {
-                            text: "Drop a track here  ·";
+                            text: @tr("Drop a track here  ·");
                             color: Theme.text-dim;
                             font-size: 13px;
                         }
@@ -1939,7 +1939,7 @@ component FxMenuRow inherits Rectangle {
 export component EffectMenu inherits VerticalLayout {
     in property <int> loaded;
     in property <color> tint;
-    in property <string> title: "Effect";
+    in property <string> title: @tr("Effect");
     in-out property <int> tab;
     callback picked(index: int);
     property <bool> tabs: EffectList.plugin-rows.length > 0;
@@ -1966,12 +1966,12 @@ export component EffectMenu inherits VerticalLayout {
         spacing: 6px;
         padding-left: 6px;
         if tabs: SwitchPill { height: 22px; font-size: 11px; text: "openDJ FX"; on: tab == 0; clicked => { tab = 0; } }
-        if tabs: SwitchPill { height: 22px; font-size: 11px; text: "Plugins"; on: tab == 1; clicked => { tab = 1; } }
+        if tabs: SwitchPill { height: 22px; font-size: 11px; text: @tr("Plugins"); on: tab == 1; clicked => { tab = 1; } }
         Rectangle { horizontal-stretch: 1; }
         SwitchPill {
             height: 22px;
             font-size: 11px;
-            text: "None";
+            text: @tr("None");
             on: false;
             enabled: loaded > 0;
             clicked => { root.picked(-1); }
@@ -2487,12 +2487,12 @@ component StemPad inherits Rectangle {
         VerticalLayout {
             padding: 4px;
             if stem == StemPads.fx: PanelMenuItem {
-                text: "Echo";
+                text: @tr("Echo");
                 current: root.effect != 2;
                 picked => { Controls.set-value(root.effect-index, 1); }
             }
             if stem == StemPads.fx: PanelMenuItem {
-                text: "Reverb";
+                text: @tr("Reverb");
                 current: root.effect == 2;
                 picked => { Controls.set-value(root.effect-index, 2); }
             }
@@ -2839,7 +2839,7 @@ component PadTabs inherits Rectangle {
         width: 160px;
         close-policy: close-on-click-outside;
         TitledList {
-            title: "Show on this tab";
+            title: @tr("Show on this tab");
             for name[p] in names: ink-row := ListRow {
                 selected: slots[menu-tab] == p;
                 clicked => {
@@ -3195,8 +3195,8 @@ export component Pads inherits HorizontalLayout {
                 spacing: 6px;
                 // A loop of any length: IN on the nearest beat lights grey while the
                 // waveform marks the loop out; OUT closes it, and it turns lilac.
-                ControlButton { group: group; key: "loop_in"; light-key: "loop_in_pending"; text: "IN"; momentary: true; tint: Theme.n-d1d1d6; font-size: 11px; width: 40px; tour-id: group + ",loop_in"; }
-                ControlButton { group: group; key: "loop_out"; light-key: "loop_enabled"; text: "OUT"; momentary: true; tint: Theme.lilac; font-size: 11px; width: 40px; tour-id: group + ",loop_out"; }
+                ControlButton { group: group; key: "loop_in"; light-key: "loop_in_pending"; text: @tr("IN"); momentary: true; tint: Theme.n-d1d1d6; font-size: 11px; width: 40px; tour-id: group + ",loop_in"; }
+                ControlButton { group: group; key: "loop_out"; light-key: "loop_enabled"; text: @tr("OUT"); momentary: true; tint: Theme.lilac; font-size: 11px; width: 40px; tour-id: group + ",loop_out"; }
                 LoopStepper { group: group; info: info; width: 84px; }
             }
             // The open page's setting, at the pads' right edge.
@@ -3239,7 +3239,7 @@ export component Pads inherits HorizontalLayout {
                         // Key Shift: the key that mixes with the other deck, or back to
                         // the track's own.
                         if page == 8: SwitchPill {
-                            text: "Match";
+                            text: @tr("Match");
                             // Pads 1 and 8 put the track back in its own key.
                             on: false;
                             height: 24px;
@@ -3252,7 +3252,7 @@ export component Pads inherits HorizontalLayout {
                         // Beat Loop: Roll turns the pads into loop rolls (back to where
                         // the track would have been on letting go), and back.
                         if page == 5 || page == 9: SwitchPill {
-                            text: "Roll";
+                            text: @tr("Roll");
                             on: page == 9;
                             height: 24px;
                             font-size: 11px;
@@ -3279,15 +3279,15 @@ export component LoopSection inherits VerticalLayout {
     spacing: 6px;
     alignment: center;
     width: 96px;
-    SectionTitle { title: "Loop"; horizontal-alignment: center; height: 16px; font-size: 12px; }
+    SectionTitle { title: @tr("Loop"); horizontal-alignment: center; height: 16px; font-size: 12px; }
     LoopStepper { group: group; info: info; height: 28px; }
     HorizontalLayout {
         spacing: 6px;
         height: 28px;
         // A loop of any length: IN on the nearest beat lights grey while the
         // waveform marks the loop out; OUT closes it, and it turns lilac.
-        ControlButton { group: group; key: "loop_in"; light-key: "loop_in_pending"; text: "IN"; momentary: true; tint: Theme.n-d1d1d6; font-size: 11px; horizontal-stretch: 1; tour-id: group + ",loop_in"; }
-        ControlButton { group: group; key: "loop_out"; light-key: "loop_enabled"; text: "OUT"; momentary: true; tint: Theme.lilac; font-size: 11px; horizontal-stretch: 1; tour-id: group + ",loop_out"; }
+        ControlButton { group: group; key: "loop_in"; light-key: "loop_in_pending"; text: @tr("IN"); momentary: true; tint: Theme.n-d1d1d6; font-size: 11px; horizontal-stretch: 1; tour-id: group + ",loop_in"; }
+        ControlButton { group: group; key: "loop_out"; light-key: "loop_enabled"; text: @tr("OUT"); momentary: true; tint: Theme.lilac; font-size: 11px; horizontal-stretch: 1; tour-id: group + ",loop_out"; }
     }
 }
 
@@ -3366,7 +3366,7 @@ export component TempoRangeRow inherits Rectangle {
     height: 24px;
     HorizontalLayout {
         spacing: 6px;
-        Text { text: "Range"; color: Theme.text-dim; font-size: 11px; vertical-alignment: center; horizontal-stretch: 1; }
+        Text { text: @tr("Range"); color: Theme.text-dim; font-size: 11px; vertical-alignment: center; horizontal-stretch: 1; }
         pill := ValuePill {
             width: 64px;
             height: 22px;
@@ -3388,7 +3388,7 @@ export component TempoRangeRow inherits Rectangle {
         width: 96px;
         close-policy: close-on-click-outside;
         TitledList {
-            title: "Range";
+            title: @tr("Range");
             for option in Controls.rate-ranges: ink-row := ListRow {
                 selected: abs(root.current - option) < 0.0001;
                 clicked => {
@@ -3606,7 +3606,7 @@ component Transport inherits HorizontalLayout {
     spacing: 6px;
     height: 32px;
     PlayButton { group: group; tint: tint; width: 63px; tour-id: group + ",play"; }
-    ControlButton { group: group; key: "cue_default"; text: "CUE"; momentary: true; tint: Theme.cue-lit; outline-when-lit: true; font-size: 13px; width: 63px; tour-id: group + ",cue_default"; }
+    ControlButton { group: group; key: "cue_default"; text: @tr("CUE"); momentary: true; tint: Theme.cue-lit; outline-when-lit: true; font-size: 13px; width: 63px; tour-id: group + ",cue_default"; }
 }
 
 
@@ -3704,8 +3704,8 @@ component JogSection inherits VerticalLayout {
         if Controls.value(Controls.resolve(group, "slip_enabled"), Controls.tick) > 0: JogPill {
             group: group;
             key: "slip_enabled";
-            text: "Slip";
-            tip-title: "Slip";
+            text: @tr("Slip");
+            tip-title: @tr("Slip");
             tip-body: "Scratch, loop, hold a hot cue, reverse or pause,\nthen carry on as if the track had played on.\nRight-click the jog for Vinyl and Slip.";
             tip-right-aligned: mirrored;
             x: parent.width - self.width;
@@ -3872,11 +3872,11 @@ component GrooveDice inherits GrooveButton {
             HorizontalLayout {
                 padding: 4px;
                 spacing: 8px;
-                ControlKnob { group: g; key: "vary"; label: "Vary"; size: 26px; look: 4; arc-color: Theme.accent; }
-                Text { text: "Lets the groove change by itself:\nweak hits drop out, ghost notes\ncome in, hits waver in loudness."; color: Theme.text-dim; font-size: 10px; vertical-alignment: center; }
+                ControlKnob { group: g; key: "vary"; label: @tr("Vary"); size: 26px; look: 4; arc-color: Theme.accent; }
+                Text { text: @tr("Lets the groove change by itself:\nweak hits drop out, ghost notes\ncome in, hits waver in loudness."); color: Theme.text-dim; font-size: 10px; vertical-alignment: center; }
             }
             Rectangle { height: 1px; background: Theme.border; }
-            Text { x: 8px; height: 22px; text: "Every unlocked track, on the next bar"; color: Theme.text-dim; font-size: 10px; vertical-alignment: center; }
+            Text { x: 8px; height: 22px; text: @tr("Every unlocked track, on the next bar"); color: Theme.text-dim; font-size: 10px; vertical-alignment: center; }
             GrooveDiceItems { g: g; track: 0; }
             Rectangle { height: 1px; background: Theme.border; }
             GrooveMenuItem {
@@ -3934,11 +3934,11 @@ component GrooveTrack inherits HorizontalLayout {
             GrooveMenuBackground { }
             VerticalLayout {
                 padding: 4px;
-                Text { x: 8px; height: 22px; text: "This track, on the next bar"; color: Theme.text-dim; font-size: 10px; vertical-alignment: center; }
+                Text { x: 8px; height: 22px; text: @tr("This track, on the next bar"); color: Theme.text-dim; font-size: 10px; vertical-alignment: center; }
                 GrooveDiceItems { g: groove-group; track: row-index + 1; }
                 Rectangle { height: 1px; background: Theme.border; }
                 GrooveMenuItem {
-                    text: "Lock";
+                    text: @tr("Lock");
                     detail: "Keep this track when the Dice varies the others";
                     checked: locked;
                     clicked => { Controls.set-value(lock-index, locked ? 0 : 1); }
@@ -4082,7 +4082,7 @@ component GrooveKickKey inherits Rectangle {
         height: 30px;
         border-radius: 4px;
         background: Theme.panel-raised;
-        Text { text: "Tune the kick to the playing track's key\n(its root or fifth). Click to change."; color: Theme.text; font-size: 10px; horizontal-alignment: center; }
+        Text { text: @tr("Tune the kick to the playing track's key\n(its root or fifth). Click to change."); color: Theme.text; font-size: 10px; horizontal-alignment: center; }
     }
 }
 
@@ -4173,7 +4173,7 @@ component GrooveTempo inherits Rectangle {
             spacing: 6px;
             MenuTitle { text: "Tempo"; }
             GrooveMenuItem {
-                text: "Follow the mix";
+                text: @tr("Follow the mix");
                 detail: "The playing track's tempo, else Link's";
                 checked: follow;
                 clicked => { Controls.set-value(follow-index, follow ? 0 : 1); }
@@ -4202,8 +4202,8 @@ component GrooveTempo inherits Rectangle {
             HorizontalLayout {
                 spacing: 6px;
                 alignment: start;
-                ControlKnob { group: g; key: "swing"; label: "Swing"; size: 24px; look: 4; arc-color: Theme.accent; }
-                Text { text: "Every second 16th plays late,\nfor a shuffle."; color: Theme.text-dim; font-size: 10px; vertical-alignment: center; }
+                ControlKnob { group: g; key: "swing"; label: @tr("Swing"); size: 24px; look: 4; arc-color: Theme.accent; }
+                Text { text: @tr("Every second 16th plays late,\nfor a shuffle."); color: Theme.text-dim; font-size: 10px; vertical-alignment: center; }
             }
         }
     }
@@ -4244,7 +4244,7 @@ component GrooveVoice inherits VerticalLayout {
             GrooveMenuBackground { }
             VerticalLayout {
                 padding: 4px;
-                MenuTitle { text: "Sound"; }
+                MenuTitle { text: @tr("Sound"); }
                 for name[i] in GrooveUi.kits[kit].sounds: GrooveMenuItem {
                     text: name;
                     checked: i == sound;
@@ -4258,15 +4258,15 @@ component GrooveVoice inherits VerticalLayout {
     }
     HorizontalLayout {
         alignment: center;
-        ControlKnob { group: groove-group; key: rk + "_pitch"; label: "Pitch"; size: 26px; bipolar: true; tint: tint; look: 4; arc-color: tint; }
+        ControlKnob { group: groove-group; key: rk + "_pitch"; label: @tr("Pitch"); size: 26px; bipolar: true; tint: tint; look: 4; arc-color: tint; }
     }
     HorizontalLayout {
         alignment: center;
-        ControlKnob { group: groove-group; key: rk + "_decay"; label: "Decay"; size: 26px; tint: tint; look: 4; arc-color: tint; }
+        ControlKnob { group: groove-group; key: rk + "_decay"; label: @tr("Decay"); size: 26px; tint: tint; look: 4; arc-color: tint; }
     }
     HorizontalLayout {
         alignment: center;
-        ControlKnob { group: groove-group; key: rk + "_tone"; label: "Tone"; size: 26px; bipolar: true; tint: tint; look: 4; arc-color: tint; }
+        ControlKnob { group: groove-group; key: rk + "_tone"; label: @tr("Tone"); size: 26px; bipolar: true; tint: tint; look: 4; arc-color: tint; }
     }
     // The kick only: KEY tunes it to the playing track's root or fifth.
     if row-index == 0: GrooveKickKey { groove-group: groove-group; tint: tint; }
@@ -4302,7 +4302,7 @@ component GrooveStrip inherits VerticalLayout {
     }
     HorizontalLayout {
         alignment: center;
-        ControlKnob { group: groove-group; key: rk + "_pan"; label: "Pan"; size: 22px; bipolar: true; tint: tint; look: 4; arc-color: tint; }
+        ControlKnob { group: groove-group; key: rk + "_pan"; label: @tr("Pan"); size: 22px; bipolar: true; tint: tint; look: 4; arc-color: tint; }
     }
     HorizontalLayout {
         vertical-stretch: 1;
@@ -4481,7 +4481,7 @@ component GrooveFillBar inherits HorizontalLayout {
         border-width: 1px;
         border-color: filling ? Theme.n-6e58a8 : fta.has-hover ? Theme.n-48484c : Theme.n-2c2c31;
         background: fta.pressed ? Theme.accent.with-alpha(0.3) : filling ? Theme.accent.with-alpha(0.12) : Theme.pill;
-        Text { text: "Fill"; color: filling ? Theme.lilac-text : Theme.text; font-size: 11.5px; font-weight: 500; }
+        Text { text: @tr("Fill"); color: filling ? Theme.lilac-text : Theme.text; font-size: 11.5px; font-weight: 500; }
         fta := TouchArea {
             mouse-cursor: pointer;
             pointer-event(e) => {
@@ -4601,7 +4601,7 @@ component GrooveBox inherits Rectangle {
                     GrooveMenuBackground { }
                     VerticalLayout {
                         padding: 4px;
-                        MenuTitle { text: "Kit"; }
+                        MenuTitle { text: @tr("Kit"); }
                         for k[i] in GrooveUi.kits: GrooveMenuItem {
                             text: k.name;
                             detail: k.about;
@@ -4660,7 +4660,7 @@ component GrooveBox inherits Rectangle {
                     width: 190px;
                     height: min(GrooveUi.genres.length * 24px + 34px, 340px);
                     GrooveMenuBackground { }
-                    MenuTitle { x: 4px; y: 4px; width: parent.width - 8px; text: "Genre"; }
+                    MenuTitle { x: 4px; y: 4px; width: parent.width - 8px; text: @tr("Genre"); }
                     ListView {
                         x: 4px;
                         y: 30px;
@@ -4684,7 +4684,7 @@ component GrooveBox inherits Rectangle {
                     width: 300px;
                     height: min(grooves.length * 36px + 34px, 380px);
                     GrooveMenuBackground { }
-                    MenuTitle { x: 4px; y: 4px; width: parent.width - 8px; text: "Pattern"; }
+                    MenuTitle { x: 4px; y: 4px; width: parent.width - 8px; text: @tr("Pattern"); }
                     ListView {
                         x: 4px;
                         y: 30px;
@@ -4715,7 +4715,7 @@ component GrooveBox inherits Rectangle {
                     width: 220px;
                     height: min((grooves.length + 1) * 24px + 34px, 340px);
                     GrooveMenuBackground { }
-                    MenuTitle { x: 4px; y: 4px; width: parent.width - 8px; text: "Chain with"; }
+                    MenuTitle { x: 4px; y: 4px; width: parent.width - 8px; text: @tr("Chain with"); }
                     ScrollView {
                         x: 4px;
                         y: 30px;
@@ -4723,7 +4723,7 @@ component GrooveBox inherits Rectangle {
                         height: parent.height - 34px;
                         VerticalLayout {
                             GrooveMenuItem {
-                                text: "Off";
+                                text: @tr("Off");
                                 checked: chain == 0;
                                 clicked => { Controls.set-value(chain-index, 0); }
                             }
@@ -4851,7 +4851,7 @@ component KnobPicker inherits PopupWindow {
         spacing: 6px;
         Text { text: "Knob " + (knob + 1) + " turns"; color: Theme.text; font-size: 12px; font-weight: 600; }
         LineEdit {
-            placeholder-text: "Search parameters";
+            placeholder-text: @tr("Search parameters");
             init => {
                 self.focus();
                 InstrumentsUi.search-params("");
@@ -4859,7 +4859,7 @@ component KnobPicker inherits PopupWindow {
             edited(text) => { InstrumentsUi.search-params(text); }
         }
         if InstrumentsUi.knob-picked[knob]: GrooveMenuItem {
-            text: "The plugin's own choice";
+            text: @tr("The plugin's own choice");
             clicked => {
                 InstrumentsUi.pick-knob(knob, -1);
                 root.close();
@@ -5159,14 +5159,14 @@ component ScaleMenu inherits PopupWindow {
         padding: 9px;
         spacing: 6px;
         NoteFxHead {
-            text: "SCALE";
+            text: @tr("SCALE");
             state: mode == 0 ? "Off" : now-name != "" ? now-name : mode == 1 ? "Auto" : "";
             on: mode != 0;
             toggled => { Controls.set-value(mode-index, mode == 0 ? 1 : 0); }
         }
         HorizontalLayout {
             spacing: 8px;
-            NoteFxLabel { text: "Key"; }
+            NoteFxLabel { text: @tr("Key"); }
             NoteSeg {
                 options: ["Auto", "Pick"];
                 picked: mode == 0 ? -1 : mode - 1;
@@ -5175,7 +5175,7 @@ component ScaleMenu inherits PopupWindow {
         }
         HorizontalLayout {
             spacing: 8px;
-            NoteFxLabel { text: "Root"; }
+            NoteFxLabel { text: @tr("Root"); }
             HorizontalLayout {
                 spacing: 1px;
                 for n[r] in notes: Rectangle {
@@ -5196,7 +5196,7 @@ component ScaleMenu inherits PopupWindow {
         }
         HorizontalLayout {
             spacing: 8px;
-            NoteFxLabel { text: "Scale"; }
+            NoteFxLabel { text: @tr("Scale"); }
             NoteSeg {
                 options: ["Major", "Minor", "Pent", "m Pent", "Blues"];
                 picked: mode != 2 ? -1 : picked-type < 4 ? picked-type : picked-type == 8 ? 4 : -1;
@@ -5220,7 +5220,7 @@ component ScaleMenu inherits PopupWindow {
         }
         HorizontalLayout {
             spacing: 8px;
-            NoteFxLabel { text: "Off-scale"; }
+            NoteFxLabel { text: @tr("Off-scale"); }
             NoteSeg {
                 options: ["Snap", "Mute"];
                 picked: mute ? 1 : 0;
@@ -5252,7 +5252,7 @@ component ChordMenu inherits PopupWindow {
         padding: 9px;
         spacing: 6px;
         NoteFxHead {
-            text: "CHORD";
+            text: @tr("CHORD");
             state: learning ? "Hold a chord, let go" : names[mode];
             on: mode != 0 || learning;
             toggled => {
@@ -5262,7 +5262,7 @@ component ChordMenu inherits PopupWindow {
         }
         HorizontalLayout {
             spacing: 8px;
-            NoteFxLabel { text: "Shape"; }
+            NoteFxLabel { text: @tr("Shape"); }
             NoteSeg {
                 options: ["Triad", "7th", "Power", "Mine"];
                 picked: learning ? -1 : mode - 1;
@@ -5274,7 +5274,7 @@ component ChordMenu inherits PopupWindow {
         }
         HorizontalLayout {
             spacing: 8px;
-            NoteFxLabel { text: "Mine"; }
+            NoteFxLabel { text: @tr("Mine"); }
             NoteSeg {
                 options: [learning ? "Learning…" : "Learn a chord"];
                 picked: learning ? 0 : -1;
@@ -5284,7 +5284,7 @@ component ChordMenu inherits PopupWindow {
         // Strum: the chord's notes start one after another, like a guitar.
         HorizontalLayout {
             spacing: 8px;
-            NoteFxLabel { text: "Strum"; }
+            NoteFxLabel { text: @tr("Strum"); }
             NoteStepper {
                 text: strum == 0 ? "Off" : strum + " ms";
                 step(by) => { Controls.set-value(strum-index, max(0, min(200, strum + by * 10))); }
@@ -5292,7 +5292,7 @@ component ChordMenu inherits PopupWindow {
         }
         HorizontalLayout {
             spacing: 8px;
-            NoteFxLabel { text: "Crescendo"; }
+            NoteFxLabel { text: @tr("Crescendo"); }
             NoteStepper {
                 text: crescendo == 0 ? "0%" : (crescendo > 0 ? "+" : "") + crescendo + "%";
                 step(by) => { Controls.set-value(crescendo-index, max(-100, min(100, crescendo + by * 25)) / 100); }
@@ -5300,7 +5300,7 @@ component ChordMenu inherits PopupWindow {
         }
         HorizontalLayout {
             spacing: 8px;
-            NoteFxLabel { text: "Strum from"; }
+            NoteFxLabel { text: @tr("Strum from"); }
             NoteSeg {
                 options: ["Low", "High", "Alt"];
                 picked: from;
@@ -5334,14 +5334,14 @@ component ArpMenu inherits PopupWindow {
         padding: 9px;
         spacing: 6px;
         NoteFxHead {
-            text: "ARP";
+            text: @tr("ARP");
             state: on ? ["Up", "Down", "Up and down", "Random", "Order played"][mode] + " · " + rates[rate] : "Off";
             on: on;
             toggled => { Controls.set-value(on-index, on ? 0 : 1); }
         }
         HorizontalLayout {
             spacing: 8px;
-            NoteFxLabel { text: "Order"; }
+            NoteFxLabel { text: @tr("Order"); }
             NoteSeg {
                 options: ["Up", "Down", "Up/Dn", "Rand", "Played"];
                 picked: mode;
@@ -5353,7 +5353,7 @@ component ArpMenu inherits PopupWindow {
         }
         HorizontalLayout {
             spacing: 8px;
-            NoteFxLabel { text: "Rate"; }
+            NoteFxLabel { text: @tr("Rate"); }
             NoteStepper {
                 text: rates[rate];
                 step(by) => { Controls.set-value(rate-index, max(0, min(5, rate + by))); }
@@ -5361,7 +5361,7 @@ component ArpMenu inherits PopupWindow {
         }
         HorizontalLayout {
             spacing: 8px;
-            NoteFxLabel { text: "Octaves"; }
+            NoteFxLabel { text: @tr("Octaves"); }
             NoteSeg {
                 options: ["1", "2", "3", "4"];
                 picked: octaves - 1;
@@ -5370,7 +5370,7 @@ component ArpMenu inherits PopupWindow {
         }
         HorizontalLayout {
             spacing: 8px;
-            NoteFxLabel { text: "Gate"; }
+            NoteFxLabel { text: @tr("Gate"); }
             NoteSeg {
                 options: ["25%", "50%", "75%", "100%"];
                 picked: abs(gate - 0.25) < 0.01 ? 0 : abs(gate - 0.5) < 0.01 ? 1 : abs(gate - 0.75) < 0.01 ? 2 : abs(gate - 1.0) < 0.01 ? 3 : -1;
@@ -5379,7 +5379,7 @@ component ArpMenu inherits PopupWindow {
         }
         HorizontalLayout {
             spacing: 8px;
-            NoteFxLabel { text: "Swing"; }
+            NoteFxLabel { text: @tr("Swing"); }
             NoteStepper {
                 text: swing <= 50 ? "Off" : swing + "%";
                 step(by) => { Controls.set-value(swing-index, max(50, min(75, swing + by * 2)) / 100); }
@@ -5631,28 +5631,28 @@ component LooperPanel inherits Rectangle {
                 }
             }
             SectionRule { }
-            BarLabel { text: "From"; }
+            BarLabel { text: @tr("From"); }
             VerticalLayout {
                 alignment: center;
                 LooperStepper { g: g; key: "input"; names: ["Mix", "Mic", "Aux", "Instrument", "Aux 2", "Aux 3"]; width: 104px; }
             }
-            BarLabel { text: "Bars"; }
+            BarLabel { text: @tr("Bars"); }
             VerticalLayout {
                 alignment: center;
                 LooperStepper { g: g; key: "length"; names: ["1", "2", "4", "8", "16"]; powers: true; width: 62px; }
             }
             SectionRule { }
             // Capture the last bars heard, without having pressed Rec.
-            BarLabel { text: "Last"; }
+            BarLabel { text: @tr("Last"); }
             VerticalLayout {
                 alignment: center;
                 LooperStepper { g: g; key: "capture_bars"; names: ["1", "2", "4", "8"]; powers: true; width: 56px; }
             }
-            LooperButton { g: g; key: "capture"; text: "Capture"; height: 30px; width: 66px; font-size: 11.5px; }
+            LooperButton { g: g; key: "capture"; text: @tr("Capture"); height: 30px; width: 66px; font-size: 11.5px; }
             Rectangle { horizontal-stretch: 1; }
             SectionRule { }
-            LooperButton { g: g; key: "undo"; text: "Undo"; height: 30px; width: 48px; font-size: 11.5px; }
-            LooperButton { g: g; key: "redo"; text: "Redo"; height: 30px; width: 48px; font-size: 11.5px; }
+            LooperButton { g: g; key: "undo"; text: @tr("Undo"); height: 30px; width: 48px; font-size: 11.5px; }
+            LooperButton { g: g; key: "redo"; text: @tr("Redo"); height: 30px; width: 48px; font-size: 11.5px; }
         }
         // The layers, two by two.
         HorizontalLayout {
@@ -5673,7 +5673,7 @@ component LooperPanel inherits Rectangle {
             height: 26px;
             spacing: 8px;
             // A new layer goes straight on to overdub once it has recorded.
-            SwitchPill { text: "Then overdub"; on: after; height: 26px; font-size: 11px; clicked => { Controls.toggle(after-index); } }
+            SwitchPill { text: @tr("Then overdub"); on: after; height: 26px; font-size: 11px; clicked => { Controls.toggle(after-index); } }
             Text {
                 horizontal-stretch: 1;
                 text: !ready ? "Getting ready…" : too-long ? "Too long to fit: pick fewer bars." : "Tap a layer to record from the next bar, or Capture the bars just heard.";
@@ -5809,7 +5809,7 @@ component InputPicker inherits PopupWindow {
     VerticalLayout {
         padding: 4px;
         spacing: 0px;
-        MenuTitle { text: "Input"; }
+        MenuTitle { text: @tr("Input"); }
         Text {
             height: 22px;
             x: 8px;
@@ -5823,7 +5823,7 @@ component InputPicker inherits PopupWindow {
         if InstrumentsUi.picker-rows.length == 0: Text {
             x: 8px;
             width: parent.width - 16px;
-            text: "Not connected. Plug it in, or choose another interface in Settings › Audio.";
+            text: @tr("Not connected. Plug it in, or choose another interface in Settings › Audio.");
             color: Theme.text-dim;
             font-size: 11px;
             wrap: word-wrap;
@@ -5917,7 +5917,7 @@ component InputPicker inherits PopupWindow {
             background: more.has-hover ? Theme.n-38373d : transparent;
             Text {
                 x: 8px;
-                text: "Settings › Audio…";
+                text: @tr("Settings › Audio…");
                 color: more.has-hover ? Theme.menu-hover-text : Theme.menu-current-text;
                 font-size: 12px;
                 vertical-alignment: center;
@@ -6212,9 +6212,9 @@ component MixerStrip inherits Rectangle {
                         vertical-alignment: center;
                     }
                 }
-                HorizontalLayout { alignment: center; ControlKnob { group: group; key: "pregain"; label: "Trim"; size: 18px; look: 4; arc-color: Theme.accent; } }
-                HorizontalLayout { alignment: center; ControlKnob { group: group; key: "pan"; label: "Pan"; size: 18px; bipolar: true; look: 4; arc-color: Theme.accent; } }
-                ControlButton { group: group; key: "fx"; text: "FX"; tint: Theme.accent; height: 18px; font-size: 9px; pill: true; }
+                HorizontalLayout { alignment: center; ControlKnob { group: group; key: "pregain"; label: @tr("Trim"); size: 18px; look: 4; arc-color: Theme.accent; } }
+                HorizontalLayout { alignment: center; ControlKnob { group: group; key: "pan"; label: @tr("Pan"); size: 18px; bipolar: true; look: 4; arc-color: Theme.accent; } }
+                ControlButton { group: group; key: "fx"; text: @tr("FX"); tint: Theme.accent; height: 18px; font-size: 9px; pill: true; }
                 Rectangle { vertical-stretch: 1; }
                 StripOn { group: group; number: info.number; badge: info.badge; on-key: info.on-key; height: column; }
                 StripSolo { group: group; number: info.number; height: 18px; }
@@ -6232,11 +6232,11 @@ component MixerStrip inherits Rectangle {
             padding: 4px;
             spacing: 2px;
             GrooveMenuItem {
-                text: "Rename…";
+                text: @tr("Rename…");
                 clicked => { root.renaming = true; }
             }
             Rectangle { height: 1px; background: Theme.border; }
-            Text { x: 10px; text: "Color"; color: Theme.text-dim; font-size: 10px; font-weight: 600; height: 20px; vertical-alignment: center; }
+            Text { x: 10px; text: @tr("Color"); color: Theme.text-dim; font-size: 10px; font-weight: 600; height: 20px; vertical-alignment: center; }
             for row in 2: HorizontalLayout {
                 padding-left: 10px;
                 padding-bottom: 4px;
@@ -6257,13 +6257,13 @@ component MixerStrip inherits Rectangle {
             }
             Rectangle { height: 1px; background: Theme.border; }
             GrooveMenuItem {
-                text: "Default color";
+                text: @tr("Default color");
                 checked: info.color < 0;
                 clicked => { InstrumentsUi.color-strip(info.number, -1); }
             }
             Rectangle { height: 1px; background: Theme.border; }
             GrooveMenuItem {
-                text: "Delete";
+                text: @tr("Delete");
                 clicked => { InstrumentsUi.delete-strip(info.number); }
             }
         }
@@ -6281,7 +6281,7 @@ component AddStrip inherits Rectangle {
         spacing: 6px;
         Text { text: "+"; color: add.has-hover ? Theme.text : Theme.text-dim; font-size: 22px; horizontal-alignment: center; }
         if InstrumentsUi.strips.length == 0: Text {
-            text: "Add an input";
+            text: @tr("Add an input");
             color: Theme.text-dim;
             font-size: 11px;
             horizontal-alignment: center;
@@ -6466,21 +6466,21 @@ component DeckMenuButton inherits Rectangle {
         VerticalLayout {
             padding: 4px;
             if kind == 0 && preset != "": GrooveMenuItem {
-                text: "Save preset";
+                text: @tr("Save preset");
                 detail: "Over “" + preset + "”";
                 clicked => { PresetUi.save(deck); }
             }
-            if kind == 0: GrooveMenuItem { text: "Save preset as…"; clicked => { root.save-as(); } }
-            if kind == 0 && preset != "": GrooveMenuItem { text: "Rename…"; clicked => { root.rename(); } }
-            if kind == 0 && preset != "": GrooveMenuItem { text: "Tags…"; clicked => { root.tags(); } }
+            if kind == 0: GrooveMenuItem { text: @tr("Save preset as…"); clicked => { root.save-as(); } }
+            if kind == 0 && preset != "": GrooveMenuItem { text: @tr("Rename…"); clicked => { root.rename(); } }
+            if kind == 0 && preset != "": GrooveMenuItem { text: @tr("Tags…"); clicked => { root.tags(); } }
             if kind == 0: Rectangle { height: 9px; Rectangle { height: 1px; background: Theme.border; } }
             if kind == 0: GrooveMenuItem {
-                text: "Keys on pads";
+                text: @tr("Keys on pads");
                 checked: Controls.value(keys-index, Controls.tick) > 0;
                 clicked => { Controls.toggle(keys-index); }
             }
             if kind == 0: GrooveMenuItem {
-                text: "Show keyboard";
+                text: @tr("Show keyboard");
                 checked: InstrumentsUi.keys-shown;
                 clicked => { InstrumentsUi.keys-shown = !InstrumentsUi.keys-shown; }
             }
@@ -6490,7 +6490,7 @@ component DeckMenuButton inherits Rectangle {
                 padding-top: 4px;
                 padding-bottom: 4px;
                 spacing: 4px;
-                Text { text: "Color"; color: Theme.text; font-size: 12px; }
+                Text { text: @tr("Color"); color: Theme.text; font-size: 12px; }
                 for row in 2: HorizontalLayout {
                     spacing: 4px;
                     for k in 8: Rectangle {
@@ -6506,12 +6506,12 @@ component DeckMenuButton inherits Rectangle {
                 }
             }
             if kind == 0: GrooveMenuItem {
-                text: "Open plugin window";
+                text: @tr("Open plugin window");
                 checked: Controls.value(editor-index, Controls.tick) > 0;
                 clicked => { Controls.toggle(editor-index); }
             }
             if kind == 0: Rectangle { height: 9px; Rectangle { height: 1px; background: Theme.border; } }
-            GrooveMenuItem { text: "Unload deck"; clicked => { DeckActions.eject(root.deck); } }
+            GrooveMenuItem { text: @tr("Unload deck"); clicked => { DeckActions.eject(root.deck); } }
         }
     }
 }
@@ -6621,7 +6621,7 @@ component InstrumentTitle inherits Rectangle {
                 border-width: 1px;
                 border-color: InstrumentsUi.panel-shown ? Theme.accent : Theme.n-3a3a3d;
                 background: InstrumentsUi.panel-shown ? Theme.accent.with-alpha(0.18) : ota.has-hover ? Theme.control : transparent;
-                Text { text: "OPEN"; color: InstrumentsUi.panel-shown ? Theme.text : Theme.text-dim; font-size: 10px; font-weight: 700; }
+                Text { text: @tr("OPEN"); color: InstrumentsUi.panel-shown ? Theme.text : Theme.text-dim; font-size: 10px; font-weight: 700; }
                 ota := TouchArea {
                     mouse-cursor: pointer;
                     clicked => {
@@ -6638,7 +6638,7 @@ component InstrumentTitle inherits Rectangle {
             alignment: center;
             TitleButton {
                 icon: "M 5 13 L 12 5 L 19 13 Z M 5 18.5 L 19 18.5";
-                tip: "Unload deck";
+                tip: @tr("Unload deck");
                 clicked => { DeckActions.eject(root.deck); }
             }
         }
@@ -6705,11 +6705,11 @@ component InstrumentTitle inherits Rectangle {
 component GrooveTitle inherits Rectangle {
     in property <int> deck;
     in property <string> group;
-    in property <string> title: "GROOVE BOX";
+    in property <string> title: @tr("GROOVE BOX");
     property <bool> playing: Controls.value(Controls.resolve(group, "play"), Controls.tick) > 0;
     // The ⏏ goes while the Groove Box plays: so does its tip.
     changed playing => {
-        if playing && HoverTip.title == "Unload deck" {
+        if playing && HoverTip.title == @tr("Unload deck") {
             HoverTip.shown = false;
         }
     }
@@ -6726,7 +6726,7 @@ component GrooveTitle inherits Rectangle {
             alignment: center;
             TitleButton {
                 icon: "M 5 13 L 12 5 L 19 13 Z M 5 18.5 L 19 18.5";
-                tip: "Unload deck";
+                tip: @tr("Unload deck");
                 clicked => { DeckActions.eject(root.deck); }
             }
         }
@@ -6745,7 +6745,7 @@ component RemixTitle inherits Rectangle {
         padding-right: 8px;
         spacing: 10px;
         VerticalLayout { alignment: center; DeckMenuButton { deck: root.deck; kind: 3; } }
-        Text { text: "REMIX"; color: Theme.text; font-size: 12px; font-weight: 700; letter-spacing: 1px; vertical-alignment: center; }
+        Text { text: @tr("REMIX"); color: Theme.text; font-size: 12px; font-weight: 700; letter-spacing: 1px; vertical-alignment: center; }
         RemixSource { deck: root.deck; group: root.group; }
         Rectangle { horizontal-stretch: 1; }
         VerticalLayout { alignment: center; RemixMode { group: root.group; } }
@@ -6753,7 +6753,7 @@ component RemixTitle inherits Rectangle {
             alignment: center;
             TitleButton {
                 icon: "M 5 13 L 12 5 L 19 13 Z M 5 18.5 L 19 18.5";
-                tip: "Unload deck";
+                tip: @tr("Unload deck");
                 clicked => { DeckActions.eject(root.deck); }
             }
         }
@@ -6791,7 +6791,7 @@ component MixerTitle inherits Rectangle {
         spacing: 8px;
         VerticalLayout { alignment: center; DeckMenuButton { deck: root.deck; kind: 1; } }
         Text {
-            text: "MIXER";
+            text: @tr("MIXER");
             color: root.in-view && back.has-hover ? Theme.lilac-text : root.in-view ? Theme.text-dim : Theme.text;
             font-size: 12px;
             font-weight: 700;
@@ -6807,13 +6807,13 @@ component MixerTitle inherits Rectangle {
         if root.in-view: VerticalLayout { alignment: center; LiveIcon { kind: root.view == 2 ? 1 : 2; tint: Theme.accent; size: 16px; } }
         if root.in-view: Text { text: root.view-name; color: Theme.text; font-size: 12px; font-weight: 700; letter-spacing: 1px; vertical-alignment: center; overflow: elide; }
         Rectangle { horizontal-stretch: 1; }
-        if any-solo: VerticalLayout { alignment: center; TitleButton { text: "CLEAR SOLO"; clicked => { InstrumentsUi.solo-alone(0); } } }
+        if any-solo: VerticalLayout { alignment: center; TitleButton { text: @tr("CLEAR SOLO"); clicked => { InstrumentsUi.solo-alone(0); } } }
         // Last, where the cover's ⏏ would be: the Mixer has no cover.
         VerticalLayout {
             alignment: center;
             TitleButton {
                 icon: "M 5 13 L 12 5 L 19 13 Z M 5 18.5 L 19 18.5";
-                tip: "Unload deck";
+                tip: @tr("Unload deck");
                 clicked => { DeckActions.eject(root.deck); }
             }
         }
@@ -7026,7 +7026,7 @@ component NoteFxRow inherits HorizontalLayout {
                 hta := TouchArea { mouse-cursor: pointer; clicked => { Controls.toggle(root.hold-index); } }
             }
         }
-        Text { text: "HOLD"; color: root.hold ? Theme.text : Theme.text-dim; font-size: 10px; font-weight: 700; letter-spacing: 0.6px; horizontal-alignment: center; }
+        Text { text: @tr("HOLD"); color: root.hold ? Theme.text : Theme.text-dim; font-size: 10px; font-weight: 700; letter-spacing: 0.6px; horizontal-alignment: center; }
     }
 }
 
@@ -7530,7 +7530,7 @@ component SeqPanel inherits HorizontalLayout {
                         alignment: center;
                         DiceIcon { tint: Theme.text; width: 10px; height: 10px; }
                     }
-                    if !root.compact: Text { text: "DICE"; color: Theme.text; font-size: 9px; font-weight: 600; vertical-alignment: center; }
+                    if !root.compact: Text { text: @tr("DICE"); color: Theme.text; font-size: 9px; font-weight: 600; vertical-alignment: center; }
                 }
                 dta := TouchArea {
                     mouse-cursor: pointer;
@@ -7773,7 +7773,7 @@ component InstrumentRack inherits Rectangle {
             VerticalLayout {
                 alignment: center;
                 spacing: 4px;
-                BarLabel { text: "Octave"; }
+                BarLabel { text: @tr("Octave"); }
                 StepperPill {
                     width: root.narrow ? 56px : 64px;
                     height: 26px;
@@ -7925,15 +7925,15 @@ component LivePanel inherits Rectangle {
         VerticalLayout {
             alignment: center;
             spacing: 4px;
-            ControlKnob { group: group; key: "live_trim"; label: "Trim"; size: 28px; look: 4; arc-color: Theme.accent; }
-            ControlKnob { group: group; key: "live_pan"; label: "Pan"; size: 28px; bipolar: true; look: 4; arc-color: Theme.accent; }
+            ControlKnob { group: group; key: "live_trim"; label: @tr("Trim"); size: 28px; look: 4; arc-color: Theme.accent; }
+            ControlKnob { group: group; key: "live_pan"; label: @tr("Pan"); size: 28px; bipolar: true; look: 4; arc-color: Theme.accent; }
         }
         if live == 3: InstrumentKnobs { tint: tint; page <=> InstrumentsUi.knob-page; }
         if live == 3 && !titled: VerticalLayout {
             alignment: center;
             spacing: 4px;
-            ControlButton { group: "[Instrument1]"; key: "show_editor"; text: "OPEN"; tint: Theme.accent; width: 80px; height: 20px; font-size: 10px; outline-when-lit: true; }
-            ControlButton { group: "[Instrument1]"; key: "keyboard_pads"; text: "KEYS ON PADS"; tint: Theme.accent; width: 80px; height: 20px; font-size: 10px; }
+            ControlButton { group: "[Instrument1]"; key: "show_editor"; text: @tr("OPEN"); tint: Theme.accent; width: 80px; height: 20px; font-size: 10px; outline-when-lit: true; }
+            ControlButton { group: "[Instrument1]"; key: "keyboard_pads"; text: @tr("KEYS ON PADS"); tint: Theme.accent; width: 80px; height: 20px; font-size: 10px; }
         }
       }
       // The notes it plays, on 2-Deck Basic (4-Deck strips leave it out), beside
@@ -7956,7 +7956,7 @@ component LivePanel inherits Rectangle {
         HorizontalLayout {
             alignment: center;
             spacing: 4px;
-            Caption { text: "OCT"; vertical-alignment: center; }
+            Caption { text: @tr("OCT"); vertical-alignment: center; }
             VerticalLayout { alignment: center; OctaveStep { text: "−"; clicked => { Controls.set-value(octave-index, max(-3, octave - 1)); } } }
             Text { text: octave > 0 ? "+" + octave : "" + octave; color: Theme.text; font-size: 11px; vertical-alignment: center; horizontal-alignment: center; width: 16px; }
             VerticalLayout { alignment: center; OctaveStep { text: "+"; clicked => { Controls.set-value(octave-index, min(3, octave + 1)); } } }
@@ -8031,7 +8031,7 @@ component SlimMixerStrip inherits Rectangle {
                 StripOn { group: group; number: info.number; badge: info.badge; on-key: info.on-key; height: 20px; font-size: 11px; }
                 StripSolo { group: group; number: info.number; height: 16px; }
                 ControlButton { group: group; key: "pfl"; headphones: true; tint: Theme.accent; fill-when-lit: true; height: 16px; }
-                ControlButton { group: group; key: "fx"; text: "FX"; tint: Theme.accent; height: 16px; font-size: 8px; pill: true; }
+                ControlButton { group: group; key: "fx"; text: @tr("FX"); tint: Theme.accent; height: 16px; font-size: 8px; pill: true; }
             }
             StripMeter { group: group; stereo: info.stereo; tint: tint; horizontal-stretch: 1; }
         }
@@ -8162,7 +8162,7 @@ export component LiveStrip inherits Rectangle {
             InstrumentScope { tint: tint; width: 128px; height: 32px; }
             VerticalLayout {
                 alignment: center;
-                ControlButton { group: "[Instrument1]"; key: "show_editor"; text: "OPEN"; tint: Theme.accent; height: 20px; font-size: 10px; outline-when-lit: true; }
+                ControlButton { group: "[Instrument1]"; key: "show_editor"; text: @tr("OPEN"); tint: Theme.accent; height: 20px; font-size: 10px; outline-when-lit: true; }
             }
             VerticalLayout {
                 alignment: center;
@@ -8188,11 +8188,11 @@ export component LiveStrip inherits Rectangle {
             }
             VerticalLayout {
                 alignment: center;
-                ControlKnob { group: group; key: "live_trim"; label: "Trim"; size: 28px; look: 4; arc-color: Theme.accent; }
+                ControlKnob { group: group; key: "live_trim"; label: @tr("Trim"); size: 28px; look: 4; arc-color: Theme.accent; }
             }
             if live != 3: VerticalLayout {
                 alignment: center;
-                ControlKnob { group: group; key: "live_pan"; label: "Pan"; size: 28px; bipolar: true; look: 4; arc-color: Theme.accent; }
+                ControlKnob { group: group; key: "live_pan"; label: @tr("Pan"); size: 28px; bipolar: true; look: 4; arc-color: Theme.accent; }
             }
         }
     }
@@ -8217,7 +8217,7 @@ export component Deck inherits Rectangle {
     // The Groove Box's ⏏ goes with it, however it was unloaded: so does
     // its tooltip.
     changed groove => {
-        if !groove && HoverTip.title == "Unload deck" {
+        if !groove && HoverTip.title == @tr("Unload deck") {
             HoverTip.shown = false;
         }
     }
@@ -8225,7 +8225,7 @@ export component Deck inherits Rectangle {
     // The Remix deck plays another deck through its effects.
     property <bool> remix: !info.loaded && Controls.value(Controls.resolve("[Remix" + (deck + 1) + "]", "enabled"), Controls.tick) > 0;
     changed remix => {
-        if !remix && HoverTip.title == "Unload deck" {
+        if !remix && HoverTip.title == @tr("Unload deck") {
             HoverTip.shown = false;
         }
     }
@@ -8327,7 +8327,7 @@ export component Deck inherits Rectangle {
         width: parent.width;
         height: parent.height;
         spacing: 1px;
-        GrooveTitle { deck: deck; group: group; title: "LOOPER"; }
+        GrooveTitle { deck: deck; group: group; title: @tr("LOOPER"); }
         LooperPanel { vertical-stretch: 1; deck: deck; group: group; tint: tint; }
     }
 
