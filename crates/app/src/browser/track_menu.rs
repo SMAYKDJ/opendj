@@ -115,6 +115,8 @@ impl Browser {
         let w = with.clone();
         edit.on_browse_press(move || w(&|b| b.press_browse()));
         let w = with.clone();
+        edit.on_suggest(move || w(&|b| b.toggle_suggest()));
+        let w = with.clone();
         edit.on_show_info(move |row| w(&|b| b.show_info(row)));
         edit.on_key_for(|script| crate::shortcuts::key_for(&script).into());
         let w = with.clone();

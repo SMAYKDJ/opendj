@@ -128,6 +128,94 @@ pub struct Live {
     was_on_air: bool,
     /// Another deck louder than the one on air, and since when.
     candidate: Option<(usize, String, Instant)>,
+    /// The check before going live, while it runs.
+    check: Option<PreLiveCheck>,
+}
+
+/// "Checar antes de entrar": the internet's upload speed, the mic's level
+/// while the DJ talks, the master's level and clipping, and the cameras,
+/// gathered for a few seconds, then said in a list.
+struct PreLiveCheck {
+    started: Instant,
+    mic_max: f64,
+    master_max: f64,
+    clipped: bool,
+    /// Mb/s, or why it couldn't be measured; None while measuring.
+    upload: Arc<std::sync::Mutex<Option<Result<f64, String>>>>,
+}
+
+/// How long the levels are watched.
+const CHECK_FOR: Duration = Duration::from_secs(8);
+
+/// The internet's upload speed, in Mb/s: 4 MB sent to Cloudflare's speed
+/// test, timed.
+fn measure_upload() -> Result<f64, String> {
+    const BYTES: usize = 4 * 1024 * 1024;
+    let body = vec![0u8; BYTES];
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(30)))
+        .build()
+        .into();
+    let started = Instant::now();
+    agent
+        .post("https://speed.cloudflare.com/__up")
+        .header("Content-Type", "application/octet-stream")
+        .send(&body[..])
+        .map_err(|e| e.to_string())?;
+    let secs = started.elapsed().as_secs_f64().max(0.05);
+    Ok(BYTES as f64 * 8.0 / secs / 1_000_000.0)
+}
+
+/// The check's findings, a line each: ✔ fine, ⚠ worth a look, ✖ fix it.
+fn check_report(
+    upload: &Result<f64, String>,
+    quality_1080: bool,
+    mic_configured: bool,
+    mic_max: f64,
+    master_max: f64,
+    clipped: bool,
+    cameras_needed: bool,
+    cameras_live: usize,
+) -> String {
+    let mut lines = Vec::new();
+    match upload {
+        Ok(mbps) => {
+            let need = if quality_1080 { 9.0 } else { 4.5 };
+            let line = if *mbps >= need {
+                format!("✔ Internet: {mbps:.1} Mb/s de envio, dá para a qualidade escolhida.")
+            } else if *mbps >= 4.5 {
+                format!("⚠ Internet: {mbps:.1} Mb/s de envio. Use 720p; 1080p pede uns 9 Mb/s.")
+            } else {
+                format!("✖ Internet: {mbps:.1} Mb/s de envio. Pouco para live; use cabo ou chegue perto do roteador.")
+            };
+            lines.push(line);
+        }
+        Err(_) => lines.push("⚠ Internet: não consegui medir o envio. Confira a conexão.".into()),
+    }
+    lines.push(if !mic_configured {
+        "⚠ Microfone: nenhuma entrada escolhida (Ajustes › Áudio).".into()
+    } else if mic_max < 0.05 {
+        "⚠ Microfone: nada chegou. Ligue o mic (botão Mic), fale durante a checagem e confira o ganho da Scarlett.".into()
+    } else if mic_max > 0.97 {
+        "⚠ Microfone: estourando. Baixe o ganho na Scarlett.".into()
+    } else {
+        "✔ Microfone: sinal chegando.".into()
+    });
+    lines.push(if clipped || master_max > 0.99 {
+        "✖ Áudio: o master estourou. Baixe os ganhos ou o master.".into()
+    } else if master_max < 0.02 {
+        "⚠ Áudio: nada tocando no master durante a checagem.".into()
+    } else {
+        "✔ Áudio: master sem estourar.".into()
+    });
+    if cameras_needed {
+        lines.push(if cameras_live > 0 {
+            format!("✔ Câmera: {cameras_live} conectada(s).")
+        } else {
+            "⚠ Câmera: nenhum celular conectado. Leia o QR code ou escolha Só a tela.".into()
+        });
+    }
+    lines.join("\n")
 }
 
 impl Live {
@@ -172,6 +260,7 @@ impl Live {
             tracklist: Vec::new(),
             was_on_air: false,
             candidate: None,
+            check: None,
         }));
 
         {
@@ -284,6 +373,15 @@ impl Live {
                     app.global::<LiveUi>().set_now_playing(on);
                 }
                 live.borrow().apply(&weak);
+            }
+        });
+        ui.on_check({
+            let live = live.clone();
+            let weak = weak.clone();
+            move || {
+                if let Some(app) = weak.upgrade() {
+                    live.borrow_mut().start_check(&app);
+                }
             }
         });
         ui.on_copy_tracklist({
@@ -943,6 +1041,52 @@ impl Live {
         }
     }
 
+    fn start_check(&mut self, app: &AppWindow) {
+        let ui = app.global::<LiveUi>();
+        ui.set_checking(true);
+        ui.set_check_report("".into());
+        let upload = Arc::new(std::sync::Mutex::new(None));
+        let out = upload.clone();
+        std::thread::spawn(move || {
+            let r = measure_upload();
+            *out.lock().unwrap_or_else(|e| e.into_inner()) = Some(r);
+        });
+        self.check = Some(PreLiveCheck {
+            started: Instant::now(),
+            mic_max: 0.0,
+            master_max: 0.0,
+            clipped: false,
+            upload,
+        });
+    }
+
+    /// Watches the levels while the check runs, then says what it found.
+    fn follow_check(&mut self, app: &AppWindow, cameras_live: usize) {
+        let Some(c) = &mut self.check else { return };
+        let get = |g: &str, k: &str| self.registry.get(g, k).map_or(0.0, |c| c.get());
+        c.mic_max = c.mic_max.max(get("[Microphone]", "VuMeter"));
+        c.master_max = c.master_max.max(get("[Master]", "VuMeter"));
+        c.clipped |= get("[Master]", "PeakIndicator") > 0.5;
+        let upload = c.upload.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        let (Some(upload), true) = (upload, c.started.elapsed() >= CHECK_FOR) else {
+            return;
+        };
+        let ui = app.global::<LiveUi>();
+        let report = check_report(
+            &upload,
+            ui.get_quality() == 1,
+            get("[Microphone]", "input_configured") > 0.5,
+            c.mic_max,
+            c.master_max,
+            c.clipped,
+            !ui.get_screen_only(),
+            cameras_live,
+        );
+        ui.set_check_report(report.into());
+        ui.set_checking(false);
+        self.check = None;
+    }
+
     fn go(&self, app: &AppWindow) {
         let ui = app.global::<LiveUi>();
         let Some(s) = &self.session else {
@@ -1041,6 +1185,8 @@ impl Live {
         ui.set_on_air(st.on_air);
         ui.set_time(clock(st.seconds).into());
         self.follow_on_air_track(app, st.on_air, st.seconds as f64);
+        let cameras_live = st.cameras.iter().filter(|c| c.live).count();
+        self.follow_check(app, cameras_live);
         ui.set_health(
             if st.output.fps > 0.0 {
                 format!(
@@ -1555,5 +1701,19 @@ mod tracklist_tests {
         assert_eq!(tracklist_text(&list), "00:00 A – One\n05:30 B – Two");
         let long = vec![(0.0, "A".to_string()), (3725.0, "B".to_string())];
         assert_eq!(tracklist_text(&long), "0:00:00 A\n1:02:05 B");
+    }
+}
+
+#[cfg(test)]
+mod check_tests {
+    use super::check_report;
+
+    #[test]
+    fn says_what_to_fix() {
+        let r = check_report(&Ok(5.0), true, true, 0.4, 0.6, false, true, 1);
+        assert!(r.starts_with("⚠ Internet: 5.0 Mb/s"), "{r}");
+        assert!(r.contains("✔ Microfone") && r.contains("✔ Áudio") && r.contains("✔ Câmera"));
+        let r = check_report(&Err("x".into()), false, false, 0.0, 1.0, true, false, 0);
+        assert!(r.contains("✖ Áudio") && r.contains("nenhuma entrada") && !r.contains("Câmera"));
     }
 }

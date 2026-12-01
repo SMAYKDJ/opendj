@@ -3,6 +3,16 @@
 Tudo o que mudou nesta edição em relação ao openDJ original, do mais novo
 para o mais antigo. As datas seguem o horário de Belém (UTC−3).
 
+## v0.9.5-smaykdj.1 — 2026-12-01
+
+### Adicionado
+- **Checar antes de entrar ao vivo:** mede o envio da internet (e recomenda 720p ou 1080p), o microfone, se o master estoura e as câmeras, com ✔ / ⚠ / ✖ em cada linha.
+- **"Combinam com o que toca":** um clique no cabeçalho da lista mostra só faixas com BPM perto e tom harmônico com a música tocando.
+- **Coluna ativa visível:** barra lilás no topo da coluna onde o knob está e o nome dela (FONTES / PASTAS / MÚSICAS) sob o seletor redondo.
+- **Pads do microfone acesos na APC:** vermelho enquanto fala (segurando) e vermelho piscando com o mic ligado.
+- **`scripts/opendj-atualizar.sh`:** traz as novidades, envia para a sua cópia e abre o openDJ num comando.
+- **Manual completo em português:** [MANUAL.md](MANUAL.md).
+
 ## 2026-11-30
 
 ### Adicionado

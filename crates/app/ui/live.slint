@@ -28,6 +28,9 @@ export global LiveUi {
     in property <string> now-playing-text;
     // The last broadcast's tracklist, "00:00 Artist – Title" a line.
     in property <string> tracklist;
+    // "Checar antes de entrar": running, and what it found.
+    in property <bool> checking;
+    in property <string> check-report;
     // The mic and its ducking only on air (the room keeps the music).
     in property <bool> talk-live-only: false;
     // Push-to-talk rides the music between phrases instead of holding it down.
@@ -97,6 +100,7 @@ export global LiveUi {
     callback set-decks-only(bool);
     callback set-now-playing(bool);
     callback copy-tracklist();
+    callback check();
     callback set-talk-live-only(bool);
     callback set-talk-dynamic(bool);
     callback set-names(string, string);
@@ -554,6 +558,35 @@ export component LivePanel inherits PopupWindow {
                         choices: ["📱 9:16 (Vertical)", "🖥 16:9 (Horizontal)"];
                         chosen: LiveUi.orientation;
                         picked(i) => { LiveUi.set-orientation(i); }
+                    }
+                }
+                // A few seconds' look at the internet, mic, levels and
+                // cameras before going live.
+                VerticalLayout {
+                    spacing: 4px;
+                    check-ta := TouchArea {
+                        height: 30px;
+                        mouse-cursor: LiveUi.checking ? default : pointer;
+                        enabled: !LiveUi.checking;
+                        clicked => { LiveUi.check(); }
+                        Rectangle {
+                            border-radius: 6px;
+                            background: check-ta.has-hover ? Theme.accent.with-alpha(0.35) : Theme.accent.with-alpha(0.18);
+                            border-width: 1px;
+                            border-color: Theme.accent.with-alpha(0.5);
+                            Text {
+                                text: LiveUi.checking ? "Checando… fale no microfone e deixe uma música tocando"
+                                    : "Checar antes de entrar ao vivo";
+                                color: Theme.lilac-text; font-size: 11px; font-weight: 700;
+                                horizontal-alignment: center; vertical-alignment: center;
+                            }
+                        }
+                    }
+                    if LiveUi.check-report != "": Text {
+                        text: LiveUi.check-report;
+                        color: Theme.text;
+                        font-size: 11px;
+                        wrap: word-wrap;
                     }
                 }
                 HorizontalLayout {

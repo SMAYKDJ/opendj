@@ -121,6 +121,9 @@ pub fn light_for_bind(control: &str) -> Option<String> {
         "sync_enabled".to_string()
     } else if key == "pfl" {
         "pfl".to_string()
+    } else if key == "talkover" || key == "talkover_hold" {
+        // The mic's buttons light while it is on.
+        key.to_string()
     } else if let Some(n) = key.strip_prefix("hotcue_").and_then(|s| s.strip_suffix("_activate")) {
         format!("hotcue_{n}_enabled")
     } else {
@@ -142,15 +145,18 @@ fn led_for(mapping: &str, midi: Midi, indicator: &str) -> (Midi, u8) {
         return (midi, 0x7f);
     }
     let key = indicator.split_once(',').map_or(indicator, |(_, k)| k);
-    let colour = match key {
-        "play_indicator" => 21,          // green
-        "cue_indicator" => 9,            // orange
-        "sync_enabled" => 45,            // blue
-        "pfl" => 13,                     // yellow
-        k if k.starts_with("hotcue_") => 5, // red
-        _ => 3,                          // white
+    // The channel sets how: 0x96 full brightness, 0x9E blinking (1/4).
+    let (status, colour) = match key {
+        "play_indicator" => (0x96, 21),          // green
+        "cue_indicator" => (0x96, 9),            // orange
+        "sync_enabled" => (0x96, 45),            // blue
+        "pfl" => (0x96, 13),                     // yellow
+        "talkover_hold" => (0x96, 5),            // red while talking
+        "talkover" => (0x9E, 5),                 // red blinking while the mic is on
+        k if k.starts_with("hotcue_") => (0x96, 5), // red
+        _ => (0x96, 3),                          // white
     };
-    (Midi::new(0x96, midi.number), colour)
+    (Midi::new(status, midi.number), colour)
 }
 
 /// Whether `control` acts while held and stops when let go, so a button
@@ -495,6 +501,37 @@ mod tests {
         let built = both.build(Some(&base), &dir);
         let inputs = &built.inputs[&(0x90, 0x0B)];
         assert_eq!(inputs.len(), base.inputs[&(0x90, 0x0B)].len() + 1);
+    }
+
+    #[test]
+    fn the_talk_pads_light_red() {
+        let pad = Heard {
+            midi: Midi::new(0x90, 0x07),
+            options: Vec::new(),
+        };
+        let mut own = OpenDjMapping::new("My APC Key 25 mk2 Control");
+        learn(&mut own, None, &pad, "[Microphone],talkover_hold", "Pad", false);
+        let on = |n: u8| {
+            let l = own.lights.iter().find(|l| l.midi.number == n).unwrap();
+            match &l.source {
+                LightSource::Bind { on, .. } => (l.midi.status, *on),
+                _ => panic!("a bind"),
+            }
+        };
+        assert_eq!(on(0x07), (0x96, 5));
+        let toggle = Heard {
+            midi: Midi::new(0x90, 0x06),
+            options: Vec::new(),
+        };
+        learn(&mut own, None, &toggle, "[Microphone],talkover", "Pad", false);
+        let on = |n: u8| {
+            let l = own.lights.iter().find(|l| l.midi.number == n).unwrap();
+            match &l.source {
+                LightSource::Bind { on, .. } => (l.midi.status, *on),
+                _ => panic!("a bind"),
+            }
+        };
+        assert_eq!(on(0x06), (0x9E, 5));
     }
 
     #[test]

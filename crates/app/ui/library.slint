@@ -375,6 +375,9 @@ export global BrowserPanels {
 }
 
 export global LibraryEdit {
+    // "Combinam": the list shows only tracks that mix with the one playing.
+    in property <bool> suggesting;
+    callback suggest();
     // Bumped by a controller's "Show or hide folders panel".
     in-out property <int> fold-presses;
     // Colors a crate can have (see CrateColors).
@@ -2918,6 +2921,13 @@ component BrowseMapPads inherits Rectangle {
 }
 
 component SourceRail inherits Rectangle {
+    // The column the browse knob moves in: a lilac bar along its top.
+    if BrowserFocus.pane == BrowserPane.sources: Rectangle {
+        x: 0; y: 0; z: 100;
+        width: parent.width;
+        height: 3px;
+        background: Theme.accent;
+    }
     property <int> navigation-request: BrowserFocus.request;
     changed navigation-request => { focus-pending = true; }
     property <bool> focus-pending;
@@ -3295,6 +3305,13 @@ component Padlock inherits Rectangle {
 }
 
 component FolderTree inherits Rectangle {
+    // The column the browse knob moves in: a lilac bar along its top.
+    if BrowserFocus.pane == BrowserPane.folders: Rectangle {
+        x: 0; y: 0; z: 100;
+        width: parent.width;
+        height: 3px;
+        background: Theme.accent;
+    }
     property <int> navigation-request: BrowserFocus.request;
     changed navigation-request => { focus-pending = true; }
     property <bool> focus-pending;
@@ -5494,6 +5511,18 @@ component AlbumGrid inherits Rectangle {
 // deck, the right half on the right deck. In Map MIDI each part takes a
 // control on the controller.
 component CdjSelector inherits Rectangle {
+    // Which column the knob moves in, under the selector.
+    Text {
+        y: parent.height + 2px;
+        width: parent.width;
+        horizontal-alignment: center;
+        text: BrowserFocus.pane == BrowserPane.sources ? "FONTES"
+            : BrowserFocus.pane == BrowserPane.folders ? "PASTAS" : "MÚSICAS";
+        color: Theme.lilac-text;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+    }
     // The row picked in the list.
     in property <int> current;
     width: 96px;
@@ -5679,6 +5708,13 @@ component NoteButton inherits Rectangle {
 }
 
 component TrackList inherits Rectangle {
+    // The column the browse knob moves in: a lilac bar along its top.
+    if BrowserFocus.pane == BrowserPane.content: Rectangle {
+        x: 0; y: 0; z: 100;
+        width: parent.width;
+        height: 3px;
+        background: Theme.accent;
+    }
     property <int> navigation-request: BrowserFocus.request;
     changed navigation-request => { focus-pending = true; }
     property <bool> focus-pending;
@@ -6068,6 +6104,29 @@ component TrackList inherits Rectangle {
                     }
                     if empty-title == "" && AlbumsUi.grid: Text { text: AlbumsUi.tiles.length + (AlbumsUi.tiles.length == 1 ? " Album" : " Albums"); color: Theme.text-dim; font-size: 14px; vertical-alignment: center; }
                     if empty-title == "" && !AlbumsUi.grid: Text { text: rows.length + (results ? (rows.length == 1 ? " Result" : " Results") : LibraryEdit.close-matches ? (rows.length == 1 ? " Close Match" : " Close Matches") : (rows.length == 1 ? " Song" : " Songs")); color: Theme.text-dim; font-size: 14px; vertical-alignment: center; }
+                    // One click: only tracks near the playing one's tempo,
+                    // in a key that mixes with it.
+                    if empty-title == "" && !AlbumsUi.grid: Rectangle {
+                        height: 24px;
+                        width: sg-row.preferred-width;
+                        border-radius: 12px;
+                        background: LibraryEdit.suggesting ? Theme.accent.with-alpha(0.45)
+                            : sg-ta.has-hover ? Theme.accent.with-alpha(0.25) : Theme.accent.with-alpha(0.12);
+                        border-width: 1px;
+                        border-color: Theme.accent.with-alpha(LibraryEdit.suggesting ? 0.9 : 0.4);
+                        sg-row := HorizontalLayout {
+                            padding-left: 10px; padding-right: 10px;
+                            Text {
+                                text: LibraryEdit.suggesting ? "✓ Combinam com o que toca" : "Combinam com o que toca";
+                                color: Theme.lilac-text; font-size: 12px; font-weight: 600;
+                                vertical-alignment: center;
+                            }
+                        }
+                        sg-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { LibraryEdit.suggest(); }
+                        }
+                    }
                     // The list's time, or how many are picked and their time.
                     if LibraryEdit.picked-count < 2: Text { text: duration; color: Theme.text-dim; font-size: 14px; vertical-alignment: center; overflow: elide; }
                     if LibraryEdit.picked-count > 1 && empty-title == "" && !AlbumsUi.grid: Text {
