@@ -806,3 +806,16 @@ export component FxBar inherits Rectangle {
         FxStack { deck: 3; }
     }
 }
+
+// One deck's three effects under it (2-Deck, where the mixer runs the full
+// height between them), with the Beat FX after the right-hand deck's.
+export component FxSide inherits Rectangle {
+    in property <int> unit;
+    in property <bool> beat-fx;
+    background: Theme.n-000000;
+    HorizontalLayout {
+        spacing: 1px;
+        for i in 3: FxCell { unit: root.unit; slot: i; tint: Theme.accent; }
+        if root.beat-fx: BeatFxSection { }
+    }
+}

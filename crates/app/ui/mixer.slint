@@ -4,8 +4,9 @@
 // Dark knobs with white pointers, ticked faders.
 import { Theme, EdgeLine, CloseIcon } from "theme.slint";
 import { TourMark } from "tourmark.slint";
-import { Caption, Controls, ControlButton, ControlFader, ControlKnob, Crossfader, CueHeadphones, PillMeter, StereoMeter, VuMeter } from "controls.slint";
+import { Caption, Controls, ControlButton, ControlFader, ControlKnob, Crossfader, CueHeadphones, HeadphoneIcon, PillMeter, StereoMeter, VuMeter } from "controls.slint";
 import { EffectList } from "deck.slint";
+import { MapMark } from "mapmark.slint";
 import { ListRow, MenuTitle, PillCaret, SwitchPill, TitledList } from "pills.slint";
 
 // One output route in the settings table.
@@ -462,6 +463,10 @@ export component SideKnob inherits Rectangle {
     in property <bool> cfx-menu-left: deck == 1;
     // Condensed capital labels (the 2-Deck mixer).
     in property <bool> caps: false;
+    // "Hi" for the high band, as printed on a compact mixer.
+    in property <bool> short-names: false;
+    // The filter knob's name while it plays the filter itself.
+    in property <string> filter-name: "Filter";
     property <string> ch: "[Channel" + (deck + 1) + "]";
     property <string> eq: "[EqualizerRack1_" + ch + "_Effect1]";
     property <string> sculpt: "[Sculpt_" + ch + "]";
@@ -484,11 +489,11 @@ export component SideKnob inherits Rectangle {
             key: ["parameter3", "parameter2", "parameter1", "super1"][place];
             tour-id: self.group + "," + self.key;
             // The filter knob plays the chosen Color FX, and says which.
-            label: place == 3 ? (cfx >= 1 && cfx <= EffectList.color-fx.length ? EffectList.color-fx[cfx - 1] : "Filter") : ["High", "Mid", "Low"][place];
+            label: place == 3 ? (cfx >= 1 && cfx <= EffectList.color-fx.length ? EffectList.color-fx[cfx - 1] : filter-name) : short-names ? ["Hi", "Mid", "Low"][place] : ["High", "Mid", "Low"][place];
             // Black knobs with a white line, named in white under them, as
             // on a DJM; the label shows the value under the pointer.
             look: 5;
-            readout: place == 3 ? (self.label == "Filter" ? 2 : 0) : 1;
+            readout: place == 3 ? (self.label == filter-name ? 2 : 0) : 1;
             arc-color: [Theme.band-high, Theme.band-mid, Theme.band-low, Theme.accent][place];
             // A right click on the filter knob picks its Color FX.
             right-clicked => {
@@ -539,7 +544,7 @@ export component ModeMenu inherits Rectangle {
         font-size: 11px;
         text: MixerMode.names[MixerMode.mode];
         clicked => {
-            MixerMode.mode = mod(MixerMode.mode + 1, MixerMode.names.length);
+            MixerMode.mode = Math.mod(MixerMode.mode + 1, MixerMode.names.length);
             // Controllers' EQ knobs follow the mode.
             Controls.set-value(Controls.resolve("[Mixer]", "knob_mode"), MixerMode.mode);
         }
@@ -627,7 +632,7 @@ component Channel inherits VerticalLayout {
         spacing: 3px;
         // The fader's travel stops half a cap (8 px) from each end.
         if meter-left: VerticalLayout { padding-top: 8px; padding-bottom: 8px; PillMeter { group: group; } }
-        ControlFader { group: group; key: "volume"; tint: tint; ticks: 11; width: 36px; look: 1; tour-id: group + ",volume"; }
+        ControlFader { group: root.group; key: "volume"; tint: root.tint; ticks: 11; width: 36px; look: 1; tour-id: group + ",volume"; }
         if !meter-left: VerticalLayout { padding-top: 8px; padding-bottom: 8px; PillMeter { group: group; } }
     }
     HorizontalLayout {
@@ -739,6 +744,214 @@ export component Mixer inherits Rectangle {
                 height: 28px;
                 Crossfader { x: 8px; width: parent.width - 16px; tour-id: "[Master],crossfader"; }
             }
+        }
+    }
+}
+
+// A square hardware-style button with its name: lit blue while on (the
+// mixer's ON and headphone A/B), or outlined white (MODE).
+component HwButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> lit;
+    in property <bool> outlined;
+    in property <bool> round;
+    callback clicked();
+    border-radius: round ? self.height / 2 : 4px;
+    border-width: outlined ? 2px : 1px;
+    border-color: outlined ? #e8e8ec : lit ? #7fb2ff : #3a4a66;
+    background: outlined ? (ta.has-hover ? #2a2a2e : #161618)
+        : lit ? @linear-gradient(180deg, #6aa8ff 0%, #2f6fd6 100%)
+        : (ta.has-hover ? #2c3e5e : #22314d);
+    drop-shadow-blur: lit ? 8px : 0px;
+    drop-shadow-color: #3b82f680;
+    Text {
+        text: root.text;
+        color: outlined || lit ? #ffffff : #b8c8e6;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.6px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// A knob with its name printed under it, centred in its column.
+component PrintedKnob inherits HorizontalLayout {
+    in property <string> group;
+    in property <string> key;
+    in property <string> label;
+    in property <length> size: 30px;
+    in property <int> readout: 1;
+    alignment: center;
+    Knob { group: root.group; key: root.key; label: root.label; size: root.size; look: 5; readout: root.readout; caps: true; arc-color: Theme.accent; }
+}
+
+// A channel strip's controls down one side: GAIN, HI, MID, LOW (or the
+// stems or sculpt knobs, by MODE), the big FILTER | FX knob and its ON.
+component StripColumn inherits VerticalLayout {
+    in property <int> deck;
+    property <string> ch: "[Channel" + (deck + 1) + "]";
+    property <int> on-index: Controls.resolve("[QuickEffectRack1_" + ch + "]", "enabled");
+    property <bool> fx-on: Controls.value(on-index, Controls.tick) > 0;
+    width: 64px;
+    alignment: space-between;
+    PrintedKnob { group: ch; key: "pregain"; label: "Gain"; size: 24px; }
+    for place in 3: SideKnob { deck: root.deck; place: place; caps: true; size: 24px; short-names: true; }
+    SideKnob { deck: root.deck; place: 3; caps: true; size: 32px; filter-name: "Filter | FX"; }
+    HorizontalLayout {
+        alignment: center;
+        HwButton {
+            width: 46px; height: 18px;
+            text: "ON";
+            lit: fx-on;
+            clicked => { Controls.set-value(on-index, fx-on ? 0 : 1); }
+            MapMark { key: "[QuickEffectRack1_" + root.ch + "],enabled"; }
+        }
+    }
+}
+
+// A fader's travel with tick marks either side, as printed on a mixer.
+component PrintedFader inherits Rectangle {
+    in property <string> group;
+    in property <color> tint;
+    for i in 9: Rectangle {
+        y: 10px + (root.height - 20px) * i / 8 - 1px;
+        height: 2px;
+        x: 4px;
+        width: root.width - 8px;
+        Rectangle { x: 0px; width: 12px; height: 2px; background: #5a5a60; }
+        Rectangle { x: parent.width - 12px; width: 12px; height: 2px; background: #5a5a60; }
+    }
+    HorizontalLayout {
+        alignment: center;
+        ControlFader { group: root.group; key: "volume"; tint: root.tint; ticks: 0; width: 36px; look: 1; tour-id: group + ",volume"; }
+    }
+}
+
+// The 2-Deck mixer laid out as a hardware two-channel mixer: GAIN, HI,
+// MID, LOW and FILTER | FX with ON down each side; MAIN, and CUE VOL,
+// CUE MIX and the A / B headphone cue in a panel, in the middle, with MODE
+// (EQ → Stems → Sculpt) under them; then each channel fader either side of
+// the A and B LEVEL meters, and the crossfader along the bottom.
+export component ConsoleMixer inherits Rectangle {
+    background: #141416;
+    width: 254px;
+    property <int> pfl-a: Controls.resolve("[Channel1]", "pfl");
+    property <int> pfl-b: Controls.resolve("[Channel2]", "pfl");
+    property <bool> cue-a: Controls.value(pfl-a, Controls.tick) > 0;
+    property <bool> cue-b: Controls.value(pfl-b, Controls.tick) > 0;
+    VerticalLayout {
+        padding: 6px;
+        spacing: 4px;
+        // The knobs and buttons.
+        HorizontalLayout {
+            spacing: 4px;
+            StripColumn { deck: 0; }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 6px;
+                PrintedKnob { group: "[Master]"; key: "gain"; label: "Main"; size: 26px; }
+                // The headphone panel.
+                Rectangle {
+                    vertical-stretch: 1;
+                    border-radius: 6px;
+                    background: #202024;
+                    border-width: 1px;
+                    border-color: #2c2c31;
+                    VerticalLayout {
+                        padding: 4px;
+                        alignment: space-around;
+                        PrintedKnob { group: "[Master]"; key: "headGain"; label: "Cue Vol"; size: 24px; }
+                        PrintedKnob { group: "[Master]"; key: "headMix"; label: "Cue Mix"; size: 24px; readout: 0; }
+                        HorizontalLayout {
+                            alignment: center;
+                            spacing: 6px;
+                            HwButton {
+                                width: 22px; height: 22px; round: true;
+                                text: "A";
+                                lit: cue-a;
+                                clicked => { Controls.set-value(pfl-a, cue-a ? 0 : 1); }
+                                MapMark { key: "[Channel1],pfl"; }
+                            }
+                            HeadphoneIcon { size: 14px; tint: #c8c8d0; y: 4px; }
+                            HwButton {
+                                width: 22px; height: 22px; round: true;
+                                text: "B";
+                                lit: cue-b;
+                                clicked => { Controls.set-value(pfl-b, cue-b ? 0 : 1); }
+                                MapMark { key: "[Channel2],pfl"; }
+                            }
+                        }
+                    }
+                }
+                // MODE: what the side knobs do, EQ → Stems → Sculpt.
+                HorizontalLayout {
+                    alignment: center;
+                    HwButton {
+                        width: 64px; height: 22px;
+                        outlined: true;
+                        text: MixerMode.mode == 0 ? "MODE" : MixerMode.names[MixerMode.mode].to-uppercase();
+                        clicked => {
+                            MixerMode.mode = Math.mod(MixerMode.mode + 1, MixerMode.names.length);
+                            Controls.set-value(Controls.resolve("[Mixer]", "knob_mode"), MixerMode.mode);
+                        }
+                        MapMark { key: "[Mixer],knob_mode"; }
+                    }
+                }
+            }
+            StripColumn { deck: 1; }
+        }
+        // The faders either side of the LEVEL meters.
+        HorizontalLayout {
+            vertical-stretch: 1;
+            min-height: 64px;
+            spacing: 4px;
+            PrintedFader { group: "[Channel1]"; tint: Theme.deck1; width: 64px; }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 4px;
+                HorizontalLayout {
+                    Text { text: "A"; color: #e8e8ec; font-size: 10px; font-weight: 700; width: 14px; horizontal-alignment: center; }
+                    Text { text: "LEVEL"; color: #e8e8ec; font-size: 10px; font-weight: 700; letter-spacing: 0.6px; horizontal-stretch: 1; horizontal-alignment: center; }
+                    Text { text: "B"; color: #e8e8ec; font-size: 10px; font-weight: 700; width: 14px; horizontal-alignment: center; }
+                }
+                HorizontalLayout {
+                    vertical-stretch: 1;
+                    spacing: 2px;
+                    PillMeter { group: "[Channel1]"; }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        for mark[i] in ["+6", "+3", "0", "-3", "-6", "-15", "-30"]: Text {
+                            y: (parent.height - 12px) * i / 6;
+                            width: parent.width;
+                            height: 12px;
+                            text: mark;
+                            color: #9a9aa2;
+                            font-size: 9px;
+                            horizontal-alignment: center;
+                        }
+                    }
+                    PillMeter { group: "[Channel2]"; }
+                }
+            }
+            PrintedFader { group: "[Channel2]"; tint: Theme.deck2; width: 64px; }
+        }
+        // The crossfader, with its tick marks printed above and below.
+        Rectangle {
+            height: 24px;
+            for i in 9: Rectangle {
+                x: 30px + (parent.width - 60px) * i / 8 - 1px;
+                width: 2px;
+                y: 0px;
+                height: parent.height;
+                Rectangle { y: 0px; height: 6px; width: 2px; background: #5a5a60; }
+                Rectangle { y: parent.height - 6px; height: 6px; width: 2px; background: #5a5a60; }
+            }
+            Crossfader { x: 24px; width: parent.width - 48px; y: 3px; height: parent.height - 6px; tour-id: "[Master],crossfader"; }
         }
     }
 }

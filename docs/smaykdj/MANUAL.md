@@ -129,9 +129,20 @@ faixa.
   zoom ao ser clicado. O zoom pode ser mapeado num knob (um knob só faz os
   dois sentidos) ou em dois botões.
 
-**Mixer**: ganho, três bandas de EQ, filtro (Color FX), fader de canal, CUE
-do fone por canal, crossfader. O knob à direita da barra de cima é o
-**master**.
+**Mixer** (2-Deck): no formato de um mixer de dois canais de hardware, ocupando
+a altura toda entre os decks e os efeitos deles:
+
+- Em cada lado: **GAIN**, **HI**, **MID**, **LOW**, o knob grande
+  **FILTER | FX** (botão direito escolhe o Color FX) e o botão azul **ON**,
+  que liga e desliga o FILTER | FX do canal.
+- No meio: **MAIN** (volume do master), o painel do fone com **CUE VOL**,
+  **CUE MIX** e os botões **A** e **B** (CUE de cada canal), e o botão
+  **MODE**, que troca o que os knobs laterais fazem: EQ → Stems → Sculpt.
+- Embaixo: os faders dos canais dos dois lados do medidor **A LEVEL B**
+  (+6 a −30) e o crossfader.
+
+Os efeitos de cada deck (e o editor de grid, quando aberto) ficam debaixo do
+próprio deck; o Beat FX fica ao lado dos efeitos do Deck 2.
 
 **Editor de grid** (botão EDITAR GRID no deck): tipo de grid, BPM, Tap,
 âncora (Nova, Fixar), ajuste fino do grid e do BPM. Todos esses botões podem
@@ -172,8 +183,8 @@ Guias oficiais: [Pads](../../website/docs/src/content/docs/guide/pads.md),
 **Efeitos**:
 
 - **FX dos decks**: três por deck, na barra de FX (botão FX na barra de cima).
-- **Beat FX**: um efeito para o master ou um deck, abaixo do mixer, com o
-  botão vermelho **Release** que corta tudo.
+- **Beat FX**: um efeito para o master ou um deck, ao lado dos efeitos do
+  Deck 2 (no 2-Deck), com o botão vermelho **Release** que corta tudo.
 - **Color FX**: no knob de filtro de cada canal (botão direito escolhe qual).
 - **Pad FX**: nos pads, enquanto segura.
 - **Plugins**: CLAP, VST3 e Audio Units (Ajustes › Plugins).
