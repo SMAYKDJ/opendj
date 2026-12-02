@@ -6,7 +6,7 @@ para o mais antigo. As datas seguem o horário de Belém (UTC−3).
 ## Próxima versão
 
 ### Adicionado
-- **Mixer de dois canais no 2-Deck, no formato de hardware:** GAIN, HI, MID, LOW, FILTER | FX e ON em cada lado; MAIN, CUE VOL, CUE MIX, A/B e MODE no meio; faders com o medidor A LEVEL B e crossfader embaixo. O mixer ocupa a altura toda: o espaço "Editor de grid" abaixo dele saiu, e os efeitos e o editor de grid de cada deck ficam debaixo do próprio deck.
+- **Mixer de dois canais no 2-Deck, no formato de hardware, em português:** GANHO, AGUDO, MÉDIO, GRAVE, FILTRO | FX e LIG em cada lado; GRID (abre o editor de grid, mapeável), VOL. DO CUE, MIX DO CUE, A/B e MODO no meio; faders com o medidor A NÍVEL B e crossfader embaixo. O mixer ocupa a altura toda: o espaço "Editor de grid" abaixo dele saiu, e os efeitos e o editor de grid de cada deck ficam debaixo do próprio deck.
 - **Mover arquivos arrastando para uma pasta (aba Folders):** selecione faixas na lista e solte numa pasta da árvore; os arquivos mudam de lugar em qualquer disco (Drive, HD, SSD, pendrive), com análise e cues junto e Desfazer.
 - **Progresso por faixa na análise:** cada faixa sendo analisada tem a sua barra enchendo com a % em cima, de forma independente; cada vaga pega a próxima faixa assim que termina.
 - **Mixer com knobs estilo Pioneer DJM** e nomes impressos em branco (HIGH, MID, LOW, FILTER, GAIN).

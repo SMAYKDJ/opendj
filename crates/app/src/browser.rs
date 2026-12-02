@@ -997,6 +997,8 @@ pub(crate) struct LibraryControls {
     source_open: ControlHandle,
     /// Folds or unfolds the folders panel.
     toggle_sidebar: ControlHandle,
+    /// Shows or hides the grid editor (the mixer's GRID button).
+    toggle_grid_editor: ControlHandle,
     /// The next column to the right / left: sources, folders, tracks.
     column_right: ControlHandle,
     column_left: ControlHandle,
@@ -1057,6 +1059,7 @@ impl LibraryControls {
             ],
             source_open: lib("SourceOpen"),
             toggle_sidebar: lib("ToggleSidebar"),
+            toggle_grid_editor: lib("ToggleGridEditor"),
             column_right: lib("ColumnRight"),
             column_left: lib("ColumnLeft"),
             folder_enter: lib("FolderEnter"),
@@ -5106,6 +5109,10 @@ impl Browser {
         if take(&self.lib.toggle_sidebar) > 0.0 {
             let edit = app.global::<LibraryEdit>();
             edit.set_fold_presses(edit.get_fold_presses().wrapping_add(1));
+        }
+        if take(&self.lib.toggle_grid_editor) > 0.0 {
+            let grid = app.global::<crate::GridEditorUi>();
+            grid.set_shown(!grid.get_shown());
         }
         self.folders_focused = app.global::<BrowserFocus>().get_pane() == BrowserPane::Folders;
         app.set_folders_focused(self.folders_focused);

@@ -7,6 +7,7 @@ import { TourMark } from "tourmark.slint";
 import { Caption, Controls, ControlButton, ControlFader, ControlKnob, Crossfader, CueHeadphones, HeadphoneIcon, PillMeter, StereoMeter, VuMeter } from "controls.slint";
 import { EffectList } from "deck.slint";
 import { MapMark } from "mapmark.slint";
+import { GridEditorUi } from "grid_editor.slint";
 import { ListRow, MenuTitle, PillCaret, SwitchPill, TitledList } from "pills.slint";
 
 // One output route in the settings table.
@@ -489,7 +490,7 @@ export component SideKnob inherits Rectangle {
             key: ["parameter3", "parameter2", "parameter1", "super1"][place];
             tour-id: self.group + "," + self.key;
             // The filter knob plays the chosen Color FX, and says which.
-            label: place == 3 ? (cfx >= 1 && cfx <= EffectList.color-fx.length ? EffectList.color-fx[cfx - 1] : filter-name) : short-names ? ["Hi", "Mid", "Low"][place] : ["High", "Mid", "Low"][place];
+            label: place == 3 ? (cfx >= 1 && cfx <= EffectList.color-fx.length ? EffectList.color-fx[cfx - 1] : filter-name) : short-names ? [@tr("Hi"), @tr("Mid"), @tr("Low")][place] : ["High", "Mid", "Low"][place];
             // Black knobs with a white line, named in white under them, as
             // on a DJM; the label shows the value under the pointer.
             look: 5;
@@ -668,7 +669,7 @@ component ChannelGrid inherits HorizontalLayout {
             VerticalLayout {
                 width: 36px;
                 alignment: start;
-                Knob { group: "[Channel1]"; key: "pregain"; label: "Gain"; size: 28px; look: 5; readout: 1; caps: true; arc-color: Theme.accent; }
+                Knob { group: "[Channel1]"; key: "pregain"; label: @tr("Gain"); size: 28px; look: 5; readout: 1; caps: true; arc-color: Theme.accent; }
             }
             VerticalLayout { alignment: start; padding-top: 2px; ModeStack { } }
             VerticalLayout {
@@ -801,12 +802,12 @@ component StripColumn inherits VerticalLayout {
     alignment: space-between;
     PrintedKnob { group: ch; key: "pregain"; label: "Gain"; size: 24px; }
     for place in 3: SideKnob { deck: root.deck; place: place; caps: true; size: 24px; short-names: true; }
-    SideKnob { deck: root.deck; place: 3; caps: true; size: 32px; filter-name: "Filter | FX"; }
+    SideKnob { deck: root.deck; place: 3; caps: true; size: 32px; filter-name: @tr("Filter | FX"); }
     HorizontalLayout {
         alignment: center;
         HwButton {
             width: 46px; height: 18px;
-            text: "ON";
+            text: @tr("ON");
             lit: fx-on;
             clicked => { Controls.set-value(on-index, fx-on ? 0 : 1); }
             MapMark { key: "[QuickEffectRack1_" + root.ch + "],enabled"; }
@@ -854,7 +855,20 @@ export component ConsoleMixer inherits Rectangle {
             VerticalLayout {
                 horizontal-stretch: 1;
                 spacing: 6px;
-                PrintedKnob { group: "[Master]"; key: "gain"; label: "Main"; size: 26px; }
+                // GRID: shows or hides the grid editor under the decks (as
+                // Show Editor in the pencil menu by the waveform). MAIN is
+                // left to the hardware mixer's own volume.
+                HorizontalLayout {
+                    alignment: center;
+                    HwButton {
+                        width: 64px; height: 26px;
+                        outlined: !GridEditorUi.shown;
+                        lit: GridEditorUi.shown;
+                        text: "GRID";
+                        clicked => { GridEditorUi.shown = !GridEditorUi.shown; }
+                        MapMark { key: "[Library],ToggleGridEditor"; }
+                    }
+                }
                 // The headphone panel.
                 Rectangle {
                     vertical-stretch: 1;
@@ -865,8 +879,8 @@ export component ConsoleMixer inherits Rectangle {
                     VerticalLayout {
                         padding: 4px;
                         alignment: space-around;
-                        PrintedKnob { group: "[Master]"; key: "headGain"; label: "Cue Vol"; size: 24px; }
-                        PrintedKnob { group: "[Master]"; key: "headMix"; label: "Cue Mix"; size: 24px; readout: 0; }
+                        PrintedKnob { group: "[Master]"; key: "headGain"; label: @tr("Cue Vol"); size: 24px; }
+                        PrintedKnob { group: "[Master]"; key: "headMix"; label: @tr("Cue Mix"); size: 24px; readout: 0; }
                         HorizontalLayout {
                             alignment: center;
                             spacing: 6px;
@@ -894,7 +908,7 @@ export component ConsoleMixer inherits Rectangle {
                     HwButton {
                         width: 64px; height: 22px;
                         outlined: true;
-                        text: MixerMode.mode == 0 ? "MODE" : MixerMode.names[MixerMode.mode].to-uppercase();
+                        text: MixerMode.mode == 0 ? @tr("MODE") : MixerMode.names[MixerMode.mode].to-uppercase();
                         clicked => {
                             MixerMode.mode = Math.mod(MixerMode.mode + 1, MixerMode.names.length);
                             Controls.set-value(Controls.resolve("[Mixer]", "knob_mode"), MixerMode.mode);
@@ -916,7 +930,7 @@ export component ConsoleMixer inherits Rectangle {
                 spacing: 4px;
                 HorizontalLayout {
                     Text { text: "A"; color: #e8e8ec; font-size: 10px; font-weight: 700; width: 14px; horizontal-alignment: center; }
-                    Text { text: "LEVEL"; color: #e8e8ec; font-size: 10px; font-weight: 700; letter-spacing: 0.6px; horizontal-stretch: 1; horizontal-alignment: center; }
+                    Text { text: @tr("LEVEL"); color: #e8e8ec; font-size: 10px; font-weight: 700; letter-spacing: 0.6px; horizontal-stretch: 1; horizontal-alignment: center; }
                     Text { text: "B"; color: #e8e8ec; font-size: 10px; font-weight: 700; width: 14px; horizontal-alignment: center; }
                 }
                 HorizontalLayout {

@@ -2554,3 +2554,21 @@ msgstr "Mover {} para cá"
 
 msgid "Already in {}."
 msgstr "Já estão em {}."
+
+msgid "Hi"
+msgstr "Agudo"
+
+msgid "Cue Vol"
+msgstr "Vol. do cue"
+
+msgid "Filter | FX"
+msgstr "Filtro | FX"
+
+msgid "MODE"
+msgstr "MODO"
+
+msgid "LEVEL"
+msgstr "NÍVEL"
+
+msgid "Show or hide grid editor"
+msgstr "Mostrar ou esconder o editor de grid"

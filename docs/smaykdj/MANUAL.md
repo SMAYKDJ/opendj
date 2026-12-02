@@ -132,13 +132,16 @@ faixa.
 **Mixer** (2-Deck): no formato de um mixer de dois canais de hardware, ocupando
 a altura toda entre os decks e os efeitos deles:
 
-- Em cada lado: **GAIN**, **HI**, **MID**, **LOW**, o knob grande
-  **FILTER | FX** (botão direito escolhe o Color FX) e o botão azul **ON**,
-  que liga e desliga o FILTER | FX do canal.
-- No meio: **MAIN** (volume do master), o painel do fone com **CUE VOL**,
-  **CUE MIX** e os botões **A** e **B** (CUE de cada canal), e o botão
-  **MODE**, que troca o que os knobs laterais fazem: EQ → Stems → Sculpt.
-- Embaixo: os faders dos canais dos dois lados do medidor **A LEVEL B**
+- Em cada lado: **GANHO**, **AGUDO**, **MÉDIO**, **GRAVE**, o knob grande
+  **FILTRO | FX** (botão direito escolhe o Color FX) e o botão azul **LIG**,
+  que liga e desliga o FILTRO | FX do canal.
+- No meio: o botão **GRID**, que abre e fecha o editor de grid debaixo dos
+  decks (o mesmo que "Show Editor" no lápis ao lado da waveform), e pode ser
+  mapeado; o painel do fone com **VOL. DO CUE**, **MIX DO CUE** e os botões
+  **A** e **B** (CUE de cada canal); e o botão **MODO**, que troca o que os
+  knobs laterais fazem: EQ → Stems → Sculpt. O volume do master fica no
+  knob à direita da barra de cima (ou no MAIN do mixer de hardware).
+- Embaixo: os faders dos canais dos dois lados do medidor **A NÍVEL B**
   (+6 a −30) e o crossfader.
 
 Os efeitos de cada deck (e o editor de grid, quando aberto) ficam debaixo do

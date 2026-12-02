@@ -616,6 +616,7 @@ pub fn describe(group: &str, key: &str) -> Function {
                 "SourcePrev" => "Previous source",
                 "SourceOpen" => "Open source",
                 "ToggleSidebar" => "Show or hide folders panel",
+                "ToggleGridEditor" => "Show or hide grid editor",
                 "ColumnRight" => "Column to the right",
                 "ColumnLeft" => "Column to the left",
                 "FolderEnter" => "Into the folder",
