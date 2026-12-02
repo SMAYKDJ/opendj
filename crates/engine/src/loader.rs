@@ -139,6 +139,7 @@ pub fn analyse_file(track: &Track, fresh: bool) -> Result<Track, String> {
         genre: track.genre.clone(),
         mode: track.info.grid_mode(),
     };
+    crate::progress::report(0.02);
     let cached = if fresh { None } else { cache::load(path) };
     let mut audio = None;
     let mut analysis = match cached {
@@ -155,6 +156,7 @@ pub fn analyse_file(track: &Track, fresh: bool) -> Result<Track, String> {
             }
         }
     };
+    crate::progress::report(0.75);
     let mut changed = audio.is_some();
     // Beats kept from an analysis in another grid mode are fitted again.
     if analysis.grid_mode != hint.mode
@@ -169,6 +171,7 @@ pub fn analyse_file(track: &Track, fresh: bool) -> Result<Track, String> {
             Some(a) => a,
             None => decode(path)?,
         };
+        crate::progress::report(0.8);
         match beatthis::refine(&mut analysis, &decoded, hint) {
             Ok(()) => {
                 changed = true;
@@ -177,6 +180,7 @@ pub fn analyse_file(track: &Track, fresh: bool) -> Result<Track, String> {
             Err(e) => eprintln!("no beats from Beat This!: {e}"),
         }
     }
+    crate::progress::report(0.95);
     if changed {
         cache::store(path, &analysis);
     }

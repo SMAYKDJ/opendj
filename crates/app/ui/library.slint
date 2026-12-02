@@ -6556,7 +6556,9 @@ component TrackList inherits Rectangle {
                     Rectangle {
                         width: w-deck;
                         // Queued for analysis: a progress bar.
-                        // Waiting (1): dim stub at left. Active (2): lilac scanner sweeping right.
+                        // Waiting (1): dim stub at left. Being analysed
+                        // (2 + percent): a lilac bar filling as it goes,
+                        // with its percent over it.
                         if r.analysing > 0 && r.deck < 0 && !r.missing: Rectangle {
                             x: 0;
                             y: (parent.height - 3px) / 2;
@@ -6571,15 +6573,24 @@ component TrackList inherits Rectangle {
                                 border-radius: 1.5px;
                                 background: Theme.text-dim.with-alpha(0.45);
                             }
-                            // Being analysed now: sweeping scanner bar
-                            if r.analysing == 2: Rectangle {
-                                x: mod(animation-tick() / 1ms * 0.12 * 1px, parent.width + 28px) - 14px;
-                                width: 28px;
+                            // Being analysed now: filling with how far it has got.
+                            if r.analysing >= 2: Rectangle {
+                                x: 0;
+                                width: parent.width * clamp(r.analysing - 2, 3, 100) / 100;
                                 height: parent.height;
                                 border-radius: 1.5px;
                                 background: selected ? Theme.on-row-selection : Theme.lilac;
-                                opacity: 0.55 + 0.45 * abs(sin(animation-tick() / 1ms * 0.18deg));
+                                animate width { duration: 250ms; }
                             }
+                        }
+                        if r.analysing >= 2 && r.deck < 0 && !r.missing: Text {
+                            y: (parent.height - 3px) / 2 - self.height - 1px;
+                            width: parent.width;
+                            horizontal-alignment: center;
+                            text: (r.analysing - 2) + "%";
+                            color: selected ? Theme.on-row-selection : Theme.lilac-text;
+                            font-size: 9px * ListText.scale;
+                            font-weight: 700;
                         }
                         // A Spotify track that isn't in the collection: a hollow green ring.
                         if r.missing: Text {

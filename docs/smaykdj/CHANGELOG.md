@@ -7,6 +7,7 @@ para o mais antigo. As datas seguem o horário de Belém (UTC−3).
 
 ### Adicionado
 - **Mover arquivos arrastando para uma pasta (aba Folders):** selecione faixas na lista e solte numa pasta da árvore; os arquivos mudam de lugar em qualquer disco (Drive, HD, SSD, pendrive), com análise e cues junto e Desfazer.
+- **Progresso por faixa na análise:** cada faixa sendo analisada tem a sua barra enchendo com a % em cima, de forma independente; cada vaga pega a próxima faixa assim que termina.
 - **Mixer com knobs estilo Pioneer DJM** e nomes impressos em branco (HIGH, MID, LOW, FILTER, GAIN).
 
 ## v0.9.5-smaykdj.1 — 2026-12-01

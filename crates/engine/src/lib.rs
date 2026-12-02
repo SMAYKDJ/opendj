@@ -29,6 +29,7 @@ pub mod dsp;
 mod effects;
 pub mod engine;
 pub mod folder_index;
+pub mod progress;
 pub mod gridfit;
 pub mod groove;
 pub mod groove_dice;

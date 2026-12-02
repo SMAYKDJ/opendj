@@ -256,8 +256,9 @@ vêm das tags do arquivo.
 - **Quantas ao mesmo tempo**: Ajustes › Análise › "Faixas analisadas ao
   mesmo tempo", de 1 a 5. O padrão usa os núcleos do Mac menos um. Com um
   deck tocando, analisa uma por vez, com calma, para não arriscar o áudio.
-- O progresso aparece no anel do rodapé ("Analisando 3 de 40") e numa barra
-  em cada linha da lista.
+- O progresso aparece no anel do rodapé ("Analisando 3 de 40") e, em cada
+  faixa sendo analisada, numa barra que enche com a % em cima, cada uma no
+  seu ritmo. Assim que uma termina, a vaga dela já pega a próxima da fila.
 
 ---
 

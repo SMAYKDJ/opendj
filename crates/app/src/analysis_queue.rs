@@ -18,7 +18,7 @@
 //! move a waiting track to the front, from the Background panel.
 
 use std::collections::{HashSet, VecDeque};
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicU8, AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
@@ -86,6 +86,8 @@ pub struct AnalysisQueue {
     queued: HashSet<usize>,
     /// The id of the track each worker is analysing now, or [`IDLE`].
     running: Arc<[AtomicUsize]>,
+    /// How far each worker has got with its track, 0 to 100.
+    percent: Arc<[AtomicU8]>,
     /// Moves on each time a worker starts or finishes a track.
     changes: Arc<AtomicUsize>,
     generation: Arc<AtomicU64>,
@@ -104,6 +106,7 @@ impl AnalysisQueue {
         let rx = waiting.clone();
         let (tx, done) = channel();
         let running: Arc<[AtomicUsize]> = (0..workers()).map(|_| AtomicUsize::new(IDLE)).collect();
+        let percent: Arc<[AtomicU8]> = (0..workers()).map(|_| AtomicU8::new(0)).collect();
         let changes = Arc::new(AtomicUsize::new(0));
         let generation = Arc::new(AtomicU64::new(0));
         let took = Arc::new(AtomicU64::new(0));
@@ -160,6 +163,7 @@ impl AnalysisQueue {
                 slot,
                 waiting: rx.clone(),
                 running: running.clone(),
+                percent: percent.clone(),
                 changes: changes.clone(),
                 generation: generation.clone(),
                 took: took.clone(),
@@ -179,6 +183,7 @@ impl AnalysisQueue {
             lyrics,
             queued: HashSet::new(),
             running,
+            percent,
             changes,
             generation,
             took,
@@ -268,22 +273,29 @@ impl AnalysisQueue {
     }
 
     /// Whether a track is waiting (1) or being analysed (2); 0 if neither.
+    /// 0 not queued, 1 waiting, and while being analysed 2 plus how far it
+    /// has got (2 to 102: 0 to 100 %).
     pub fn state(&self, id: usize) -> i32 {
         if !self.queued.contains(&id) {
-            0
-        } else if self.running.iter().any(|r| r.load(Ordering::Relaxed) == id) {
-            2
-        } else {
-            1
+            return 0;
+        }
+        match self.running.iter().position(|r| r.load(Ordering::Relaxed) == id) {
+            Some(slot) => 2 + i32::from(self.percent[slot].load(Ordering::Relaxed).min(100)),
+            None => 1,
         }
     }
 
     /// Changes whenever a track is queued, finishes or starts.
     pub fn signature(&self) -> (usize, usize, usize) {
+        let progress: usize = self
+            .percent
+            .iter()
+            .map(|p| p.load(Ordering::Relaxed) as usize)
+            .sum();
         (
             self.queued.len(),
             self.finished,
-            self.changes.load(Ordering::Relaxed),
+            self.changes.load(Ordering::Relaxed) * 1000 + progress,
         )
     }
 
@@ -406,6 +418,7 @@ struct Worker {
     slot: usize,
     waiting: Arc<Waiting>,
     running: Arc<[AtomicUsize]>,
+    percent: Arc<[AtomicU8]>,
     changes: Arc<AtomicUsize>,
     generation: Arc<AtomicU64>,
     took: Arc<AtomicU64>,
@@ -422,6 +435,12 @@ impl Worker {
 
     fn run(self) {
         background::lower_priority();
+        // This thread's analysis reports how far it has got, for the list.
+        let percent = self.percent.clone();
+        let slot = self.slot;
+        opendj_engine::progress::watch(Some(Box::new(move |done| {
+            percent[slot].store((done * 100.0) as u8, Ordering::Relaxed);
+        })));
         let current = &self.generation;
         loop {
             while self.stand_aside() {
@@ -441,6 +460,7 @@ impl Worker {
             if r.generation != current.load(Ordering::Relaxed) {
                 continue;
             }
+            self.percent[self.slot].store(0, Ordering::Relaxed);
             self.running[self.slot].store(r.track.id, Ordering::Relaxed);
             self.changes.fetch_add(1, Ordering::Relaxed);
             let started = Instant::now();
@@ -468,8 +488,10 @@ impl Worker {
                 },
                 Ordering::Relaxed,
             );
+            self.percent[self.slot].store(100, Ordering::Relaxed);
             rest(worked, current, r.generation);
             self.running[self.slot].store(IDLE, Ordering::Relaxed);
+            self.percent[self.slot].store(0, Ordering::Relaxed);
             self.changes.fetch_add(1, Ordering::Relaxed);
             let t = match result {
                 Ok(t) => {

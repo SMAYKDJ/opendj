@@ -22,7 +22,11 @@ pub const EXTENSIONS: &[&str] = &[
 /// Decodes `path` to stereo frames. Mono is duplicated to both sides; channels
 /// beyond the first two are dropped.
 pub fn decode(path: &Path) -> Result<Audio, String> {
-    let audio = Decoder::open(path)?.run(|_| true)?;
+    // Decoding is most of an analysis: it fills the first half of the bar.
+    let audio = Decoder::open(path)?.run(|a| {
+        crate::progress::report(0.5 * a.decoded() as f32 / a.len().max(1) as f32);
+        true
+    })?;
     Ok(Arc::try_unwrap(audio).unwrap_or_else(|_| unreachable!("the writer is gone")))
 }
 
