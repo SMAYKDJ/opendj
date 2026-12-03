@@ -1,32 +1,28 @@
 // Copyright (C) 2026 openDJ contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The 2-Deck mixer drawn as a two-channel hardware panel (918 × 1374 in its
-// reference drawing, scaled to the mixer's width): library buttons along
-// the top, LEVEL and CLIP, HI / MID / LOW with their kill lights, FILTER | FX
-// and ON down each channel, the Beat FX selector and the master LEVEL meter
-// in the middle, LOAD A / LOAD B, the BROWSER wheel and the channel faders
-// at the bottom.
+// The 2-Deck mixer as a two-channel hardware panel, drawn from a 920 × 1378
+// reference and shown 300 px wide.
 //
-// Every control is its own element, laid out on the reference drawing's
-// grid, and works with the mouse, touch and the keyboard (Tab to reach it;
-// arrows turn or move it, Home puts a knob or fader back, Space or Return
-// presses a button). Each one reads and sets the engine's own control, so
-// the controllers, MIDI mapping and the rest of the window stay in step
-// with it.
+// The artwork is in ui/panel/, made by tools/panel_mixer/build.py from the
+// reference: `plate.png` is the panel with every control at rest and unlit;
+// the other images are the parts that move or light up (knob pointers and
+// caps that turn, fader caps that slide, lights that come on), each cut to
+// where it sits on the plate. Positions below are in the panel's own
+// logical pixels (the plate is 300 × 449.5).
+//
+// Every control is its own element over the plate, bound to the engine's
+// control, so mappings, controllers and the rest of the window stay in
+// step. Each one takes keyboard focus (Tab), works with the mouse and touch,
+// and has an accessible role: arrows turn or move it (Shift for fine steps),
+// Home puts a knob or fader back, Space or Return presses a button.
 
-import { Theme } from "theme.slint";
-import { Controls, HeadphoneIcon } from "controls.slint";
+import { Controls } from "controls.slint";
 import { MapMark } from "mapmark.slint";
 import { GridEditorUi } from "grid_editor.slint";
 import { ColorFxMenu, MixerMode } from "mixer.slint";
 
-// The panel's colours.
 global Panel {
-    out property <color> text: #ececf0;
-    out property <color> dim: #9a9aa2;
-    out property <color> blue: #3b82f6;
-    out property <color> blue-hi: #8cc0ff;
     out property <color> focus: #8cc0ff;
 }
 
@@ -45,103 +41,42 @@ component FocusRing inherits Rectangle {
     border-color: Panel.focus;
 }
 
-// Printed text centred on a point of the reference drawing.
-component Print inherits Text {
-    in property <length> cx;
-    in property <length> cy;
-    x: cx - self.preferred-width / 2;
-    y: cy - self.preferred-height / 2;
-    color: Panel.text;
-    font-weight: 700;
-    letter-spacing: 0.3px;
-}
-
-// A knob: a dark cap in a brushed metal ring (or all metal, knurled, for
-// FILTER | FX), with its scale of dots around it. Drag up or down, scroll,
-// or use the arrow keys (Shift for fine steps); a double click or Home puts
+// A knob: its pointer (or whole cap) is the image `source`, turned about
+// the knob's centre (cx, cy) from -135° (control at 0) to +135° (at 1).
+// The element itself is the knob's touch area, a circle of radius `r`.
+// Drag up or down, scroll, or use the arrows; a double click or Home puts
 // it back.
-component MetalKnob inherits Rectangle {
+component KnobSprite inherits Rectangle {
     in property <string> group;
     in property <string> key;
-    // Its name for screen readers and the mapping sidebar.
     in property <string> name;
-    // The cap's diameter; the dots go round it.
-    in property <length> size: 30px;
-    in property <bool> knurled;
-    in property <int> dots: 11;
+    in property <image> source;
+    in property <length> img-x;
+    in property <length> img-y;
+    in property <length> img-w;
+    in property <length> img-h;
+    in property <length> cx;
+    in property <length> cy;
+    in property <length> r;
     callback right-clicked();
     property <int> index: Controls.resolve(group, key);
     property <float> param: Controls.parameter(index, Controls.tick);
     property <float> drag-start;
-    property <angle> value-angle: -135deg + param * 270deg;
     function nudge(by: float) {
         Controls.set-parameter(index, max(0, min(1, param + by)));
     }
-    width: size * 1.6;
-    height: size * 1.6;
-    for i in root.dots: Rectangle {
-        property <angle> a: -135deg + i * 270deg / max(1, root.dots - 1);
-        width: max(1.5px, root.size / 16);
-        height: self.width;
-        border-radius: self.width / 2;
-        x: root.width / 2 + root.size * 0.68 * sin(a) - self.width / 2;
-        y: root.height / 2 - root.size * 0.68 * cos(a) - self.height / 2;
-        background: #d4d4d8;
-    }
-    // Shadow, then the metal ring.
-    Rectangle {
-        x: (root.width - root.size) / 2 + 1px;
-        y: (root.height - root.size) / 2 + 2px;
-        width: root.size;
-        height: root.size;
-        border-radius: self.width / 2;
-        background: #000000a0;
-    }
-    ring := Rectangle {
-        x: (root.width - root.size) / 2;
-        y: (root.height - root.size) / 2;
-        width: root.size;
-        height: root.size;
-        border-radius: self.width / 2;
-        background: touch.has-hover
-            ? @radial-gradient(circle, #ffffff 0%, #c9c9ce 45%, #74747a 80%, #3a3a3e 100%)
-            : @radial-gradient(circle, #f4f4f6 0%, #b8b8bd 45%, #66666c 80%, #333336 100%);
-        border-width: 1px;
-        border-color: #141416;
-    }
-    // The knurled edge of the metal knob.
-    for i in (root.knurled ? 32 : 0): Rectangle {
-        property <angle> a: i * 360deg / 32;
-        width: max(1px, root.size / 28);
-        height: self.width;
-        x: root.width / 2 + root.size * 0.47 * sin(a) - self.width / 2;
-        y: root.height / 2 - root.size * 0.47 * cos(a) - self.height / 2;
-        background: #2a2a2e;
-    }
-    // The dark cap inside the ring.
-    if !root.knurled: Rectangle {
-        x: (root.width - self.width) / 2;
-        y: (root.height - self.height) / 2;
-        width: root.size * 0.74;
-        height: self.width;
-        border-radius: self.width / 2;
-        background: @radial-gradient(circle, #3a3a3e 0%, #18181a 70%, #0b0b0c 100%);
-        border-width: 1px;
-        border-color: #050506;
-    }
-    Path {
-        x: ring.x;
-        y: ring.y;
-        width: ring.width;
-        height: ring.height;
-        viewbox-width: 100;
-        viewbox-height: 100;
-        stroke: root.knurled ? #1b1b1d : #f6f6f8;
-        stroke-width: max(1.5px, root.size / 12);
-        stroke-line-cap: round;
-        property <float> from-r: root.knurled ? 6 : 0;
-        MoveTo { x: 50 + from-r * sin(value-angle); y: 50 - from-r * cos(value-angle); }
-        LineTo { x: 50 + 36 * sin(value-angle); y: 50 - 36 * cos(value-angle); }
+    x: cx - r;
+    y: cy - r;
+    width: 2 * r;
+    height: 2 * r;
+    Image {
+        source: root.source;
+        x: root.img-x - root.x;
+        y: root.img-y - root.y;
+        width: root.img-w;
+        height: root.img-h;
+        transform-rotation: -135deg + root.param * 270deg;
+        transform-origin: { x: root.cx - root.img-x, y: root.cy - root.img-y };
     }
     fs := FocusScope {
         accessible-role: slider;
@@ -166,7 +101,7 @@ component MetalKnob inherits Rectangle {
             }
             reject
         }
-        touch := TouchArea {
+        TouchArea {
             mouse-cursor: ns-resize;
             pointer-event(e) => {
                 if e.kind == PointerEventKind.down {
@@ -191,74 +126,39 @@ component MetalKnob inherits Rectangle {
             }
         }
     }
-    FocusRing { shown: fs.has-focus; corner: root.width / 2; w: root.width; h: root.height; }
-    MapMark { key: root.group + "," + root.key; corner: root.width / 2; }
+    FocusRing { shown: fs.has-focus; corner: root.r; w: root.width; h: root.height; }
+    MapMark { key: root.group + "," + root.key; corner: root.r; }
 }
 
-// A button on the panel. `kind` 0 a dark key with its name (the library
-// row), 1 a blue key lit while on (ON), 2 and 3 a dark key with an arrow
-// pointing left or right (LOAD), 4 a round blue key (headphone A / B),
-// 5 a round blue light (an EQ band's kill: lit while the band plays).
-component PanelButton inherits Rectangle {
-    in property <int> kind;
-    in property <string> text;
-    in property <bool> lit;
-    // A button that stays on or off (ON, A / B, kills, GRID).
-    in property <bool> toggle;
-    in property <length> font-size: 8px;
+// A button over the plate: the plate shows it at rest; `lit` shows the
+// image `lit-source` (cut to where it sits, at img-x, img-y) over it. A
+// press darkens it a moment.
+component PanelKey inherits Rectangle {
     in property <string> name;
     in property <string> map-key;
+    in property <bool> lit;
+    in property <bool> toggle;
+    in property <image> lit-source;
+    in property <length> img-x;
+    in property <length> img-y;
+    in property <length> img-w;
+    in property <length> img-h;
+    in property <length> corner: 3px;
     callback clicked();
-    property <bool> round: kind == 4 || kind == 5;
-    property <bool> down: ta.pressed;
-    border-radius: round ? self.height / 2 : 3px;
-    drop-shadow-blur: (kind == 1 || kind == 4 || kind == 5) && lit ? 8px : 0px;
-    drop-shadow-color: #3b82f6c0;
-    background: kind == 1
-        ? (lit ? @linear-gradient(180deg, #6aa6ff 0%, #2f6ff0 55%, #1d4fd0 100%) : @linear-gradient(180deg, #1f2c48 0%, #141c2e 100%))
-        : kind == 4
-        ? (lit ? @radial-gradient(circle, #9cc8ff 0%, #3b82f6 55%, #1b4fc4 100%) : @radial-gradient(circle, #2a3a5c 0%, #172238 100%))
-        : kind == 5
-        ? (lit ? @radial-gradient(circle, #ffffff 0%, #8cc0ff 30%, #2f6ff0 70%, #12306e 100%) : @radial-gradient(circle, #24324e 0%, #0e1626 100%))
-        : down ? @linear-gradient(180deg, #1a1a1c 0%, #232326 100%)
-        : lit ? @linear-gradient(180deg, #3a4a6a 0%, #222c42 100%)
-        : ta.has-hover ? @linear-gradient(180deg, #38383c 0%, #222225 100%)
-        : @linear-gradient(180deg, #303034 0%, #1c1c1f 100%);
-    border-width: 1px;
-    border-color: kind == 4 ? (lit ? #b8d6ff : #3a4e78) : kind == 5 ? #0a0f1a : kind == 1 && lit ? #9cc4ff : #0a0a0b;
-    // The top edge's highlight on the dark keys.
-    if kind == 0 || kind == 2 || kind == 3: Rectangle {
-        x: 2px;
-        y: 1px;
-        width: parent.width - 4px;
-        height: 1px;
-        background: #ffffff22;
+    if root.lit: Image {
+        source: root.lit-source;
+        x: root.img-x - root.x;
+        y: root.img-y - root.y;
+        width: root.img-w;
+        height: root.img-h;
     }
-    if kind != 2 && kind != 3 && kind != 5: Text {
-        text: root.text;
-        color: kind == 1 ? (lit ? #ffffff : #7d8db0) : kind == 4 ? (lit ? #ffffff : #9fb4d8) : lit ? #ffffff : Panel.text;
-        font-size: root.font-size;
-        font-weight: 700;
-        letter-spacing: 0.3px;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-    if kind == 2 || kind == 3: Path {
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-        width: parent.height * 0.5;
-        height: parent.height * 0.3;
-        viewbox-width: 10;
-        viewbox-height: 6;
-        fill: down ? Panel.blue-hi : #d4d4d8;
-        MoveTo { x: root.kind == 2 ? 0 : 10; y: 3; }
-        LineTo { x: root.kind == 2 ? 10 : 0; y: 0; }
-        LineTo { x: root.kind == 2 ? 10 : 0; y: 6; }
-        Close { }
+    Rectangle {
+        border-radius: root.corner;
+        background: ta.pressed ? #00000060 : ta.has-hover ? #ffffff10 : transparent;
     }
     fs := FocusScope {
         accessible-role: button;
-        accessible-label: root.name != "" ? root.name : root.text;
+        accessible-label: root.name;
         accessible-checkable: root.toggle;
         accessible-checked: root.lit;
         accessible-action-default => { root.clicked(); }
@@ -279,66 +179,37 @@ component PanelButton inherits Rectangle {
             clicked => { root.clicked(); }
         }
     }
-    FocusRing { shown: fs.has-focus; corner: root.border-radius; w: root.width; h: root.height; }
-    if root.map-key != "": MapMark { key: root.map-key; corner: root.border-radius; }
+    FocusRing { shown: fs.has-focus; corner: root.corner; w: root.width; h: root.height; }
+    if root.map-key != "": MapMark { key: root.map-key; corner: root.corner; }
 }
 
-// A channel fader: a metal cap in a slot, with the scale's lines either
-// side. Drag the cap, scroll, or use the arrow keys (Page Up / Down for big
-// steps, End for closed); a double click or Home puts it back.
-component MetalFader inherits Rectangle {
+// A channel fader: its cap (the image) slides from travel-top (control at
+// 1) to travel-bottom (at 0); `rest` is where the image has it. The element
+// is the fader's touch area.
+component FaderSprite inherits Rectangle {
     in property <string> group;
     in property <string> name;
+    in property <image> source;
+    in property <length> img-x;
+    in property <length> img-y;
+    in property <length> img-w;
+    in property <length> img-h;
+    in property <length> travel-top;
+    in property <length> travel-bottom;
+    in property <length> rest;
     property <int> index: Controls.resolve(group, "volume");
     property <float> param: Controls.parameter(index, Controls.tick);
     property <float> drag-start;
-    // The cap's travel, top to bottom of its centre.
-    property <length> cap-h: root.height * 0.143;
-    property <length> top: cap-h / 2 + root.height * 0.04;
-    property <length> travel: root.height - 2 * top;
+    property <length> travel: travel-bottom - travel-top;
     function nudge(by: float) {
         Controls.set-parameter(index, max(0, min(1, param + by)));
     }
-    for i in 12: Rectangle {
-        y: root.height * (0.08 + i * 0.077);
-        x: root.width * 0.025;
-        width: root.width * 0.95;
-        height: max(1px, root.height * 0.006);
-        background: #d4d4d8b0;
-    }
-    // The slot.
-    Rectangle {
-        x: (root.width - self.width) / 2;
-        y: root.height * 0.02;
-        width: max(4px, root.width * 0.075);
-        height: root.height * 0.96;
-        border-radius: 2px;
-        background: #050506;
-        border-width: 1px;
-        border-color: #2a2a2e;
-    }
-    cap := Rectangle {
-        x: (root.width - self.width) / 2;
-        y: root.top + (1 - root.param) * root.travel - self.height / 2;
-        width: root.width * 0.69;
-        height: root.cap-h;
-        border-radius: 2px;
-        drop-shadow-blur: 4px;
-        drop-shadow-color: #000000c0;
-        background: @linear-gradient(180deg, #5a5a60 0%, #2a2a2e 30%, #1a1a1c 70%, #3a3a3e 100%);
-        border-width: 1px;
-        border-color: #0a0a0b;
-        // The cap's bright line.
-        Rectangle {
-            x: parent.width * 0.06;
-            y: (parent.height - self.height) / 2;
-            width: parent.width * 0.88;
-            height: max(2px, parent.height * 0.22);
-            border-radius: self.height / 2;
-            background: touch.has-hover || touch.pressed
-                ? @linear-gradient(180deg, #ffffff 0%, #c8c8cc 100%)
-                : @linear-gradient(180deg, #f4f4f6 0%, #a8a8ae 100%);
-        }
+    Image {
+        source: root.source;
+        x: root.img-x - root.x;
+        y: root.img-y - root.y + root.travel-top + (1 - root.param) * root.travel - root.rest;
+        width: root.img-w;
+        height: root.img-h;
     }
     fs := FocusScope {
         accessible-role: slider;
@@ -357,7 +228,7 @@ component MetalFader inherits Rectangle {
             if e.text == Key.Home { Controls.reset(index); return accept; }
             reject
         }
-        touch := TouchArea {
+        TouchArea {
             mouse-cursor: ns-resize;
             pointer-event(e) => {
                 if e.kind == PointerEventKind.down {
@@ -380,138 +251,94 @@ component MetalFader inherits Rectangle {
     MapMark { key: root.group + ",volume"; }
 }
 
-// The master LEVEL meter's columns, left and right of the dB scale. The
-// cells are placed on the printed scale: its +15 is full scale (0 dBFS)
-// and its -24 is -39 dBFS, the engine meter's own range (see `meter` in
-// the engine), so a lit cell means the master really reached that level.
+// One column of the master LEVEL meter: each cell lights from the image
+// of the lit column. The cells sit on the printed scale, whose +15 is full
+// scale (0 dBFS) and -24 is -39 dBFS, the engine meter's own range ((dBFS
+// + 40) / 40, see `meter` in the engine); `at` is the meter value each
+// cell needs, from where it sits between the printed marks.
 component MeterColumn inherits Rectangle {
     in property <string> key;
-    in property <float> s;
+    in property <image> source;
     property <float> level: Controls.value(Controls.resolve("[Master]", key), Controls.tick);
-    // The printed scale: where each mark is (in the drawing) and its dB.
-    property <[float]> mark-y: [345, 369, 403, 438, 473, 509, 545, 580, 615, 650, 686, 721, 746];
-    property <[float]> mark-db: [17, 15, 12, 9, 6, 3, 0, -3, -6, -9, -15, -24, -27];
-    // The dB a point of the column stands for, between the marks.
-    pure function db-at(y: float) -> float {
-        if y <= mark-y[0] { return mark-db[0]; }
-        if y < mark-y[1] { return mark-db[0] + (mark-db[1] - mark-db[0]) * (y - mark-y[0]) / (mark-y[1] - mark-y[0]); }
-        if y < mark-y[2] { return mark-db[1] + (mark-db[2] - mark-db[1]) * (y - mark-y[1]) / (mark-y[2] - mark-y[1]); }
-        if y < mark-y[3] { return mark-db[2] + (mark-db[3] - mark-db[2]) * (y - mark-y[2]) / (mark-y[3] - mark-y[2]); }
-        if y < mark-y[4] { return mark-db[3] + (mark-db[4] - mark-db[3]) * (y - mark-y[3]) / (mark-y[4] - mark-y[3]); }
-        if y < mark-y[5] { return mark-db[4] + (mark-db[5] - mark-db[4]) * (y - mark-y[4]) / (mark-y[5] - mark-y[4]); }
-        if y < mark-y[6] { return mark-db[5] + (mark-db[6] - mark-db[5]) * (y - mark-y[5]) / (mark-y[6] - mark-y[5]); }
-        if y < mark-y[7] { return mark-db[6] + (mark-db[7] - mark-db[6]) * (y - mark-y[6]) / (mark-y[7] - mark-y[6]); }
-        if y < mark-y[8] { return mark-db[7] + (mark-db[8] - mark-db[7]) * (y - mark-y[7]) / (mark-y[8] - mark-y[7]); }
-        if y < mark-y[9] { return mark-db[8] + (mark-db[9] - mark-db[8]) * (y - mark-y[8]) / (mark-y[9] - mark-y[8]); }
-        if y < mark-y[10] { return mark-db[9] + (mark-db[10] - mark-db[9]) * (y - mark-y[9]) / (mark-y[10] - mark-y[9]); }
-        if y < mark-y[11] { return mark-db[10] + (mark-db[11] - mark-db[10]) * (y - mark-y[10]) / (mark-y[11] - mark-y[10]); }
-        if y < mark-y[12] { return mark-db[11] + (mark-db[12] - mark-db[11]) * (y - mark-y[11]) / (mark-y[12] - mark-y[11]); }
-        mark-db[12]
-    }
-    background: #070708;
-    border-width: 1px;
-    border-color: #232326;
-    // 26 cells from y 347 to 744 of the drawing, the loudest at the top.
-    for i in 26: Rectangle {
-        property <float> cy: 347 + (i + 0.5) * 397 / 26;
-        property <float> db: root.db-at(cy);
-        // The engine meter's value for this cell: (dBFS + 40) / 40, where
-        // the scale's dB is dBFS + 15.
-        property <float> at: (db + 25) / 40;
-        property <bool> on: root.level > 0.001 && root.level >= at;
-        x: 2px;
-        width: root.width - 4px;
-        y: (cy - 347 + 1) * root.s * 1px - 1px;
-        height: max(2px, 397 / 26 * root.s * 1px - 2px);
-        border-radius: 1px;
-        background: db > 10 ? (on ? #ff3b30 : #3a1210)
-            : db > 0 ? (on ? #ff9f1a : #3a2608)
-            : (on ? #7ed321 : #1c3008);
+    property <[length]> tops: [115.43px, 120.33px, 126.52px, 132.07px, 138.26px, 143.15px, 150px, 154.89px, 161.41px, 166.3px, 172.83px, 178.04px, 184.24px, 189.46px, 195.98px, 200.87px, 207.07px, 212.28px, 218.8px, 224.02px, 230.54px, 235.43px];
+    property <[length]> bottoms: [119.67px, 124.57px, 131.09px, 136.3px, 142.5px, 147.72px, 154.24px, 159.13px, 165.98px, 170.54px, 177.39px, 182.61px, 188.8px, 194.02px, 200.54px, 205.43px, 211.96px, 217.17px, 223.37px, 228.59px, 235.11px, 240.33px];
+    property <[float]> at: [0.999, 0.9857, 0.9426, 0.9068, 0.8661, 0.8329, 0.7889, 0.7573, 0.7146, 0.6844, 0.6417, 0.6079, 0.5671, 0.5329, 0.49, 0.4579, 0.4161, 0.3646, 0.2833, 0.1986, 0.07, 0.002];
+    accessible-role: progress-indicator;
+    accessible-value: round(level * 100) + "%";
+    for t[i] in root.tops: Rectangle {
+        property <bool> on: root.level > 0.001 && root.level >= root.at[i];
+        x: 0px;
+        y: t - root.y;
+        width: root.width;
+        height: root.bottoms[i] - t;
+        clip: true;
+        if on: Image {
+            source: root.source;
+            x: 0px;
+            y: root.y - t;
+            width: root.width;
+            height: 129.5px;
+        }
     }
 }
 
-// The Beat FX selector: the effects printed round a knob; the knob points
-// at the one the Beat FX has loaded. Turn it (drag, scroll or arrows) or
-// click a name to load that effect. The Beat FX's on/off, amount and
-// routing stay in its section beside deck 2's effects.
+// The Beat FX selector: the knob points at the effect the Beat FX has
+// loaded, one of the eleven printed round it. Turn it (drag, scroll or
+// arrows) or click a name. The Beat FX's on/off, amount and routing stay
+// in its section beside deck 2's effects.
 component FxSelector inherits Rectangle {
-    in property <float> s;
     property <string> fx: "[EffectRack1_EffectUnit5_Effect1]";
     property <int> loaded-index: Controls.resolve(fx, "loaded_effect");
     property <int> loaded: Controls.value(loaded-index, Controls.tick);
-    // Clockwise from bottom left, as on the drawing: real built-in effects
-    // (`loaded_effect` numbers, see AVAILABLE_EFFECTS in the engine).
-    property <[string]> names: ["TAPE ECHO", "ECHO", "ECHO OUT", "SPIRAL", "REVERB", "GATE", "FLANGER", "PHASER", "ROLL", "BRAKE", "REV ROLL"];
+    // Clockwise from bottom left, as printed: `loaded_effect` numbers of
+    // the engine's built-in effects (AVAILABLE_EFFECTS) and their slots'
+    // angles on the plate.
+    property <[string]> names: ["Tape Echo", "Echo", "Echo Out", "Spiral", "Reverb", "Gate", "Flanger", "Phaser", "Roll", "Brake", "Rev Roll"];
     property <[int]> ids: [19, 1, 9, 12, 2, 7, 4, 6, 8, 10, 17];
-    // Where each name sits on the drawing (relative to the knob centre at
-    // 462, 192): its anchor, and 0 right-aligned there, 1 centred, 2 left.
-    property <[float]> lx: [-46, -46, -48, -46, -34, -31, 46, 48, 52, 52, 52];
-    property <[float]> ly: [36, 15, -8, -29, -50, -71, -71, -50, -29, -8, 15];
-    property <[int]> align: [0, 0, 0, 0, 0, 1, 1, 2, 2, 2, 2];
+    property <[angle]> slots: [-128.6deg, -104deg, -82deg, -55deg, -32deg, -6deg, 15.6deg, 37.6deg, 59.8deg, 80.7deg, 101.8deg];
+    // Each printed name's box, to click it.
+    property <[{x: length, y: length, w: length, h: length}]> labels: [
+        { x: 107.61px, y: 70.7px, w: 28.04px, h: 7.3px }, { x: 118.04px, y: 63.9px, w: 15.65px, h: 7.3px },
+        { x: 107.61px, y: 56.7px, w: 26.41px, h: 7.3px }, { x: 117.39px, y: 49.5px, w: 18.91px, h: 7.3px },
+        { x: 120.65px, y: 42.7px, w: 21.52px, h: 7.3px }, { x: 133.7px, y: 35.8px, w: 13.7px, h: 7.3px },
+        { x: 153.26px, y: 35.8px, w: 24.78px, h: 7.3px }, { x: 163.04px, y: 42.7px, w: 20.22px, h: 7.3px },
+        { x: 168.59px, y: 49.5px, w: 14.67px, h: 7.3px }, { x: 170.22px, y: 56.7px, w: 17.28px, h: 7.3px },
+        { x: 171.2px, y: 63.9px, w: 19.57px, h: 7.3px }];
     property <int> at: loaded == ids[0] ? 0 : loaded == ids[1] ? 1 : loaded == ids[2] ? 2 : loaded == ids[3] ? 3
         : loaded == ids[4] ? 4 : loaded == ids[5] ? 5 : loaded == ids[6] ? 6 : loaded == ids[7] ? 7
         : loaded == ids[8] ? 8 : loaded == ids[9] ? 9 : loaded == ids[10] ? 10 : -1;
+    // While the Beat FX has an effect that isn't printed here, the knob
+    // rests where the drawing has it.
+    property <int> shown: at >= 0 ? at : 2;
     property <float> drag-acc;
     property <length> last-y;
     function pick(i: int) {
-        Controls.set-value(loaded-index, ids[Math.mod(i + 11, 11)]);
+        Controls.set-value(loaded-index, ids[max(0, min(10, i))]);
     }
     function step(by: int) {
-        pick(at < 0 ? (by > 0 ? 0 : 10) : max(0, min(10, at + by)));
+        pick(at < 0 ? (by > 0 ? 0 : 10) : at + by);
     }
-    border-radius: 6px;
-    background: @linear-gradient(180deg, #19191b 0%, #111113 100%);
-    border-width: 1px;
-    border-color: #2a2a2e;
-    // Screws in two corners, as on the drawing.
-    for c in [[16, 16], [288, 130]]: Rectangle {
-        x: c[0] * root.s * 1px - self.width / 2;
-        y: c[1] * root.s * 1px - self.height / 2;
-        width: 22 * root.s * 1px;
-        height: self.width;
-        border-radius: self.width / 2;
-        background: #1c1c1f;
-        border-width: 1px;
-        border-color: #505056;
-        Text { text: "+"; color: #6a6a70; font-size: parent.width * 0.9; horizontal-alignment: center; vertical-alignment: center; }
-    }
-    for name[i] in root.names: Text {
-        property <length> ax: (144 + root.lx[i]) * root.s * 1px;
-        property <length> ay: (92 + root.ly[i]) * root.s * 1px;
-        text: name;
-        x: root.align[i] == 0 ? ax - self.preferred-width : root.align[i] == 1 ? ax - self.preferred-width / 2 : ax;
-        y: ay - self.preferred-height / 2;
-        color: i == root.at ? #ffffff : Panel.dim;
-        font-size: 6px;
-        font-weight: i == root.at ? 800 : 600;
-        TouchArea {
-            mouse-cursor: pointer;
-            clicked => { root.pick(i); }
-        }
+    for b[i] in root.labels: TouchArea {
+        x: b.x;
+        y: b.y;
+        width: b.w;
+        height: b.h;
+        mouse-cursor: pointer;
+        clicked => { root.pick(i); }
     }
     knob := Rectangle {
-        property <length> d: 80 * root.s * 1px;
-        property <angle> a: root.at < 0 ? 0deg : atan2(root.lx[root.at] + (root.align[root.at] == 0 ? 8 : root.align[root.at] == 2 ? -8 : 0), -root.ly[root.at]);
-        x: 144 * root.s * 1px - self.d / 2;
-        y: 92 * root.s * 1px - self.d / 2;
-        width: d;
-        height: d;
-        border-radius: d / 2;
-        background: @radial-gradient(circle, #3a3a3e 0%, #141416 75%, #0a0a0b 100%);
-        border-width: max(2px, d / 14);
-        border-color: #5a5a60;
-        drop-shadow-blur: 4px;
-        drop-shadow-color: #000000c0;
-        Path {
-            width: parent.width;
-            height: parent.height;
-            viewbox-width: 100;
-            viewbox-height: 100;
-            stroke: #f6f6f8;
-            stroke-width: max(2px, knob.d / 10);
-            stroke-line-cap: round;
-            MoveTo { x: 50 - 10 * sin(knob.a); y: 50 + 10 * cos(knob.a); }
-            LineTo { x: 50 + 44 * sin(knob.a); y: 50 - 44 * cos(knob.a); }
+        x: 151.141px - 14px;
+        y: 63.098px - 14px;
+        width: 28px;
+        height: 28px;
+        Image {
+            source: @image-url("panel/fx_knob.png");
+            x: 137.5px - knob.x;
+            y: 49.5px - knob.y;
+            width: 27.5px;
+            height: 27px;
+            transform-rotation: root.slots[root.shown];
+            transform-origin: { x: 151.141px - 137.5px, y: 63.098px - 49.5px };
         }
         fs := FocusScope {
             accessible-role: slider;
@@ -546,20 +373,18 @@ component FxSelector inherits Rectangle {
                 }
             }
         }
-        FocusRing { shown: fs.has-focus; corner: knob.d / 2; w: knob.d; h: knob.d; }
-        MapMark { key: root.fx + ",effect_selector"; corner: knob.d / 2; }
+        FocusRing { shown: fs.has-focus; corner: 14px; w: 28px; h: 28px; }
+        MapMark { key: root.fx + ",effect_selector"; corner: 14px; }
     }
 }
 
 // The BROWSER wheel: turning it moves through the list that has the keys
 // (sources, folders or tracks), as a controller's browse encoder does
 // (`[Library],MoveVertical`); pressing it opens what is selected
-// (`[Library],GoToItem`). Drag up or down, scroll, or use the arrows and
-// Return.
+// (`[Library],GoToItem`). Its metal cap turns with each step.
 component BrowserWheel inherits Rectangle {
     property <int> move-index: Controls.resolve("[Library]", "MoveVertical");
     property <int> go-index: Controls.resolve("[Library]", "GoToItem");
-    // Turns with each step, so the wheel's notch shows it moving.
     property <angle> turn;
     property <float> drag-acc;
     property <length> last-y;
@@ -571,48 +396,22 @@ component BrowserWheel inherits Rectangle {
     function go() {
         Controls.set-value(go-index, Controls.value(go-index, Controls.tick) + 1);
     }
-    // The dark dish.
-    Rectangle {
-        border-radius: self.width / 2;
-        background: @radial-gradient(circle, #2a2a2e 0%, #141416 60%, #0a0a0b 85%, #3a3a3e 100%);
-        border-width: max(2px, root.width / 60);
-        border-color: #4a4a50;
-        drop-shadow-blur: 8px;
-        drop-shadow-color: #000000d0;
+    x: 152.12px - 32.6px;
+    y: 391.793px - 32.6px;
+    width: 65.2px;
+    height: 65.2px;
+    Image {
+        source: @image-url("panel/browser_cap.png");
+        x: 139px - root.x;
+        y: 379px - root.y;
+        width: 26px;
+        height: 26px;
+        transform-rotation: root.turn;
+        transform-origin: { x: 152.12px - 139px, y: 391.793px - 379px };
     }
-    // The blue ring of light.
-    Rectangle {
-        x: (root.width - self.width) / 2;
-        y: (root.height - self.height) / 2;
-        width: root.width * 0.56;
-        height: self.width;
+    if touch.pressed: Rectangle {
         border-radius: self.width / 2;
-        border-width: max(2px, root.width / 30);
-        border-color: touch.pressed ? #b8d6ff : Panel.blue-hi;
-        background: #0a1430;
-        drop-shadow-blur: 14px;
-        drop-shadow-color: Panel.blue;
-    }
-    // The knob in the ring, with its notch.
-    cap := Rectangle {
-        x: (root.width - self.width) / 2;
-        y: (root.height - self.height) / 2;
-        width: root.width * 0.4;
-        height: self.width;
-        border-radius: self.width / 2;
-        background: touch.has-hover
-            ? @radial-gradient(circle, #4a4a50 0%, #1c1c1f 80%, #0a0a0b 100%)
-            : @radial-gradient(circle, #3e3e44 0%, #18181a 80%, #0a0a0b 100%);
-        border-width: 1px;
-        border-color: #050506;
-        Rectangle {
-            width: max(2px, parent.width / 14);
-            height: self.width;
-            border-radius: self.width / 2;
-            x: parent.width / 2 + parent.width * 0.36 * sin(root.turn) - self.width / 2;
-            y: parent.height / 2 - parent.width * 0.36 * cos(root.turn) - self.height / 2;
-            background: #d4d4d8;
-        }
+        background: #00000030;
     }
     fs := FocusScope {
         accessible-role: spinbox;
@@ -659,129 +458,105 @@ component BrowserWheel inherits Rectangle {
     MapMark { key: "[Library],MoveVertical"; corner: root.width / 2; }
 }
 
-// One channel's side of the panel: LEVEL and CLIP, HI / MID / LOW with
-// their kill lights, FILTER | FX and ON. `right` mirrors where the kill
-// lights sit.
-component ChannelSide inherits Rectangle {
+// One channel's controls over the plate: LEVEL and CLIP, HI / MID / LOW
+// with their kill lights, FILTER | FX and ON.
+component Channel inherits Rectangle {
     in property <int> deck;
-    in property <float> s;
-    in property <bool> right;
-    // The channel's centre line in the drawing (183 left, 738 right).
-    in property <float> cx;
     property <string> ch: "[Channel" + (deck + 1) + "]";
     property <string> eq: "[EqualizerRack1_" + ch + "_Effect1]";
     property <string> quick: "[QuickEffectRack1_" + ch + "]";
-    property <int> peak: Controls.resolve(ch, "PeakIndicator");
-    property <bool> clipping: Controls.value(peak, Controls.tick) > 0;
+    property <string> letter: deck == 0 ? "A" : "B";
+    property <bool> b: deck == 1;
+    property <bool> clipping: Controls.value(Controls.resolve(ch, "PeakIndicator"), Controls.tick) > 0;
     property <int> on-index: Controls.resolve(quick, "enabled");
     property <bool> fx-on: Controls.value(on-index, Controls.tick) > 0;
-    property <int> cfx: Controls.value(Controls.resolve(quick, "loaded_chain_preset"), Controls.tick);
-    property <string> letter: deck == 0 ? "A" : "B";
-    // LEVEL: the channel's gain.
-    Print { cx: root.cx * root.s * 1px; cy: 132 * root.s * 1px; text: "LEVEL"; font-size: 7.5px; }
-    MetalKnob {
+    // LEVEL: the channel's gain; CLIP lights while its peak is over full
+    // scale.
+    KnobSprite {
         group: root.ch; key: "pregain"; name: "LEVEL " + root.letter;
-        size: 50 * root.s * 1px; dots: 9;
-        x: root.cx * root.s * 1px - self.width / 2;
-        y: 180 * root.s * 1px - self.height / 2;
+        source: root.b ? @image-url("panel/ptr_level_b.png") : @image-url("panel/ptr_level_a.png");
+        img-x: root.b ? 230px : 49.5px; img-y: 48px; img-w: 22px; img-h: 22px;
+        cx: root.b ? 241.141px : 60.163px; cy: 59.185px; r: 11px;
     }
-    Print { cx: (root.cx - 31) * root.s * 1px; cy: 228 * root.s * 1px; text: "-∞"; font-size: 6.5px; }
-    Print { cx: (root.cx + 26) * root.s * 1px; cy: 228 * root.s * 1px; text: "0"; font-size: 6.5px; }
-    // CLIP: lit while the channel's peak is over full scale.
+    if root.clipping: Image {
+        source: root.b ? @image-url("panel/clip_b.png") : @image-url("panel/clip_a.png");
+        x: root.b ? 229.5px : 48.5px; y: 79.5px; width: 22.5px; height: 10.5px;
+    }
     Rectangle {
-        x: (root.cx - 27) * root.s * 1px;
-        y: 251 * root.s * 1px;
-        width: 54 * root.s * 1px;
-        height: 17 * root.s * 1px;
-        border-radius: 2px;
-        background: root.clipping ? #ff3b30 : #3a0e0c;
-        border-width: 1px;
-        border-color: root.clipping ? #ff8a80 : #5a1a16;
-        drop-shadow-blur: root.clipping ? 6px : 0px;
-        drop-shadow-color: #ff3b30;
+        x: root.b ? 229.5px : 48.5px; y: 79.5px; width: 22.5px; height: 10.5px;
         accessible-role: text;
         accessible-label: "CLIP " + root.letter;
         accessible-value: root.clipping ? "on" : "off";
-        Text { text: "CLIP"; color: root.clipping ? #ffffff : #c83a32; font-size: 5.5px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
     }
-    // HI, MID and LOW, each with its kill light: lit while the band plays;
-    // a press cuts the band (button_parameter3, 2, 1), another brings it
-    // back.
+    // HI, MID, LOW (parameter3, 2, 1) and their kill lights: lit while the
+    // band plays; a press cuts it (button_parameter3, 2, 1), another brings
+    // it back.
     for band[i] in ["HI", "MID", "LOW"]: Rectangle {
-        property <float> ky: 372 + i * 169.5;
-        property <string> param: ["parameter3", "parameter2", "parameter1"][i];
+        property <length> cy: [121.467px, 176.576px, 232.011px][i];
+        property <length> top: [106px, 161px, 216.5px][i];
         property <string> kill: ["button_parameter3", "button_parameter2", "button_parameter1"][i];
         property <int> kill-index: Controls.resolve(root.eq, kill);
         property <bool> killed: Controls.value(kill-index, Controls.tick) > 0;
-        Print { cx: root.cx * root.s * 1px; cy: (ky - 72) * root.s * 1px; text: band; font-size: 7.5px; }
-        MetalKnob {
-            group: root.eq; key: param; name: band + " " + root.letter;
-            size: 82 * root.s * 1px;
-            x: root.cx * root.s * 1px - self.width / 2;
-            y: ky * root.s * 1px - self.height / 2;
+        KnobSprite {
+            group: root.eq; key: ["parameter3", "parameter2", "parameter1"][i]; name: band + " " + root.letter;
+            source: root.b ? [@image-url("panel/ptr_hi_b.png"), @image-url("panel/ptr_mid_b.png"), @image-url("panel/ptr_low_b.png")][i]
+                : [@image-url("panel/ptr_hi_a.png"), @image-url("panel/ptr_mid_a.png"), @image-url("panel/ptr_low_a.png")][i];
+            img-x: root.b ? 226px : 44px; img-y: top; img-w: 31px; img-h: 31px;
+            cx: root.b ? 241.467px : 59.837px; cy: cy; r: 15.5px;
         }
-        Print { cx: (root.cx - 28) * root.s * 1px; cy: (ky + 64) * root.s * 1px; text: "-26/-∞"; font-size: 6px; }
-        Print { cx: (root.cx + 41) * root.s * 1px; cy: (ky + 64) * root.s * 1px; text: "+6"; font-size: 6px; }
-        PanelButton {
-            kind: 5;
-            toggle: true;
-            lit: !killed;
+        PanelKey {
             name: "Kill " + band + " " + root.letter;
             map-key: root.eq + "," + kill;
-            width: 28 * root.s * 1px;
-            height: self.width;
-            x: (root.cx + (root.right ? -83 : 87)) * root.s * 1px - self.width / 2;
-            y: ky * root.s * 1px - self.height / 2;
+            toggle: true;
+            lit: !killed;
+            corner: 5px;
+            lit-source: root.b ? [@image-url("panel/kill_hi_b.png"), @image-url("panel/kill_mid_b.png"), @image-url("panel/kill_low_b.png")][i]
+                : [@image-url("panel/kill_hi_a.png"), @image-url("panel/kill_mid_a.png"), @image-url("panel/kill_low_a.png")][i];
+            img-x: root.b ? [202px, 202.5px, 203px][i] : [77px, 77px, 77.5px][i];
+            img-y: root.b ? [108.5px, 163px, 217.5px][i] : [108px, 163px, 217.5px][i];
+            img-w: root.b ? [24px, 24px, 23px][i] : [24px, 24px, 23px][i];
+            img-h: root.b ? 23px : [25px, 23px, 23px][i];
+            x: (root.b ? [214.2px, 214.1px, 214.8px][i] : [88.4px, 88.4px, 88.7px][i]) - 5px;
+            y: [120.3px, 174.6px, 229.1px][i] - 5px;
+            width: 10px;
+            height: 10px;
             clicked => { Controls.set-value(kill-index, killed ? 0 : 1); }
         }
     }
     // FILTER | FX: the channel's Color FX (a right click picks which); ON
     // switches it on and off.
-    HorizontalLayout {
-        x: (root.cx - 60) * root.s * 1px;
-        y: 796 * root.s * 1px;
-        width: 120 * root.s * 1px;
-        alignment: center;
-        spacing: 2px;
-        Text { text: "FILTER"; color: Panel.text; font-size: 7.5px; font-weight: 700; }
-        Text { text: "|"; color: Panel.dim; font-size: 7.5px; }
-        Text { text: "FX"; color: #ff8a1a; font-size: 7.5px; font-weight: 700; }
-    }
-    filter := MetalKnob {
+    KnobSprite {
         group: root.quick; key: "super1"; name: "FILTER | FX " + root.letter;
-        size: 110 * root.s * 1px; knurled: true; dots: 0;
-        x: root.cx * root.s * 1px - self.width / 2;
-        y: 888 * root.s * 1px - self.height / 2;
+        source: root.b ? @image-url("panel/filter_b.png") : @image-url("panel/filter_a.png");
+        img-x: root.b ? 225px : 44px; img-y: 274px; img-w: 33.5px; img-h: 34px;
+        cx: root.b ? 241.793px : 60.815px; cy: 291.033px; r: 17px;
         right-clicked => { cfx-menu.open(); }
     }
-    Print { cx: (root.cx - 49) * root.s * 1px; cy: 953 * root.s * 1px; text: "LOW"; font-size: 6px; font-weight: 600; }
-    Print { cx: (root.cx + 50) * root.s * 1px; cy: 953 * root.s * 1px; text: "HI"; font-size: 6px; font-weight: 600; }
     cfx-menu := ColorFxMenu {
         deck: root.deck;
-        left: root.right;
-        x: (root.cx - 55) * root.s * 1px;
-        y: 945 * root.s * 1px;
-        width: 110 * root.s * 1px;
+        left: root.b;
+        x: (root.b ? 241.793px : 60.815px) - 17px;
+        y: 302px;
+        width: 34px;
         height: 0px;
     }
-    PanelButton {
-        kind: 1;
-        toggle: true;
-        text: "ON";
-        font-size: 8px;
-        lit: root.fx-on;
+    PanelKey {
         name: "ON " + root.letter;
         map-key: root.quick + ",enabled";
-        x: (root.cx - 51) * root.s * 1px;
-        y: 993 * root.s * 1px;
-        width: 101 * root.s * 1px;
-        height: 50 * root.s * 1px;
+        toggle: true;
+        lit: root.fx-on;
+        lit-source: root.b ? @image-url("panel/on_b.png") : @image-url("panel/on_a.png");
+        img-x: root.b ? 217px : 35.5px; img-y: 314.5px; img-w: root.b ? 50.5px : 52px; img-h: 34.5px;
+        x: root.b ? 226px : 44.7px;
+        y: 323.5px;
+        width: 33.5px;
+        height: 16.3px;
         clicked => { Controls.set-value(root.on-index, root.fx-on ? 0 : 1); }
     }
 }
 
-// The whole panel. Its own callbacks are the library buttons that need the
-// main window (the browser and its side panel).
+// The whole panel. Its callbacks are the library keys that need the main
+// window (the browser and its side panel).
 export component PanelMixer inherits Rectangle {
     callback browse();
     callback tag-list();
@@ -790,9 +565,6 @@ export component PanelMixer inherits Rectangle {
     callback menu();
     background: #0e0e10;
     width: 300px;
-    // The drawing's 918 × 1374, at the mixer's width, centred in its row.
-    property <length> panel-h: root.width * 1374 / 918;
-    property <float> s: root.width / 918px;
     property <int> pfl-a: Controls.resolve("[Channel1]", "pfl");
     property <int> pfl-b: Controls.resolve("[Channel2]", "pfl");
     property <bool> cue-a: Controls.value(pfl-a, Controls.tick) > 0;
@@ -806,26 +578,27 @@ export component PanelMixer inherits Rectangle {
         }
     }
     Rectangle {
-        y: max(0px, (root.height - root.panel-h) / 2);
-        height: root.panel-h;
-        clip: true;
-        background: @linear-gradient(180deg, #232326 0%, #19191b 40%, #141416 100%);
-        border-width: 1px;
-        border-color: #050506;
-        // The library row: GRID (in the drawing's first place), BROWSE,
-        // TAG LIST, PLAY LIST, BUSCAR and MENU.
-        for b[i] in ["GRID", "BROWSE", "TAG LIST", "PLAY LIST", "BUSCAR", "MENU"]: PanelButton {
-            kind: 0;
-            text: b;
-            font-size: 7px;
+        x: 0px;
+        y: max(0px, (root.height - self.height) / 2);
+        width: 300px;
+        height: 449.5px;
+        Image {
+            source: @image-url("panel/plate.png");
+            width: 300px;
+            height: 449.5px;
+        }
+        // The library keys: GRID, BROWSE, TAG LIST, PLAY LIST, BUSCAR, MENU.
+        for b[i] in ["GRID", "BROWSE", "TAG LIST", "PLAY LIST", "BUSCAR", "MENU"]: PanelKey {
+            name: i == 0 ? @tr("Show or hide grid editor") : b;
+            map-key: i == 0 ? "[Library],ToggleGridEditor" : "";
             toggle: i == 0;
             lit: i == 0 && GridEditorUi.shown;
-            map-key: i == 0 ? "[Library],ToggleGridEditor" : "";
-            name: i == 0 ? @tr("Show or hide grid editor") : b;
-            x: (40 + i * 142.8) * root.s * 1px;
-            y: 30 * root.s * 1px;
-            width: 123 * root.s * 1px;
-            height: 55 * root.s * 1px;
+            lit-source: @image-url("panel/grid_lit.png");
+            img-x: 13px; img-y: 8.5px; img-w: 42px; img-h: 21px;
+            x: [12.72px, 59.84px, 106.3px, 153.26px, 199.24px, 245.54px][i];
+            y: 9.78px;
+            width: 40.76px;
+            height: 18.26px;
             clicked => {
                 if i == 0 { GridEditorUi.shown = !GridEditorUi.shown; }
                 if i == 1 { root.browse(); }
@@ -835,133 +608,73 @@ export component PanelMixer inherits Rectangle {
                 if i == 5 { root.menu(); }
             }
         }
-        ChannelSide { deck: 0; s: root.s; cx: 183; }
-        ChannelSide { deck: 1; s: root.s; cx: 738; right: true; }
-        FxSelector {
-            s: root.s;
-            x: 318 * root.s * 1px;
-            y: 100 * root.s * 1px;
-            width: 302 * root.s * 1px;
-            height: 145 * root.s * 1px;
+        Channel { deck: 0; }
+        Channel { deck: 1; }
+        FxSelector { }
+        MeterColumn {
+            key: "VuMeterL";
+            source: @image-url("panel/meter_l.png");
+            x: 136px; y: 113px; width: 6px; height: 129.5px;
+            accessible-label: "LEVEL L";
         }
-        // The master LEVEL meter and the headphone cue.
-        Rectangle {
-            x: 308 * root.s * 1px;
-            y: 262 * root.s * 1px;
-            width: 312 * root.s * 1px;
-            height: 596 * root.s * 1px;
-            border-radius: 22 * root.s * 1px;
-            background: @linear-gradient(180deg, #2a2a2e 0%, #1e1e21 100%);
-            border-width: 1px;
-            border-color: #0a0a0b;
-            Print { cx: 154 * root.s * 1px; cy: 36 * root.s * 1px; text: "LEVEL"; font-size: 9px; }
-            MeterColumn {
-                key: "VuMeterL";
-                s: root.s;
-                x: 112 * root.s * 1px;
-                y: (345 - 262) * root.s * 1px;
-                width: max(5px, 16 * root.s * 1px);
-                height: 401 * root.s * 1px;
-                accessible-role: progress-indicator;
-                accessible-label: "LEVEL L";
-            }
-            MeterColumn {
-                key: "VuMeterR";
-                s: root.s;
-                x: 179 * root.s * 1px;
-                y: (345 - 262) * root.s * 1px;
-                width: max(5px, 16 * root.s * 1px);
-                height: 401 * root.s * 1px;
-                accessible-role: progress-indicator;
-                accessible-label: "LEVEL R";
-            }
-            for m[i] in ["15", "12", "9", "6", "3", "0", "−3", "−6", "−9", "−15", "−24"]: Print {
-                cx: 154 * root.s * 1px;
-                cy: ([369, 403, 438, 473, 509, 545, 580, 615, 650, 686, 721][i] - 262) * root.s * 1px;
-                text: m;
-                font-size: 5.5px;
-                color: #d4d4d8;
-            }
-            Print { cx: 119 * root.s * 1px; cy: 501 * root.s * 1px; text: "L"; font-size: 6px; }
-            Print { cx: 154 * root.s * 1px; cy: 501 * root.s * 1px; text: "dB"; font-size: 6px; }
-            Print { cx: 187 * root.s * 1px; cy: 501 * root.s * 1px; text: "R"; font-size: 6px; }
-            // Headphone cue: A and B, each on its own (both can be on).
-            for side[i] in ["A", "B"]: Rectangle {
-                property <float> bx: i == 0 ? 34 : 279;
-                x: (bx - 36) * root.s * 1px;
-                y: (823 - 262 - 30) * root.s * 1px;
-                width: 76 * root.s * 1px;
-                height: 60 * root.s * 1px;
-                border-radius: self.height / 2;
-                background: #141416;
-                PanelButton {
-                    kind: 4;
-                    toggle: true;
-                    text: side;
-                    font-size: 8px;
-                    lit: i == 0 ? root.cue-a : root.cue-b;
-                    name: "Cue " + side;
-                    map-key: i == 0 ? "[Channel1],pfl" : "[Channel2],pfl";
-                    x: (i == 0 ? 11 : 15) * root.s * 1px;
-                    y: (parent.height - self.height) / 2;
-                    width: 50 * root.s * 1px;
-                    height: self.width;
-                    clicked => {
-                        if i == 0 {
-                            Controls.set-value(root.pfl-a, root.cue-a ? 0 : 1);
-                        } else {
-                            Controls.set-value(root.pfl-b, root.cue-b ? 0 : 1);
-                        }
-                    }
-                }
-            }
-            HeadphoneIcon {
-                size: 36 * root.s * 1px;
-                tint: #d4d4d8;
-                x: 151 * root.s * 1px - self.width / 2;
-                y: (822 - 262) * root.s * 1px - self.height / 2;
-            }
+        MeterColumn {
+            key: "VuMeterR";
+            source: @image-url("panel/meter_r.png");
+            x: 158.5px; y: 113px; width: 6px; height: 129.5px;
+            accessible-label: "LEVEL R";
+        }
+        // Headphone cue: A and B, each on its own (both can be on).
+        PanelKey {
+            name: "Cue A";
+            map-key: "[Channel1],pfl";
+            toggle: true;
+            lit: root.cue-a;
+            corner: 7.5px;
+            lit-source: @image-url("panel/cue_a.png");
+            img-x: 99px; img-y: 256px; img-w: 25.5px; img-h: 24px;
+            x: 111.7px - 7.5px; y: 267.9px - 7.5px; width: 15px; height: 15px;
+            clicked => { Controls.set-value(root.pfl-a, root.cue-a ? 0 : 1); }
+        }
+        PanelKey {
+            name: "Cue B";
+            map-key: "[Channel2],pfl";
+            toggle: true;
+            lit: root.cue-b;
+            corner: 7.5px;
+            lit-source: @image-url("panel/cue_b.png");
+            img-x: 179.5px; img-y: 255.5px; img-w: 24px; img-h: 25.5px;
+            x: 191.4px - 7.5px; y: 268px - 7.5px; width: 15px; height: 15px;
+            clicked => { Controls.set-value(root.pfl-b, root.cue-b ? 0 : 1); }
         }
         // LOAD A and LOAD B: the selected track to deck A or B, as a
         // controller's load buttons (`[ChannelN],LoadSelectedTrack`, which
         // keeps Settings › Decks' protection of a playing deck).
-        for side[i] in ["A", "B"]: Rectangle {
-            property <float> bx: i == 0 ? 360 : 574;
+        for side[i] in ["A", "B"]: PanelKey {
             property <int> load-index: Controls.resolve(i == 0 ? "[Channel1]" : "[Channel2]", "LoadSelectedTrack");
-            Print { cx: bx * root.s * 1px; cy: 960 * root.s * 1px; text: "LOAD " + side; font-size: 7.5px; }
-            PanelButton {
-                kind: i == 0 ? 2 : 3;
-                name: "LOAD " + side;
-                map-key: (i == 0 ? "[Channel1]" : "[Channel2]") + ",LoadSelectedTrack";
-                x: (bx - 58) * root.s * 1px;
-                y: 985 * root.s * 1px;
-                width: 116 * root.s * 1px;
-                height: 60 * root.s * 1px;
-                clicked => { Controls.set-value(load-index, Controls.value(load-index, Controls.tick) + 1); }
-            }
+            name: "LOAD " + side;
+            map-key: (i == 0 ? "[Channel1]" : "[Channel2]") + ",LoadSelectedTrack";
+            x: [98.48px, 168.26px][i];
+            y: 321.2px;
+            width: 37.83px;
+            height: 19.57px;
+            clicked => { Controls.set-value(load-index, Controls.value(load-index, Controls.tick) + 1); }
         }
-        MetalFader {
+        FaderSprite {
             group: "[Channel1]";
             name: @tr("Channel A volume");
-            x: 108 * root.s * 1px;
-            y: 1062 * root.s * 1px;
-            width: 162 * root.s * 1px;
-            height: 294 * root.s * 1px;
+            source: @image-url("panel/fader_a.png");
+            img-x: 40.5px; img-y: 383.5px; img-w: 41.5px; img-h: 21.5px;
+            travel-top: 354.78px; travel-bottom: 434.02px; rest: 394.4px;
+            x: 34.24px; y: 346.3px; width: 53.8px; height: 96.52px;
         }
-        MetalFader {
+        FaderSprite {
             group: "[Channel2]";
             name: @tr("Channel B volume");
-            x: 663 * root.s * 1px;
-            y: 1062 * root.s * 1px;
-            width: 162 * root.s * 1px;
-            height: 294 * root.s * 1px;
+            source: @image-url("panel/fader_b.png");
+            img-x: 223px; img-y: 383.5px; img-w: 40.5px; img-h: 21.5px;
+            travel-top: 354.78px; travel-bottom: 434.02px; rest: 394.4px;
+            x: 215.54px; y: 346.3px; width: 53.8px; height: 96.52px;
         }
-        BrowserWheel {
-            x: (466 - 105) * root.s * 1px;
-            y: (1200 - 105) * root.s * 1px;
-            width: 210 * root.s * 1px;
-            height: self.width;
-        }
-        Print { cx: 466 * root.s * 1px; cy: 1320 * root.s * 1px; text: "BROWSER"; font-size: 8px; }
+        BrowserWheel { }
     }
 }

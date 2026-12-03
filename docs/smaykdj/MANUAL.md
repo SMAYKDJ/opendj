@@ -130,7 +130,9 @@ faixa.
   dois sentidos) ou em dois botões.
 
 **Mixer** (2-Deck): um painel de dois canais (A e B) de 300 px de largura,
-na proporção do desenho de referência (918 × 1374). Tudo funciona com mouse,
+feito a partir do desenho de referência (920 × 1378): a arte é a do
+desenho, separada em placa e peças que se mexem (ponteiros, caps, luzes);
+veja `tools/panel_mixer/README.md`. Tudo funciona com mouse,
 toque e teclado: Tab chega ao controle; as setas giram ou movem (Shift para
 passos finos); Home volta ao padrão; Espaço ou Enter apertam os botões.
 

@@ -6,7 +6,7 @@ para o mais antigo. As datas seguem o horário de Belém (UTC−3).
 ## Próxima versão
 
 ### Adicionado
-- **Mixer novo no 2-Deck, desenhado a partir de um painel de hardware (918 × 1374):** GRID, BROWSE, TAG LIST, PLAY LIST, BUSCAR e MENU no topo; LEVEL com CLIP, HI/MID/LOW com kill (luz azul), FILTER | FX e ON em cada canal; seletor de efeitos do Beat FX, medidor master L/R real e CUE A/B no meio; LOAD A/B, roda BROWSER e faders embaixo. Funciona com mouse, toque e teclado. O mixer ocupa a altura toda: os efeitos e o editor de grid de cada deck ficam debaixo do próprio deck.
+- **Mixer novo no 2-Deck, desenhado a partir de um painel de hardware (918 × 1374):** GRID, BROWSE, TAG LIST, PLAY LIST, BUSCAR e MENU no topo; LEVEL com CLIP, HI/MID/LOW com kill (luz azul), FILTER | FX e ON em cada canal; seletor de efeitos do Beat FX, medidor master L/R real e CUE A/B no meio; LOAD A/B, roda BROWSER e faders embaixo. A arte é a do desenho de referência (placa + ponteiros, caps e luzes como imagens), gerada por `tools/panel_mixer/build.py`. Funciona com mouse, toque e teclado. O mixer ocupa a altura toda: os efeitos e o editor de grid de cada deck ficam debaixo do próprio deck.
 - **Mover arquivos arrastando para uma pasta (aba Folders):** selecione faixas na lista e solte numa pasta da árvore; os arquivos mudam de lugar em qualquer disco (Drive, HD, SSD, pendrive), com análise e cues junto e Desfazer.
 - **Progresso por faixa na análise:** cada faixa sendo analisada tem a sua barra enchendo com a % em cima, de forma independente; cada vaga pega a próxima faixa assim que termina.
 - **Mixer com knobs estilo Pioneer DJM** e nomes impressos em branco (HIGH, MID, LOW, FILTER, GAIN).
