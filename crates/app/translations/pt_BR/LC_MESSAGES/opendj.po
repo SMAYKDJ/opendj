@@ -133,9 +133,6 @@ msgstr "Não foi possível criar um mapeamento seu."
 msgid "But in Settings › Controllers the {} is set to play another deck, so its deck 1 controls can reach deck 2 and its deck 2 controls another deck. Set it to \"As mapped\" to use the decks as mapped."
 msgstr "Mas em Configurações › Controllers o {} está configurado para tocar outro deck: os controles do deck 1 vão para o deck 2 e os do deck 2 para outro deck. Coloque em \"As mapped\" para usar os decks como mapeados."
 
-msgid "Browser"
-msgstr "Navegador"
-
 msgid "Preview"
 msgstr "Pré-escuta"
 
@@ -2572,3 +2569,15 @@ msgstr "NÍVEL"
 
 msgid "Show or hide grid editor"
 msgstr "Mostrar ou esconder o editor de grid"
+
+msgid "Beat FX effect"
+msgstr "Efeito do Beat FX"
+
+msgid "Browser"
+msgstr "Navegador"
+
+msgid "Channel A volume"
+msgstr "Volume do canal A"
+
+msgid "Channel B volume"
+msgstr "Volume do canal B"

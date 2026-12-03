@@ -129,23 +129,34 @@ faixa.
   zoom ao ser clicado. O zoom pode ser mapeado num knob (um knob só faz os
   dois sentidos) ou em dois botões.
 
-**Mixer** (2-Deck): no formato de um mixer de dois canais de hardware, ocupando
-a altura toda entre os decks e os efeitos deles:
+**Mixer** (2-Deck): um painel de dois canais (A e B) de 300 px de largura,
+na proporção do desenho de referência (918 × 1374). Tudo funciona com mouse,
+toque e teclado: Tab chega ao controle; as setas giram ou movem (Shift para
+passos finos); Home volta ao padrão; Espaço ou Enter apertam os botões.
 
-- Em cada lado: **GANHO**, **AGUDO**, **MÉDIO**, **GRAVE**, o knob grande
-  **FILTRO | FX** (botão direito escolhe o Color FX) e o botão azul **LIG**,
-  que liga e desliga o FILTRO | FX do canal.
-- No meio: o botão **GRID**, que abre e fecha o editor de grid debaixo dos
-  decks (o mesmo que "Show Editor" no lápis ao lado da waveform), e pode ser
-  mapeado; o painel do fone com **VOL. DO CUE**, **MIX DO CUE** e os botões
-  **A** e **B** (CUE de cada canal); e o botão **MODO**, que troca o que os
-  knobs laterais fazem: EQ → Stems → Sculpt. O volume do master fica no
-  knob à direita da barra de cima (ou no MAIN do mixer de hardware).
-- Embaixo: os faders dos canais dos dois lados do medidor **A NÍVEL B**
-  (+6 a −30) e o crossfader.
+| Controle | O que faz de verdade |
+|---|---|
+| GRID | Abre e fecha o editor de grid debaixo dos decks (mapeável) |
+| BROWSE | Põe o foco na lista de músicas |
+| TAG LIST / PLAY LIST | Abrem as abas Shortlist e Playlist da lateral |
+| BUSCAR | Põe o cursor na busca |
+| MENU | Abre os Ajustes |
+| LEVEL | Ganho do canal |
+| CLIP | Acende quando o canal passa do volume máximo |
+| HI / MID / LOW | EQ do canal (isolador) |
+| Luzes azuis | Acesas = banda tocando; clicar corta a banda (kill) |
+| FILTER \| FX | Color FX do canal (botão direito escolhe qual) |
+| ON | Liga e desliga o FILTER \| FX |
+| Seletor do meio | Escolhe o efeito do Beat FX: Tape Echo, Echo, Echo Out, Spiral, Reverb, Gate, Flanger, Phaser, Roll, Brake, Rev Roll |
+| LEVEL (medidor) | Saída master real, L e R; o +15 da escala é o máximo (0 dBFS) |
+| A / B | CUE do fone de cada canal; dá para ligar os dois juntos |
+| LOAD A / LOAD B | Carrega a música selecionada no deck A ou B; respeita "Proteger decks tocando" |
+| BROWSER | Girar percorre a coluna ativa; apertar abre ou entra |
+| Faders | Volume de cada canal |
 
-Os efeitos de cada deck (e o editor de grid, quando aberto) ficam debaixo do
-próprio deck; o Beat FX fica ao lado dos efeitos do Deck 2.
+O liga/desliga, a quantidade e a rota do Beat FX continuam na faixa de
+efeitos, ao lado dos efeitos do Deck 2. Crossfader, volume e mix do fone
+ficam no mixer de hardware (Traktor Z1) e no Map MIDI.
 
 **Editor de grid** (botão EDITAR GRID no deck): tipo de grid, BPM, Tap,
 âncora (Nova, Fixar), ajuste fino do grid e do BPM. Todos esses botões podem

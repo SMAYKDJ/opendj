@@ -6,7 +6,7 @@ import { DownbeatIcon, GridEditorBar, GridEditorSide, GridEditorUi } from "grid_
 import { TourMark } from "tourmark.slint";
 import { Controls, ControlButton, VuMeter, ControlKnob, HoverTipView, HoverTip } from "controls.slint";
 import { Deck, DeckInfo, GridModePicker, PadsUi, KeyItem, EffectList, FxRow, FxGroup, DeckActions, PhraseView, PhraseTip, BeatCounter, BeatCount, GrooveUi, GrooveKit, GrooveGenre, GrooveName } from "deck.slint";
-import { ConsoleMixer, Mixer, ExternalMixer, AudioSettings, OutputRow, MixerMode, InputSettings, InputRow } from "mixer.slint";
+import { Mixer, ExternalMixer, AudioSettings, OutputRow, MixerMode, InputSettings, InputRow } from "mixer.slint";
 import { MasterPanel, MicPanel, OnAirPanel, BroadcastState, BroadcastStation, AirTime } from "toppanels.slint";
 import { PlayerBar, PlayerDeck, PlayerMixer, TopSearch, QuickResults, QuickSearch, QuickRow } from "player.slint";
 export { QuickSearch, QuickRow, SleepUi } from "player.slint";
@@ -35,6 +35,7 @@ import { NowPlayingUi } from "nowplaying.slint";
 import { DeckStrip, FourDeckBar } from "fourdeck.slint";
 import { LiteDeck, LiteMixer, LiteUi, PadBarHalf } from "lite.slint";
 import { FxBar, FxSide } from "fxbar.slint";
+import { PanelMixer } from "panel_mixer.slint";
 import { FxDisplay, FxDisplayPanel } from "plugin_display.slint";
 export { FxDisplay }
 import { RemixUi } from "remix.slint";
@@ -1739,7 +1740,8 @@ export component AppWindow inherits Window {
     // under them (their effects or the grid editor), so that room stays
     // even with the FX bar hidden.
     property <length> under-decks: GridEditorUi.shown ? 100px : 72px;
-    property <length> deck-rows: layout == 0 ? LiteUi.deck-height + 1px + LiteUi.bar-height + 1px + under-decks
+    // At least as tall as the mixer panel drawn at its width (300 × 449).
+    property <length> deck-rows: layout == 0 ? max(449px, LiteUi.deck-height + 1px + LiteUi.bar-height + 1px + under-decks)
         : lite ? lite-row + (PadsUi.visible ? 1px + LiteUi.bar-height : 0px)
         : four ? (four-pads ? 330px : 247px) + 1px + 48px
         : prep ? 280px : 0px;
@@ -2463,7 +2465,16 @@ export component AppWindow inherits Window {
                             GridEditorSide { group: "[Channel1]"; info: decks[0]; }
                         }
                     }
-                    if !external-mixer: ConsoleMixer { }
+                    if !external-mixer: PanelMixer {
+                        browse => {
+                            library-expanded = false;
+                            BrowserFocus.focus(BrowserPane.content);
+                        }
+                        tag-list => { side-tab = 1; side-panel-visible = true; }
+                        play-list => { side-tab = 7; side-panel-visible = true; }
+                        search => { root.focus-search(); }
+                        menu => { Preferences.open = true; }
+                    }
                     if external-mixer: ExternalMixer { }
                     VerticalLayout {
                         spacing: 1px;
