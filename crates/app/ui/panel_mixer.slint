@@ -660,8 +660,8 @@ component BrowserWheel inherits Rectangle {
 }
 
 // One channel's side of the panel: LEVEL and CLIP, HI / MID / LOW with
-// their kill lights and the EQ / ISO bracket, FILTER | FX and ON.
-// `right` mirrors where the kill lights and the bracket sit.
+// their kill lights, FILTER | FX and ON. `right` mirrors where the kill
+// lights sit.
 component ChannelSide inherits Rectangle {
     in property <int> deck;
     in property <float> s;
@@ -733,38 +733,6 @@ component ChannelSide inherits Rectangle {
             x: (root.cx + (root.right ? -83 : 87)) * root.s * 1px - self.width / 2;
             y: ky * root.s * 1px - self.height / 2;
             clicked => { Controls.set-value(kill-index, killed ? 0 : 1); }
-        }
-    }
-    // The EQ / ISO bracket, on the outer side.
-    property <float> bx: root.right ? root.cx + 86 : root.cx - 86;
-    Rectangle {
-        x: root.bx * root.s * 1px;
-        y: 355 * root.s * 1px;
-        width: 1px;
-        height: 350 * root.s * 1px;
-        background: #c8c8cc;
-    }
-    for t in [355, 705]: Rectangle {
-        x: (root.right ? root.bx - 16 : root.bx) * root.s * 1px;
-        y: t * root.s * 1px;
-        width: 16 * root.s * 1px + 1px;
-        height: 1px;
-        background: #c8c8cc;
-    }
-    Rectangle {
-        x: root.bx * root.s * 1px - self.width / 2;
-        y: 520 * root.s * 1px;
-        width: 40 * root.s * 1px;
-        height: 42 * root.s * 1px;
-        background: #121214;
-        Text { y: 0px; width: parent.width; text: "EQ/"; color: Panel.text; font-size: 6px; font-weight: 700; horizontal-alignment: center; }
-        Rectangle {
-            y: parent.height * 0.52;
-            x: 2px;
-            width: parent.width - 4px;
-            height: parent.height * 0.44;
-            background: #d4d4d8;
-            Text { text: "ISO"; color: #121214; font-size: 5.5px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
         }
     }
     // FILTER | FX: the channel's Color FX (a right click picks which); ON

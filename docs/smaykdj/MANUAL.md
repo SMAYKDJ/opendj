@@ -143,7 +143,7 @@ passos finos); Home volta ao padrão; Espaço ou Enter apertam os botões.
 | MENU | Abre os Ajustes |
 | LEVEL | Ganho do canal |
 | CLIP | Acende quando o canal passa do volume máximo |
-| HI / MID / LOW | EQ do canal (isolador) |
+| HI / MID / LOW | EQ do canal |
 | Luzes azuis | Acesas = banda tocando; clicar corta a banda (kill) |
 | FILTER \| FX | Color FX do canal (botão direito escolhe qual) |
 | ON | Liga e desliga o FILTER \| FX |
