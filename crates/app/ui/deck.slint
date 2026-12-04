@@ -3491,55 +3491,120 @@ export component TempoPanelMenu inherits Rectangle {
     }
 }
 
-// The tempo column, everything on its centre line, in djay Pro's order:
-// SYNC (Shift-click to sync once, right-click for quantize), the BPM, the
-// tempo % (a click opens the tempo panel, see TempoPanelMenu), the fader,
-// then the fine − and +.
-// Pitch reset sits in the margin on the fader's outer side. Key lock shows
-// as the fader's line lit lilac, and a right-click on it switches it.
+// Régua de tempo estilo CDJ-900 Nexus: escala com marcas nas duas laterais,
+// handle retangular largo, linha central em destaque, key lock via clique
+// direito, e menu de range/reset/keylock no pill do % no topo.
 component Pitch inherits VerticalLayout {
     in property <string> group;
     in property <DeckInfo> info;
     in property <color> tint;
-    // Deck B: pitch reset goes on the fader's right, its outer side.
+    // Deck B: espelhado (escala fica à direita do fader).
     in property <bool> mirrored;
     property <int> keylock-index: Controls.resolve(group, "keylock");
-    // The BPM is on the jog.
-    width: 66px;
+    property <bool> keylocked: Controls.value(keylock-index, Controls.tick) > 0;
+    property <int> rate-index: Controls.resolve(group, "rate");
+    property <float> rate-pos: Controls.parameter(rate-index, Controls.tick);
+
+    width: 80px;
     spacing: 3px;
-    // The tempo % on top; SYNC at the bottom, in line with the deck's bar
-    // (Play, CUE and the loop) and as tall.
-    HorizontalLayout { alignment: center; TempoPanelMenu { group: group; info: info; tint: tint; mirrored: mirrored; } }
+
+    // Topo: % de tempo clicável abre menu de range/reset/keylock.
+    HorizontalLayout {
+        alignment: center;
+        TempoPanelMenu { group: group; info: info; tint: tint; mirrored: mirrored; }
+    }
+
+    // Corpo: escala CDJ dos dois lados + fader central.
     Rectangle {
         vertical-stretch: 1;
-        // The handle's half at each end reaches into the gaps above and
-        // below, so the fader runs as far up and down as the column allows.
+
+        // ── Escala lateral estilo CDJ-900 ──────────────────────────────
+        // Esquerda: marcas e labels (ou direita se espelhado).
+        // As marcas representam posições relativas no travel do fader.
+        // 9 ticks = de topo (rápido) ao centro (0%) ao fundo (lento).
+        // Labels CDJ: de cima para baixo — +, 0, −
+        // Linha do 0% mais longa e mais brilhante.
+
+        // Trilha da escala — lado esquerdo (ou direito se mirrored).
+        for i in [0, 1, 2, 3, 4, 5, 6, 7, 8]: Rectangle {
+            property <float> frac: i / 8.0;
+            property <bool> center: i == 4;
+            property <bool> major: i == 0 || i == 4 || i == 8;
+            x: mirrored
+                ? (parent.width / 2 + 20px) + (major ? 0px : 4px)
+                : (major ? 0px : 4px);
+            y: 8px + frac * (parent.height - 16px) - 0.5px;
+            width: major ? 10px : 6px;
+            height: 1px;
+            background: center ? tint.with-alpha(0.9)
+                : major ? Theme.text-dim.with-alpha(0.7)
+                : Theme.text-dim.with-alpha(0.35);
+        }
+
+        // Labels: +, 0, − no lado oposto às marcas.
+        Text {
+            x: mirrored ? 2px : parent.width - 14px;
+            y: 2px;
+            text: "+";
+            color: Theme.text-dim;
+            font-size: 9px;
+            font-weight: 600;
+            horizontal-alignment: mirrored ? left : right;
+        }
+        Text {
+            x: mirrored ? 2px : parent.width - 16px;
+            y: (parent.height - self.height) / 2 - 1px;
+            text: "0";
+            color: tint;
+            font-size: 9px;
+            font-weight: 700;
+            horizontal-alignment: mirrored ? left : right;
+        }
+        Text {
+            x: mirrored ? 2px : parent.width - 14px;
+            y: parent.height - 14px;
+            text: "−";
+            color: Theme.text-dim;
+            font-size: 9px;
+            font-weight: 600;
+            horizontal-alignment: mirrored ? left : right;
+        }
+
+        // Linha central de referência (0%) — tenue, cheia largura do track.
+        Rectangle {
+            x: (parent.width - 44px) / 2;
+            y: (parent.height - 1px) / 2;
+            width: 44px;
+            height: 1px;
+            background: tint.with-alpha(0.25);
+        }
+
+        // ── Fader CDJ-900 ──────────────────────────────────────────────
         ControlFader {
             x: (parent.width - self.width) / 2;
-            y: -6px;
-            width: 48px;
-            height: parent.height + 12px;
+            y: -8px;
+            width: 44px;
+            height: parent.height + 16px;
             group: group;
             key: "rate";
             center-mark: true;
             ticks: 9;
             tint: tint;
             look: 1;
-            glowing: Controls.value(keylock-index, Controls.tick) > 0;
+            glowing: keylocked;
             context-menu(x, y) => { Controls.toggle(keylock-index); }
         }
-        PitchSide {
-            x: mirrored ? (parent.width + 40px) / 2 : (parent.width - 40px) / 2 - self.width;
-            height: parent.height;
-            group: group;
-            tint: tint;
-            mirrored: mirrored;
-            notch: true;
-        }
     }
+
     Rectangle { height: 5px; }
-    SyncButton { group: group; tint: tint; font-size: 13px; height: 32px; menu-right-aligned: mirrored; tour-id: group + ",sync_enabled"; }
-    // Level with the deck's bar's buttons (Play, CUE, the loop).
+    SyncButton {
+        group: group;
+        tint: tint;
+        font-size: 13px;
+        height: 32px;
+        menu-right-aligned: mirrored;
+        tour-id: group + ",sync_enabled";
+    }
     Rectangle { height: 2px; }
 }
 

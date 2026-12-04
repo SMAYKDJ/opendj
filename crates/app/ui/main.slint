@@ -2666,8 +2666,9 @@ export component AppWindow inherits Window {
                 now-playing: player && NowPlayingUi.open;
             }
 
-            // Footer: on the left, expand the library, leaving just the
-            // Player row above it; on the right, show or hide the side panel.
+            // Footer: apenas o botão do painel lateral (direita).
+            // O botão de expandir o browser foi removido — o browse está
+            // incorporado no mixer (botão BROWSE na régua do mixer).
             // Player has its bar instead, so only while background work runs.
             Rectangle { height: !player || TasksUi.shown ? 1px : 0px; }
             Rectangle {
@@ -2677,17 +2678,7 @@ export component AppWindow inherits Window {
                 HorizontalLayout {
                     padding-left: 8px;
                     padding-right: 8px;
-                    alignment: space-between;
-                    FooterButton {
-                        y: 5px;
-                        lit: library-expanded;
-                        tip: library-expanded ? "Shrink Browser" : "Expand Browser";
-                        tip-body: "Also from a controller or key: expand_browser";
-                        // A screen with an arrow pointing up, or down to fold back.
-                        icon: "M 2 4 L 18 4 L 18 16 L 2 16 Z M 10 13 L 10 7 M 7 10 L 10 7 L 13 10";
-                        lit-icon: "M 2 4 L 18 4 L 18 16 L 2 16 Z M 10 7 L 10 13 M 7 10 L 10 13 L 13 10";
-                        clicked => { library-expanded = !library-expanded; }
-                    }
+                    alignment: end;
                     // On the right: background work (a ring that opens the
                     // Background panel), then the side panel's button.
                     HorizontalLayout {
