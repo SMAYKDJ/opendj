@@ -1,15 +1,16 @@
 // Copyright (C) 2026 openDJ contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The 2-Deck mixer as a two-channel hardware panel, drawn from a 920 × 1378
-// reference and shown 300 px wide.
+// The 2-Deck mixer as a two-channel hardware panel, drawn from the
+// reference print (tools/panel_mixer/ref.png, 882 × 1332) and shown 300 px
+// wide.
 //
-// The artwork is in ui/panel/, made by tools/panel_mixer/build.py from the
-// reference: `plate.png` is the panel with every control at rest and unlit;
-// the other images are the parts that move or light up (knob pointers and
-// caps that turn, fader caps that slide, lights that come on), each cut to
-// where it sits on the plate. Positions below are in the panel's own
-// logical pixels (the plate is 300 × 449.5).
+// The artwork is the print itself, in ui/panel/, made by
+// tools/panel_mixer/build.py: `plate.png` is the panel with every control at
+// rest and unlit; the other images are the parts that move or light up
+// (knob pointers and caps that turn, fader caps that slide, lights that
+// come on), each cut to where it sits on the plate. panel_art.slint
+// (generated) says where.
 //
 // Every control is its own element over the plate, bound to the engine's
 // control, so mappings, controllers and the rest of the window stay in
@@ -21,6 +22,7 @@ import { Controls } from "controls.slint";
 import { MapMark } from "mapmark.slint";
 import { GridEditorUi } from "grid_editor.slint";
 import { ColorFxMenu, MixerMode } from "mixer.slint";
+import { PanelArt, Sprite, PanelBox } from "panel_art.slint";
 
 global Panel {
     out property <color> focus: #8cc0ff;
@@ -252,64 +254,57 @@ component FaderSprite inherits Rectangle {
 }
 
 // One column of the master LEVEL meter: each cell lights from the image
-// of the lit column. The cells sit on the printed scale, whose +15 is full
-// scale (0 dBFS) and -24 is -39 dBFS, the engine meter's own range ((dBFS
-// + 40) / 40, see `meter` in the engine); `at` is the meter value each
-// cell needs, from where it sits between the printed marks.
+// of the lit column. A cell lights when the master reaches the dB printed
+// beside it: the scale's +15 is full scale (0 dBFS), and the engine meter is
+// (dBFS + 40) / 40 (see `meter` in the engine); PanelArt.vu-at holds each
+// cell's meter value.
 component MeterColumn inherits Rectangle {
     in property <string> key;
-    in property <image> source;
+    in property <Sprite> lit;
     property <float> level: Controls.value(Controls.resolve("[Master]", key), Controls.tick);
-    property <[length]> tops: [115.43px, 120.33px, 126.52px, 132.07px, 138.26px, 143.15px, 150px, 154.89px, 161.41px, 166.3px, 172.83px, 178.04px, 184.24px, 189.46px, 195.98px, 200.87px, 207.07px, 212.28px, 218.8px, 224.02px, 230.54px, 235.43px];
-    property <[length]> bottoms: [119.67px, 124.57px, 131.09px, 136.3px, 142.5px, 147.72px, 154.24px, 159.13px, 165.98px, 170.54px, 177.39px, 182.61px, 188.8px, 194.02px, 200.54px, 205.43px, 211.96px, 217.17px, 223.37px, 228.59px, 235.11px, 240.33px];
-    property <[float]> at: [0.999, 0.9857, 0.9426, 0.9068, 0.8661, 0.8329, 0.7889, 0.7573, 0.7146, 0.6844, 0.6417, 0.6079, 0.5671, 0.5329, 0.49, 0.4579, 0.4161, 0.3646, 0.2833, 0.1986, 0.07, 0.002];
+    x: lit.x;
+    y: lit.y;
+    width: lit.w;
+    height: lit.h;
     accessible-role: progress-indicator;
     accessible-value: round(level * 100) + "%";
-    for t[i] in root.tops: Rectangle {
-        property <bool> on: root.level > 0.001 && root.level >= root.at[i];
+    for t[i] in PanelArt.vu-tops: Rectangle {
         x: 0px;
         y: t - root.y;
         width: root.width;
-        height: root.bottoms[i] - t;
+        height: PanelArt.vu-bottoms[i] - t;
         clip: true;
-        if on: Image {
-            source: root.source;
+        if root.level > 0.001 && root.level >= PanelArt.vu-at[i]: Image {
+            source: root.lit.img;
             x: 0px;
             y: root.y - t;
-            width: root.width;
-            height: 129.5px;
+            width: root.lit.w;
+            height: root.lit.h;
         }
     }
 }
 
 // The Beat FX selector: the knob points at the effect the Beat FX has
-// loaded, one of the eleven printed round it. Turn it (drag, scroll or
-// arrows) or click a name. The Beat FX's on/off, amount and routing stay
-// in its section beside deck 2's effects.
+// loaded, one of the eleven slots printed round it. Turn it (drag, scroll
+// or arrows) or click near a slot's name. Each printed slot loads one of
+// the engine's own effects (`loaded_effect`, AVAILABLE_EFFECTS); the Beat
+// FX's on/off, amount and routing stay in its section beside deck 2's
+// effects.
 component FxSelector inherits Rectangle {
     property <string> fx: "[EffectRack1_EffectUnit5_Effect1]";
     property <int> loaded-index: Controls.resolve(fx, "loaded_effect");
     property <int> loaded: Controls.value(loaded-index, Controls.tick);
-    // Clockwise from bottom left, as printed: `loaded_effect` numbers of
-    // the engine's built-in effects (AVAILABLE_EFFECTS) and their slots'
-    // angles on the plate.
+    // Slots clockwise from bottom left (DELAY … HELIX on the print) and the
+    // effect each loads.
     property <[string]> names: ["Tape Echo", "Echo", "Echo Out", "Spiral", "Reverb", "Gate", "Flanger", "Phaser", "Roll", "Brake", "Rev Roll"];
     property <[int]> ids: [19, 1, 9, 12, 2, 7, 4, 6, 8, 10, 17];
-    property <[angle]> slots: [-128.6deg, -104deg, -82deg, -55deg, -32deg, -6deg, 15.6deg, 37.6deg, 59.8deg, 80.7deg, 101.8deg];
-    // Each printed name's box, to click it.
-    property <[{x: length, y: length, w: length, h: length}]> labels: [
-        { x: 107.61px, y: 70.7px, w: 28.04px, h: 7.3px }, { x: 118.04px, y: 63.9px, w: 15.65px, h: 7.3px },
-        { x: 107.61px, y: 56.7px, w: 26.41px, h: 7.3px }, { x: 117.39px, y: 49.5px, w: 18.91px, h: 7.3px },
-        { x: 120.65px, y: 42.7px, w: 21.52px, h: 7.3px }, { x: 133.7px, y: 35.8px, w: 13.7px, h: 7.3px },
-        { x: 153.26px, y: 35.8px, w: 24.78px, h: 7.3px }, { x: 163.04px, y: 42.7px, w: 20.22px, h: 7.3px },
-        { x: 168.59px, y: 49.5px, w: 14.67px, h: 7.3px }, { x: 170.22px, y: 56.7px, w: 17.28px, h: 7.3px },
-        { x: 171.2px, y: 63.9px, w: 19.57px, h: 7.3px }];
     property <int> at: loaded == ids[0] ? 0 : loaded == ids[1] ? 1 : loaded == ids[2] ? 2 : loaded == ids[3] ? 3
         : loaded == ids[4] ? 4 : loaded == ids[5] ? 5 : loaded == ids[6] ? 6 : loaded == ids[7] ? 7
         : loaded == ids[8] ? 8 : loaded == ids[9] ? 9 : loaded == ids[10] ? 10 : -1;
-    // While the Beat FX has an effect that isn't printed here, the knob
-    // rests where the drawing has it.
+    // While the Beat FX has another effect, the knob rests where the print
+    // has it.
     property <int> shown: at >= 0 ? at : 2;
+    property <Sprite> art: PanelArt.fx-knob;
     property <float> drag-acc;
     property <length> last-y;
     function pick(i: int) {
@@ -318,27 +313,36 @@ component FxSelector inherits Rectangle {
     function step(by: int) {
         pick(at < 0 ? (by > 0 ? 0 : 10) : at + by);
     }
-    for b[i] in root.labels: TouchArea {
-        x: b.x;
-        y: b.y;
-        width: b.w;
-        height: b.h;
+    // The slot nearest a point, by its angle from the knob (clockwise from
+    // 12 o'clock).
+    pure function slot-at(px: length, py: length) -> int {
+        let a = atan2((px + root.x - root.art.cx) / 1px, (root.art.cy - py - root.y) / 1px) / 1deg;
+        let s = PanelArt.fx-slots;
+        a < (s[0] + s[1]) / 2 ? 0 : a < (s[1] + s[2]) / 2 ? 1 : a < (s[2] + s[3]) / 2 ? 2 : a < (s[3] + s[4]) / 2 ? 3
+            : a < (s[4] + s[5]) / 2 ? 4 : a < (s[5] + s[6]) / 2 ? 5 : a < (s[6] + s[7]) / 2 ? 6 : a < (s[7] + s[8]) / 2 ? 7
+            : a < (s[8] + s[9]) / 2 ? 8 : a < (s[9] + s[10]) / 2 ? 9 : 10
+    }
+    x: PanelArt.fx-plate.x;
+    y: PanelArt.fx-plate.y;
+    width: PanelArt.fx-plate.w;
+    height: PanelArt.fx-plate.h;
+    TouchArea {
         mouse-cursor: pointer;
-        clicked => { root.pick(i); }
+        clicked => { root.pick(root.slot-at(self.mouse-x, self.mouse-y)); }
     }
     knob := Rectangle {
-        x: 151.141px - 14px;
-        y: 63.098px - 14px;
+        x: root.art.cx - 14px - root.x;
+        y: root.art.cy - 14px - root.y;
         width: 28px;
         height: 28px;
         Image {
-            source: @image-url("panel/fx_knob.png");
-            x: 137.5px - knob.x;
-            y: 49.5px - knob.y;
-            width: 27.5px;
-            height: 27px;
-            transform-rotation: root.slots[root.shown];
-            transform-origin: { x: 151.141px - 137.5px, y: 63.098px - 49.5px };
+            source: root.art.img;
+            x: root.art.x - knob.x - root.x;
+            y: root.art.y - knob.y - root.y;
+            width: root.art.w;
+            height: root.art.h;
+            transform-rotation: PanelArt.fx-slots[root.shown] * 1deg;
+            transform-origin: { x: root.art.cx - root.art.x, y: root.art.cy - root.art.y };
         }
         fs := FocusScope {
             accessible-role: slider;
@@ -385,6 +389,7 @@ component FxSelector inherits Rectangle {
 component BrowserWheel inherits Rectangle {
     property <int> move-index: Controls.resolve("[Library]", "MoveVertical");
     property <int> go-index: Controls.resolve("[Library]", "GoToItem");
+    property <Sprite> art: PanelArt.browser-cap;
     property <angle> turn;
     property <float> drag-acc;
     property <length> last-y;
@@ -396,18 +401,18 @@ component BrowserWheel inherits Rectangle {
     function go() {
         Controls.set-value(go-index, Controls.value(go-index, Controls.tick) + 1);
     }
-    x: 152.12px - 32.6px;
-    y: 391.793px - 32.6px;
-    width: 65.2px;
-    height: 65.2px;
+    x: PanelArt.browser.x;
+    y: PanelArt.browser.y;
+    width: PanelArt.browser.w;
+    height: PanelArt.browser.h;
     Image {
-        source: @image-url("panel/browser_cap.png");
-        x: 139px - root.x;
-        y: 379px - root.y;
-        width: 26px;
-        height: 26px;
+        source: root.art.img;
+        x: root.art.x - root.x;
+        y: root.art.y - root.y;
+        width: root.art.w;
+        height: root.art.h;
         transform-rotation: root.turn;
-        transform-origin: { x: 152.12px - 139px, y: 391.793px - 379px };
+        transform-origin: { x: root.art.cx - root.art.x, y: root.art.cy - root.art.y };
     }
     if touch.pressed: Rectangle {
         border-radius: self.width / 2;
@@ -462,28 +467,31 @@ component BrowserWheel inherits Rectangle {
 // with their kill lights, FILTER | FX and ON.
 component Channel inherits Rectangle {
     in property <int> deck;
+    property <bool> b: deck == 1;
     property <string> ch: "[Channel" + (deck + 1) + "]";
     property <string> eq: "[EqualizerRack1_" + ch + "_Effect1]";
     property <string> quick: "[QuickEffectRack1_" + ch + "]";
-    property <string> letter: deck == 0 ? "A" : "B";
-    property <bool> b: deck == 1;
+    property <string> letter: b ? "B" : "A";
     property <bool> clipping: Controls.value(Controls.resolve(ch, "PeakIndicator"), Controls.tick) > 0;
     property <int> on-index: Controls.resolve(quick, "enabled");
     property <bool> fx-on: Controls.value(on-index, Controls.tick) > 0;
+    property <Sprite> level: b ? PanelArt.ptr-level-b : PanelArt.ptr-level-a;
+    property <Sprite> clip-art: b ? PanelArt.clip-b : PanelArt.clip-a;
+    property <Sprite> filter: b ? PanelArt.filter-b : PanelArt.filter-a;
+    property <Sprite> on: b ? PanelArt.on-b : PanelArt.on-a;
     // LEVEL: the channel's gain; CLIP lights while its peak is over full
     // scale.
     KnobSprite {
         group: root.ch; key: "pregain"; name: "LEVEL " + root.letter;
-        source: root.b ? @image-url("panel/ptr_level_b.png") : @image-url("panel/ptr_level_a.png");
-        img-x: root.b ? 230px : 49.5px; img-y: 48px; img-w: 22px; img-h: 22px;
-        cx: root.b ? 241.141px : 60.163px; cy: 59.185px; r: 11px;
+        source: root.level.img; img-x: root.level.x; img-y: root.level.y; img-w: root.level.w; img-h: root.level.h;
+        cx: root.level.cx; cy: root.level.cy; r: 11px;
     }
     if root.clipping: Image {
-        source: root.b ? @image-url("panel/clip_b.png") : @image-url("panel/clip_a.png");
-        x: root.b ? 229.5px : 48.5px; y: 79.5px; width: 22.5px; height: 10.5px;
+        source: root.clip-art.img; x: root.clip-art.x; y: root.clip-art.y; width: root.clip-art.w; height: root.clip-art.h;
     }
     Rectangle {
-        x: root.b ? 229.5px : 48.5px; y: 79.5px; width: 22.5px; height: 10.5px;
+        x: PanelArt.clip-boxes[root.deck].x; y: PanelArt.clip-boxes[root.deck].y;
+        width: PanelArt.clip-boxes[root.deck].w; height: PanelArt.clip-boxes[root.deck].h;
         accessible-role: text;
         accessible-label: "CLIP " + root.letter;
         accessible-value: root.clipping ? "on" : "off";
@@ -492,34 +500,25 @@ component Channel inherits Rectangle {
     // band plays; a press cuts it (button_parameter3, 2, 1), another brings
     // it back.
     for band[i] in ["HI", "MID", "LOW"]: Rectangle {
-        property <length> cy: [121.467px, 176.576px, 232.011px][i];
-        property <length> top: [106px, 161px, 216.5px][i];
+        property <Sprite> ptr: root.b ? [PanelArt.ptr-hi-b, PanelArt.ptr-mid-b, PanelArt.ptr-low-b][i] : [PanelArt.ptr-hi-a, PanelArt.ptr-mid-a, PanelArt.ptr-low-a][i];
+        property <Sprite> led: root.b ? [PanelArt.kill-hi-b, PanelArt.kill-mid-b, PanelArt.kill-low-b][i] : [PanelArt.kill-hi-a, PanelArt.kill-mid-a, PanelArt.kill-low-a][i];
+        property <PanelBox> led-box: root.b ? PanelArt.leds-b[i] : PanelArt.leds-a[i];
         property <string> kill: ["button_parameter3", "button_parameter2", "button_parameter1"][i];
         property <int> kill-index: Controls.resolve(root.eq, kill);
         property <bool> killed: Controls.value(kill-index, Controls.tick) > 0;
         KnobSprite {
             group: root.eq; key: ["parameter3", "parameter2", "parameter1"][i]; name: band + " " + root.letter;
-            source: root.b ? [@image-url("panel/ptr_hi_b.png"), @image-url("panel/ptr_mid_b.png"), @image-url("panel/ptr_low_b.png")][i]
-                : [@image-url("panel/ptr_hi_a.png"), @image-url("panel/ptr_mid_a.png"), @image-url("panel/ptr_low_a.png")][i];
-            img-x: root.b ? 226px : 44px; img-y: top; img-w: 31px; img-h: 31px;
-            cx: root.b ? 241.467px : 59.837px; cy: cy; r: 15.5px;
+            source: ptr.img; img-x: ptr.x; img-y: ptr.y; img-w: ptr.w; img-h: ptr.h;
+            cx: ptr.cx; cy: ptr.cy; r: 15.5px;
         }
         PanelKey {
             name: "Kill " + band + " " + root.letter;
             map-key: root.eq + "," + kill;
             toggle: true;
             lit: !killed;
-            corner: 5px;
-            lit-source: root.b ? [@image-url("panel/kill_hi_b.png"), @image-url("panel/kill_mid_b.png"), @image-url("panel/kill_low_b.png")][i]
-                : [@image-url("panel/kill_hi_a.png"), @image-url("panel/kill_mid_a.png"), @image-url("panel/kill_low_a.png")][i];
-            img-x: root.b ? [202px, 202.5px, 203px][i] : [77px, 77px, 77.5px][i];
-            img-y: root.b ? [108.5px, 163px, 217.5px][i] : [108px, 163px, 217.5px][i];
-            img-w: root.b ? [24px, 24px, 23px][i] : [24px, 24px, 23px][i];
-            img-h: root.b ? 23px : [25px, 23px, 23px][i];
-            x: (root.b ? [214.2px, 214.1px, 214.8px][i] : [88.4px, 88.4px, 88.7px][i]) - 5px;
-            y: [120.3px, 174.6px, 229.1px][i] - 5px;
-            width: 10px;
-            height: 10px;
+            corner: self.width / 2;
+            lit-source: led.img; img-x: led.x; img-y: led.y; img-w: led.w; img-h: led.h;
+            x: led-box.x; y: led-box.y; width: led-box.w; height: led-box.h;
             clicked => { Controls.set-value(kill-index, killed ? 0 : 1); }
         }
     }
@@ -527,16 +526,15 @@ component Channel inherits Rectangle {
     // switches it on and off.
     KnobSprite {
         group: root.quick; key: "super1"; name: "FILTER | FX " + root.letter;
-        source: root.b ? @image-url("panel/filter_b.png") : @image-url("panel/filter_a.png");
-        img-x: root.b ? 225px : 44px; img-y: 274px; img-w: 33.5px; img-h: 34px;
-        cx: root.b ? 241.793px : 60.815px; cy: 291.033px; r: 17px;
+        source: root.filter.img; img-x: root.filter.x; img-y: root.filter.y; img-w: root.filter.w; img-h: root.filter.h;
+        cx: root.filter.cx; cy: root.filter.cy; r: 17px;
         right-clicked => { cfx-menu.open(); }
     }
     cfx-menu := ColorFxMenu {
         deck: root.deck;
         left: root.b;
-        x: (root.b ? 241.793px : 60.815px) - 17px;
-        y: 302px;
+        x: root.filter.cx - 17px;
+        y: root.filter.cy + 12px;
         width: 34px;
         height: 0px;
     }
@@ -545,18 +543,16 @@ component Channel inherits Rectangle {
         map-key: root.quick + ",enabled";
         toggle: true;
         lit: root.fx-on;
-        lit-source: root.b ? @image-url("panel/on_b.png") : @image-url("panel/on_a.png");
-        img-x: root.b ? 217px : 35.5px; img-y: 314.5px; img-w: root.b ? 50.5px : 52px; img-h: 34.5px;
-        x: root.b ? 226px : 44.7px;
-        y: 323.5px;
-        width: 33.5px;
-        height: 16.3px;
+        lit-source: root.on.img; img-x: root.on.x; img-y: root.on.y; img-w: root.on.w; img-h: root.on.h;
+        x: PanelArt.on-keys[root.deck].x; y: PanelArt.on-keys[root.deck].y;
+        width: PanelArt.on-keys[root.deck].w; height: PanelArt.on-keys[root.deck].h;
         clicked => { Controls.set-value(root.on-index, root.fx-on ? 0 : 1); }
     }
 }
 
 // The whole panel. Its callbacks are the library keys that need the main
-// window (the browser and its side panel).
+// window (the browser and its side panel). The first key (printed SOUCE)
+// shows or hides the grid editor.
 export component PanelMixer inherits Rectangle {
     callback browse();
     callback tag-list();
@@ -580,25 +576,18 @@ export component PanelMixer inherits Rectangle {
     Rectangle {
         x: 0px;
         y: max(0px, (root.height - self.height) / 2);
-        width: 300px;
-        height: 449.5px;
+        width: PanelArt.plate.w;
+        height: PanelArt.plate.h;
         Image {
-            source: @image-url("panel/plate.png");
-            width: 300px;
-            height: 449.5px;
+            source: PanelArt.plate.img;
+            width: PanelArt.plate.w;
+            height: PanelArt.plate.h;
         }
-        // The library keys: GRID, BROWSE, TAG LIST, PLAY LIST, BUSCAR, MENU.
-        for b[i] in ["GRID", "BROWSE", "TAG LIST", "PLAY LIST", "BUSCAR", "MENU"]: PanelKey {
-            name: i == 0 ? @tr("Show or hide grid editor") : b;
+        for name[i] in ["SOUCE", "BROWSE", "TAG LIST", "PLAY LIST", "BUSCAR", "MENU"]: PanelKey {
+            name: i == 0 ? @tr("Show or hide grid editor") : name;
             map-key: i == 0 ? "[Library],ToggleGridEditor" : "";
-            toggle: i == 0;
-            lit: i == 0 && GridEditorUi.shown;
-            lit-source: @image-url("panel/grid_lit.png");
-            img-x: 13px; img-y: 8.5px; img-w: 42px; img-h: 21px;
-            x: [12.72px, 59.84px, 106.3px, 153.26px, 199.24px, 245.54px][i];
-            y: 9.78px;
-            width: 40.76px;
-            height: 18.26px;
+            x: PanelArt.top-keys[i].x; y: PanelArt.top-keys[i].y;
+            width: PanelArt.top-keys[i].w; height: PanelArt.top-keys[i].h;
             clicked => {
                 if i == 0 { GridEditorUi.shown = !GridEditorUi.shown; }
                 if i == 1 { root.browse(); }
@@ -611,69 +600,46 @@ export component PanelMixer inherits Rectangle {
         Channel { deck: 0; }
         Channel { deck: 1; }
         FxSelector { }
-        MeterColumn {
-            key: "VuMeterL";
-            source: @image-url("panel/meter_l.png");
-            x: 136px; y: 113px; width: 6px; height: 129.5px;
-            accessible-label: "LEVEL L";
-        }
-        MeterColumn {
-            key: "VuMeterR";
-            source: @image-url("panel/meter_r.png");
-            x: 158.5px; y: 113px; width: 6px; height: 129.5px;
-            accessible-label: "LEVEL R";
-        }
+        MeterColumn { key: "VuMeterL"; lit: PanelArt.meter-l; accessible-label: "LEVEL L"; }
+        MeterColumn { key: "VuMeterR"; lit: PanelArt.meter-r; accessible-label: "LEVEL R"; }
         // Headphone cue: A and B, each on its own (both can be on).
-        PanelKey {
-            name: "Cue A";
-            map-key: "[Channel1],pfl";
+        for side[i] in ["A", "B"]: PanelKey {
+            property <Sprite> lit-art: i == 0 ? PanelArt.cue-a : PanelArt.cue-b;
+            name: "Cue " + side;
+            map-key: i == 0 ? "[Channel1],pfl" : "[Channel2],pfl";
             toggle: true;
-            lit: root.cue-a;
-            corner: 7.5px;
-            lit-source: @image-url("panel/cue_a.png");
-            img-x: 99px; img-y: 256px; img-w: 25.5px; img-h: 24px;
-            x: 111.7px - 7.5px; y: 267.9px - 7.5px; width: 15px; height: 15px;
-            clicked => { Controls.set-value(root.pfl-a, root.cue-a ? 0 : 1); }
+            lit: i == 0 ? root.cue-a : root.cue-b;
+            corner: self.width / 2;
+            lit-source: lit-art.img; img-x: lit-art.x; img-y: lit-art.y; img-w: lit-art.w; img-h: lit-art.h;
+            x: PanelArt.cue-keys[i].x; y: PanelArt.cue-keys[i].y;
+            width: PanelArt.cue-keys[i].w; height: PanelArt.cue-keys[i].h;
+            clicked => {
+                if i == 0 {
+                    Controls.set-value(root.pfl-a, root.cue-a ? 0 : 1);
+                } else {
+                    Controls.set-value(root.pfl-b, root.cue-b ? 0 : 1);
+                }
+            }
         }
-        PanelKey {
-            name: "Cue B";
-            map-key: "[Channel2],pfl";
-            toggle: true;
-            lit: root.cue-b;
-            corner: 7.5px;
-            lit-source: @image-url("panel/cue_b.png");
-            img-x: 179.5px; img-y: 255.5px; img-w: 24px; img-h: 25.5px;
-            x: 191.4px - 7.5px; y: 268px - 7.5px; width: 15px; height: 15px;
-            clicked => { Controls.set-value(root.pfl-b, root.cue-b ? 0 : 1); }
-        }
-        // LOAD A and LOAD B: the selected track to deck A or B, as a
-        // controller's load buttons (`[ChannelN],LoadSelectedTrack`, which
-        // keeps Settings › Decks' protection of a playing deck).
+        // The arrow keys: LOAD A and LOAD B, the selected track to deck A or
+        // B, as a controller's load buttons (`[ChannelN],LoadSelectedTrack`,
+        // which keeps Settings › Decks' protection of a playing deck).
         for side[i] in ["A", "B"]: PanelKey {
             property <int> load-index: Controls.resolve(i == 0 ? "[Channel1]" : "[Channel2]", "LoadSelectedTrack");
             name: "LOAD " + side;
             map-key: (i == 0 ? "[Channel1]" : "[Channel2]") + ",LoadSelectedTrack";
-            x: [98.48px, 168.26px][i];
-            y: 321.2px;
-            width: 37.83px;
-            height: 19.57px;
+            x: PanelArt.load-keys[i].x; y: PanelArt.load-keys[i].y;
+            width: PanelArt.load-keys[i].w; height: PanelArt.load-keys[i].h;
             clicked => { Controls.set-value(load-index, Controls.value(load-index, Controls.tick) + 1); }
         }
-        FaderSprite {
-            group: "[Channel1]";
-            name: @tr("Channel A volume");
-            source: @image-url("panel/fader_a.png");
-            img-x: 40.5px; img-y: 383.5px; img-w: 41.5px; img-h: 21.5px;
-            travel-top: 354.78px; travel-bottom: 434.02px; rest: 394.4px;
-            x: 34.24px; y: 346.3px; width: 53.8px; height: 96.52px;
-        }
-        FaderSprite {
-            group: "[Channel2]";
-            name: @tr("Channel B volume");
-            source: @image-url("panel/fader_b.png");
-            img-x: 223px; img-y: 383.5px; img-w: 40.5px; img-h: 21.5px;
-            travel-top: 354.78px; travel-bottom: 434.02px; rest: 394.4px;
-            x: 215.54px; y: 346.3px; width: 53.8px; height: 96.52px;
+        for side[i] in ["A", "B"]: FaderSprite {
+            property <Sprite> cap: i == 0 ? PanelArt.fader-a : PanelArt.fader-b;
+            group: i == 0 ? "[Channel1]" : "[Channel2]";
+            name: i == 0 ? @tr("Channel A volume") : @tr("Channel B volume");
+            source: cap.img; img-x: cap.x; img-y: cap.y; img-w: cap.w; img-h: cap.h;
+            travel-top: PanelArt.fader-top; travel-bottom: PanelArt.fader-bottom; rest: PanelArt.fader-rest;
+            x: PanelArt.faders[i].x; y: PanelArt.faders[i].y;
+            width: PanelArt.faders[i].w; height: PanelArt.faders[i].h;
         }
         BrowserWheel { }
     }

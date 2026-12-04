@@ -1,10 +1,9 @@
-"""Builds the PanelMixer artwork from the reference drawing (ref.png, 920x1378).
+"""Builds the PanelMixer artwork from the reference print (ref.png, 882x1332).
 
 Splits it into a static plate (the panel surface, print and every control in
 its resting or "off" state) and sprites for the parts that move or light up:
 knob pointers and caps that rotate, fader caps that slide, lights that turn
-on. Labels that change (GRID, the real Beat FX names) are erased and set
-again in Roboto, matched to the drawing's lettering.
+on. Nothing printed is changed: every label is the print's own.
 
 Everything is cut at the drawing's size, then scaled by K for the app
 (the mixer is 300 px wide; assets at 2x = 600 px).
@@ -39,7 +38,7 @@ def inpaint(img, mask, r=4):
 
 # The panel's grain, for filling where something is taken off: the
 # drawing's fine texture from a clean patch, over a smooth fill.
-_clean = ref[760:1050, 20:84]
+_clean = ref[760:1000, 20:84]
 GRAIN = _clean - cv2.GaussianBlur(_clean, (0, 0), 4)
 
 
@@ -119,9 +118,9 @@ def crop_disc(src, cx, cy, r, angle=0.0):
 # knob under it stays on the plate.
 KNOBS = {
     # name: centre x, y, ring radius, pointer reach
-    "level_a": (184, 181, 31, 30), "level_b": (739, 181, 31, 30),
-    "hi_a": (183, 372, 45, 44), "mid_a": (183, 541, 45, 44), "low_a": (183, 711, 45, 44),
-    "hi_b": (740, 372, 45, 44), "mid_b": (740, 541, 45, 44), "low_b": (740, 711, 45, 44),
+    "level_a": (177, 178, 30, 30), "level_b": (710, 178, 30, 30),
+    "hi_a": (177, 361, 45, 42), "mid_a": (177, 522, 45, 42), "low_a": (177, 688, 45, 42),
+    "hi_b": (711, 361, 45, 42), "mid_b": (711, 522, 45, 42), "low_b": (711, 688, 45, 42),
 }
 for name, (cx, cy, R, reach) in KNOBS.items():
     band = (np.abs(xx - cx) <= 5) & (yy <= cy + 5) & (yy >= cy - reach)
@@ -149,30 +148,31 @@ for name, (cx, cy, R, reach) in KNOBS.items():
                 {"cx": round((cx + 0.5) * K / 2, 3), "cy": round((cy + 0.5) * K / 2, 3)}, keep_box=True)
 
 # FILTER | FX: the whole knurled cap turns.
-for name, (cx, cy, r, ang) in {"filter_a": (186, 892, 49, -8.6), "filter_b": (741, 892, 49, -11.7)}.items():
+for name, (cx, cy, r, ang) in {"filter_a": (183, 853, 47, -9.0), "filter_b": (716, 853, 47, -7.5)}.items():
     rgba, x0, y0, s = crop_disc(ref, cx, cy, r, ang)
     save_sprite(name, rgba, x0, y0, {"cx": round((cx + 0.5) * K / 2, 3), "cy": round((cy + 0.5) * K / 2, 3)}, keep_box=True)
 
 # The Beat FX selector knob turns whole, from its slot.
-FXC = (463, 193)
-rgba, x0, y0, s = crop_disc(ref, FXC[0], FXC[1], 39, -80.5)
+FXC = (452, 194)
+rgba, x0, y0, s = crop_disc(ref, FXC[0], FXC[1], 38, -74.0)
 save_sprite("fx_knob", rgba, x0, y0, {"cx": round((FXC[0] + 0.5) * K / 2, 3), "cy": round((FXC[1] + 0.5) * K / 2, 3)}, keep_box=True)
-meta["fx_slots"] = [-128.6, -104.0, -82.0, -55.0, -32.0, -6.0, 15.6, 37.6, 59.8, 80.7, 101.8]
+meta["fx_slots"] = [-120.3, -97.5, -76.2, -54.9, -33.4, -11.2, 9.1, 28.3, 51.4, 74.0, 98.2]
+meta["fx_drawn"] = -74.0
 
 # The BROWSER wheel's metal cap turns as it steps.
-rgba, x0, y0, s = crop_disc(ref, 466, 1201, 37, 0)
-save_sprite("browser_cap", rgba, x0, y0, {"cx": round((466 + 0.5) * K / 2, 3), "cy": round((1201 + 0.5) * K / 2, 3)}, keep_box=True)
+rgba, x0, y0, s = crop_disc(ref, 448, 1156, 33, 0)
+save_sprite("browser_cap", rgba, x0, y0, {"cx": round((448 + 0.5) * K / 2, 3), "cy": round((1156 + 0.5) * K / 2, 3)}, keep_box=True)
 
 # ---------------------------------------------------------------- faders
 # Caps slide; under them the plate shows the slot and the scale's lines,
 # copied from three lines higher up.
-for name, (x0, x1) in {"fader_a": (128, 250), "fader_b": (684, 804)}.items():
-    y0, y1 = 1180, 1240
+for name, (x0, x1) in {"fader_a": (124, 241), "fader_b": (657, 774)}.items():
+    y0, y1 = 1136, 1196
     cap = ref[y0:y1, x0:x1]
     save_sprite(name, np.dstack([cap, np.full(cap.shape[:2], 255.0)]), x0, y0,
-                {"travel_top": round(1088 * K / 2, 2), "travel_bottom": round(1331 * K / 2, 2),
-                 "rest": round(1209.5 * K / 2, 2)})
-    plate[y0:y1, x0 - 4:x1 + 4] = ref[y0 - 73:y1 - 73, x0 - 4:x1 + 4]
+                {"travel_top": round(1050 * K / 2, 3), "travel_bottom": round(1283 * K / 2, 3),
+                 "rest": round(1166.5 * K / 2, 3)})
+    plate[y0:y1, x0 - 4:x1 + 4] = ref[y0 - 70:y1 - 70, x0 - 4:x1 + 4]
 
 # ---------------------------------------------------------------- lights
 def hsv_scale(rgb, v, s):
@@ -201,8 +201,8 @@ def lens(size, r, lit):
     return cv2.resize(img, (size, size), interpolation=cv2.INTER_AREA)
 
 
-LEDS = {"kill_hi_a": (271, 369), "kill_mid_a": (271, 535.5), "kill_low_a": (272, 702.5),
-        "kill_hi_b": (657, 368), "kill_mid_b": (656.5, 535.5), "kill_low_b": (658.5, 702.5)}
+LEDS = {"kill_hi_a": (261.5, 358.5), "kill_mid_a": (261.5, 519), "kill_low_a": (261.5, 679),
+        "kill_hi_b": (632, 358.5), "kill_mid_b": (631.5, 519), "kill_low_b": (633, 679)}
 for name, (cx, cy) in LEDS.items():
     R = 34
     xi, yi = int(cx - R), int(cy - R)
@@ -225,7 +225,7 @@ for name, (cx, cy) in LEDS.items():
     plate[yi:yi + s, xi:xi + s] = patch * (1 - al) + l[..., :3] * al
 
 # ON: lit in the drawing; the plate gets it off.
-for name, (x0, y0, x1, y1) in {"on_a": (137, 992, 240, 1042), "on_b": (693, 992, 793, 1042)}.items():
+for name, (x0, y0, x1, y1) in {"on_a": (133, 958, 231, 1006), "on_b": (666, 958, 763, 1006)}.items():
     p = 28
     X0, Y0, X1, Y1 = x0 - p, y0 - p, x1 + p, y1 + p
     lit = ref[Y0:Y1, X0:X1]
@@ -252,7 +252,7 @@ for name, (x0, y0, x1, y1) in {"on_a": (137, 992, 240, 1042), "on_b": (693, 992,
     plate = np.where(face[..., None], off, plate)
 
 # Headphone A / B.
-for name, (cx, cy) in {"cue_a": (342.5, 821.5), "cue_b": (587, 822)}.items():
+for name, (cx, cy) in {"cue_a": (330, 794), "cue_b": (565, 794)}.items():
     R = 36
     xi, yi = int(cx - R), int(cy - R)
     s = 2 * R + 1
@@ -272,8 +272,8 @@ for name, (cx, cy) in {"cue_a": (342.5, 821.5), "cue_b": (587, 822)}.items():
     plate = np.where(face[..., None], off, plate)
 
 # CLIP: unlit in the drawing; the sprite is it lit.
-for name, cx in {"clip_a": 183, "clip_b": 738}.items():
-    x0, x1, y0, y1 = cx - 30, cx + 31, 248, 272
+for name, cx in {"clip_a": 177, "clip_b": 709}.items():
+    x0, x1, y0, y1 = cx - 29, cx + 30, 242, 266
     c = ref[y0:y1, x0:x1].copy()
     hsv = cv2.cvtColor(c.astype(np.uint8), cv2.COLOR_RGB2HSV).astype(np.float32)
     red = ((hsv[..., 0] < 10) | (hsv[..., 0] > 170)) & (hsv[..., 1] > 90)
@@ -287,8 +287,8 @@ for name, cx in {"clip_a": 183, "clip_b": 738}.items():
 # LEVEL meter: lit in the drawing; the plate gets it dark, and each cell
 # lights from its own sprite.
 cells = {}
-for side, (x0, x1) in {"l": (421, 434), "r": (490, 503)}.items():
-    col = ref[348:742, x0:x1]
+for side, (x0, x1) in {"l": (404, 419), "r": (470, 485)}.items():
+    col = ref[340:716, x0:x1]
     hsv = cv2.cvtColor(col.astype(np.uint8), cv2.COLOR_RGB2HSV).astype(np.float32)
     seg = (hsv[..., 1] > 90) & (hsv[..., 2] > 70)
     # Cells: runs of bright rows down the column's middle (the gaps between
@@ -303,12 +303,12 @@ for side, (x0, x1) in {"l": (421, 434), "r": (490, 503)}.items():
             while y < len(rows) and rows[y]:
                 y += 1
             if y - s0 >= 4:
-                runs.append((348 + s0, 348 + y))
+                runs.append((340 + s0, 340 + y))
         y += 1
     dark = col.copy()
     dark = np.where(seg[..., None], hsv_scale(col, 0.22, 0.8), col)
-    plate[348:742, x0:x1] = dark
-    save_sprite(f"meter_{side}", np.dstack([col, np.full(col.shape[:2], 255.0)]), x0, 348)
+    plate[340:716, x0:x1] = dark
+    save_sprite(f"meter_{side}", np.dstack([col, np.full(col.shape[:2], 255.0)]), x0, 340)
     cells[side] = runs
 meta["meter_cells"] = {k: [[round(a * K / 2, 2), round(b * K / 2, 2), (a + b) / 2] for a, b in v] for k, v in cells.items()}
 
@@ -335,43 +335,6 @@ def set_text(img, text, size, anchor_x, cy, align, wght=600, wdth=100, color=(23
     sub = img[Y0:Y0 + h, X0:X0 + w]
     img[Y0:Y0 + h, X0:X0 + w] = sub * (1 - m[..., None]) + np.array(color, np.float32) * m[..., None]
 
-
-# Beat FX names: the ones the engine has, where the drawing differs.
-for (x0, y0, x1, y1) in [(402, 112, 460, 131), (499, 132, 551, 152), (322, 175, 411, 195),
-                         (521, 175, 602, 195), (524, 198, 575, 217), (362, 218, 416, 238)]:
-    m = np.zeros((H, W), bool)
-    m[y0:y1, x0:x1] = True
-    m &= luma(ref) > 70
-    m = cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8), iterations=1) > 0
-    plate = np.where(m[..., None], inpaint(plate, m, 4), plate)
-FX_SIZE = 15.5
-set_text(plate, "GATE", FX_SIZE, 431, 121.5, "center")
-set_text(plate, "PHASER", FX_SIZE, 503, 142.5, "left")
-set_text(plate, "ECHO OUT", FX_SIZE, 409, 185, "right")
-set_text(plate, "BRAKE", FX_SIZE, 525, 184.5, "left")
-set_text(plate, "REV ROLL", 14.5, 528, 207.5, "left", wdth=76)
-set_text(plate, "TAPE ECHO", FX_SIZE, 414, 228, "right")
-
-# GRID in the first library key.
-gx0, gx1, gy0, gy1 = 66, 138, 45, 69
-src_col = plate[gy0:gy1, 58:62].mean(1, keepdims=True)
-plate[gy0:gy1, gx0:gx1] = np.repeat(src_col, gx1 - gx0, axis=1)
-set_text(plate, "GRID", 19.7, 101.5, 56.5, "center", wght=600, wdth=78)
-# The lit GRID key, for while the grid editor shows.
-bx0, by0, bx1, by1 = 40, 30, 165, 86
-key = plate[by0:by1, bx0:bx1].copy()
-L = luma(key)
-txt = L > 170
-tint = key * 0.55 + np.array([40, 80, 170], np.float32) * 0.45
-tint = np.where(txt[..., None], np.array([255, 255, 255], np.float32), tint)
-save_sprite("grid_lit", np.dstack([tint, np.full(key.shape[:2], 255.0)]), bx0, by0)
-
-# EQ / ISO: gone, the panel's grain laid where it was.
-for (x0, x1) in [(60, 123), (797, 892)]:
-    m = np.zeros((H, W), bool)
-    m[338:728, x0:x1] = True
-    bright = cv2.dilate((luma(ref) > 70).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
-    plate = fill_bg(plate, m, 40, bright & ~m)
 
 out = Image.fromarray(np.clip(plate, 0, 255).astype(np.uint8), "RGB")
 # out.save("plate_full.png")  # the plate at the drawing's size, to look at

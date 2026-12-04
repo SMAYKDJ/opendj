@@ -130,15 +130,15 @@ faixa.
   dois sentidos) ou em dois botões.
 
 **Mixer** (2-Deck): um painel de dois canais (A e B) de 300 px de largura,
-feito a partir do desenho de referência (920 × 1378): a arte é a do
-desenho, separada em placa e peças que se mexem (ponteiros, caps, luzes);
-veja `tools/panel_mixer/README.md`. Tudo funciona com mouse,
-toque e teclado: Tab chega ao controle; as setas giram ou movem (Shift para
-passos finos); Home volta ao padrão; Espaço ou Enter apertam os botões.
+idêntico ao print de referência (`tools/panel_mixer/ref.png`): a arte é a
+do próprio print, separada em placa e peças que se mexem ou acendem
+(ponteiros, caps, luzes); veja `tools/panel_mixer/README.md`. Tudo funciona
+com mouse, toque e teclado: Tab chega ao controle; as setas giram ou movem
+(Shift para passos finos); Home volta ao padrão; Espaço ou Enter apertam.
 
 | Controle | O que faz de verdade |
 |---|---|
-| GRID | Abre e fecha o editor de grid debaixo dos decks (mapeável) |
+| SOUCE (1º botão) | Abre e fecha o editor de grid (mapeável) |
 | BROWSE | Põe o foco na lista de músicas |
 | TAG LIST / PLAY LIST | Abrem as abas Shortlist e Playlist da lateral |
 | BUSCAR | Põe o cursor na busca |
@@ -149,10 +149,10 @@ passos finos); Home volta ao padrão; Espaço ou Enter apertam os botões.
 | Luzes azuis | Acesas = banda tocando; clicar corta a banda (kill) |
 | FILTER \| FX | Color FX do canal (botão direito escolhe qual) |
 | ON | Liga e desliga o FILTER \| FX |
-| Seletor do meio | Escolhe o efeito do Beat FX: Tape Echo, Echo, Echo Out, Spiral, Reverb, Gate, Flanger, Phaser, Roll, Brake, Rev Roll |
-| LEVEL (medidor) | Saída master real, L e R; o +15 da escala é o máximo (0 dBFS) |
+| Seletor do meio | Escolhe o efeito do Beat FX; cada posição impressa carrega um efeito real: DELAY = Tape Echo, ECHO = Echo, PING PONG = Echo Out, SPIRAL = Spiral, REVERB = Reverb, TRANS = Gate, FLANGER = Flanger, PITCH = Phaser, ROLL = Roll, VINYL BRAKE = Brake, HELIX = Rev Roll |
+| LEVEL (medidor) | Saída master real, L e R; o 15 da escala é o máximo (0 dBFS) |
 | A / B | CUE do fone de cada canal; dá para ligar os dois juntos |
-| LOAD A / LOAD B | Carrega a música selecionada no deck A ou B; respeita "Proteger decks tocando" |
+| ◀ / ▶ | Carregam a música selecionada no deck A ou B; respeitam "Proteger decks tocando" |
 | BROWSER | Girar percorre a coluna ativa; apertar abre ou entra |
 | Faders | Volume de cada canal |
 
