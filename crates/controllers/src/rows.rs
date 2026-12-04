@@ -174,6 +174,11 @@ impl Host for RowHost<'_> {
 }
 
 impl ScriptRows {
+    /// A mapping variable's value now (0 when unset).
+    pub(crate) fn var(&self, name: &str) -> f64 {
+        self.vars.get(name).copied().unwrap_or(0.0)
+    }
+
     /// Takes the mapping's script lights out of `outputs`; the rest stay
     /// for the usual control-driven lights.
     pub(crate) fn new(mapping: &Mapping, outputs: &mut Vec<Output>) -> Self {

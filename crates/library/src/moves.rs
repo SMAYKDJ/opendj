@@ -81,6 +81,17 @@ impl Library {
     /// from an earlier change of the same track is replaced. Returns the
     /// batch.
     pub fn change_stage(&mut self, changes: &[Change], stage: Stage) -> Result<i64, Error> {
+        self.log_moves(changes, Some(stage))
+    }
+
+    /// Moves tracks' files to other folders, each keeping its stage, as one
+    /// batch that [`Library::undo_batch`] can take back. The moves are
+    /// queued: make them with [`Library::apply_batch`]. Returns the batch.
+    pub fn relocate(&mut self, changes: &[Change]) -> Result<i64, Error> {
+        self.log_moves(changes, None)
+    }
+
+    fn log_moves(&mut self, changes: &[Change], stage: Option<Stage>) -> Result<i64, Error> {
         let tx = self.db.transaction()?;
         let batch: i64 = tx.query_row(
             "SELECT COALESCE(MAX(batch), 0) + 1 FROM file_moves",
@@ -106,9 +117,10 @@ impl Library {
                     continue;
                 };
                 drop_queued.execute([row])?;
-                set.execute(params![row, stage.name()])?;
+                let new = stage.map_or_else(|| old.clone(), |s| s.name().to_string());
+                set.execute(params![row, new])?;
                 let to = c.to.as_deref().map_or_else(|| path.clone(), path_text);
-                log.execute(params![batch, row, path, to, old, stage.name(), now()])?;
+                log.execute(params![batch, row, path, to, old, new, now()])?;
             }
         }
         tx.commit()?;
@@ -328,6 +340,38 @@ fn move_file(from: &Path, to: &Path) -> io::Result<()> {
 mod tests {
     use super::*;
     use crate::tests::file_track;
+
+    #[test]
+    fn relocating_moves_the_file_and_keeps_the_stage() {
+        let tmp = std::env::temp_dir().join(format!("opendj-relocate-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let from = tmp.join("Techno/a.mp3");
+        std::fs::create_dir_all(from.parent().unwrap()).unwrap();
+        std::fs::write(&from, b"x").unwrap();
+        let (mut lib, ids) = library_with(&[&from]);
+        lib.db
+            .execute("UPDATE tracks SET stage = 'collection'", [])
+            .unwrap();
+        let to = tmp.join("Psy-Trance/a.mp3");
+        let batch = lib
+            .relocate(&[Change {
+                track: ids[0],
+                to: Some(to.clone()),
+            }])
+            .unwrap();
+        let r = lib.apply_batch(batch).unwrap();
+        assert_eq!(r.moved, 1);
+        assert!(to.exists() && !from.exists());
+        let (path, stage): (String, String) = lib
+            .db
+            .query_row("SELECT path, stage FROM tracks", [], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap();
+        assert_eq!((Path::new(&path), stage.as_str()), (to.as_path(), "collection"));
+        // Undo puts it back.
+        lib.undo_batch(batch).unwrap();
+        assert!(from.exists() && !to.exists());
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
 
     fn library_with(paths: &[&Path]) -> (Library, Vec<usize>) {
         let mut lib = Library::in_memory().unwrap();

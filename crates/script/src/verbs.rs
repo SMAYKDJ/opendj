@@ -381,7 +381,7 @@ pub static VERBS: &[Verb] = &[
         App,
         TakesDeck::No,
         &[],
-        "Add the tracks picked in the browser to the end of the Sidelist",
+        "Add the tracks picked in the browser to the end of the Shortlist",
     ),
     def(
         "show_info",
@@ -389,6 +389,13 @@ pub static VERBS: &[Verb] = &[
         TakesDeck::No,
         &[],
         "Open the side panel's Info tab on the track picked in the browser",
+    ),
+    def(
+        "analyze",
+        App,
+        TakesDeck::No,
+        &[],
+        "Analyze the tracks picked in the browser for tempo, key and beat grid",
     ),
     def(
         "expand_browser",

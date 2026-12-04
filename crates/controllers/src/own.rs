@@ -36,7 +36,15 @@ impl OwnMapping {
         let mut m = self.mapping.clone();
         m.name = self.name.clone();
         m.based_on = (!self.based_on.is_empty()).then(|| self.based_on.clone());
-        m.write(&path(dir, &self.id))
+        m.write(&path(dir, &self.id))?;
+        // A copy where the DJ keeps it (see `set_backup_dir`); a failure
+        // there leaves the mapping saved all the same.
+        if let Some(backup) = backup_dir() {
+            if std::fs::create_dir_all(&backup).is_ok() {
+                let _ = m.write(&path(&backup, &self.id));
+            }
+        }
+        Ok(())
     }
 }
 
@@ -137,6 +145,30 @@ pub fn save_new(
     };
     m.write(dir)?;
     Ok(m)
+}
+
+static BACKUP: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
+
+/// Where a copy of every own mapping is written each time it is saved, so
+/// a reinstall (or a lost settings folder) doesn't take it away.
+pub fn set_backup_dir(dir: Option<PathBuf>) {
+    *BACKUP.lock().unwrap_or_else(|e| e.into_inner()) = dir;
+}
+
+fn backup_dir() -> Option<PathBuf> {
+    BACKUP.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// Copies every own mapping in `dir` to the backup folder, for those saved
+/// before backups began.
+pub fn back_up_all(dir: &Path) {
+    let Some(backup) = backup_dir() else { return };
+    if std::fs::create_dir_all(&backup).is_err() {
+        return;
+    }
+    for m in all(dir) {
+        let _ = std::fs::copy(path(dir, &m.id), path(&backup, &m.id));
+    }
 }
 
 /// Writes `m` back after a change to it.

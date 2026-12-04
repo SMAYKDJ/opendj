@@ -6,6 +6,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+arboard = "3"
 base64 = "0.22"
 chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 getrandom = "0.4"
@@ -18,16 +19,22 @@ opendj-control = { path = "../control" }
 opendj-controllers = { path = "../controllers" }
 opendj-script = { path = "../script" }
 opendj-engine = { path = "../engine" }
+# The Session: openDJ Studio's clips on a channel of their own, without
+# Ableton Link (it follows the master deck).
+opendj-studio-engine = { path = "../studio-engine", default-features = false }
 rtrb = "0.4"
-opendj-library = { version = "0.8.0", path = "../library" }
+opendj-library = { version = "0.9.5", path = "../library" }
 opendj-export = { path = "../export" }
 opendj-plugins = { path = "../plugins" }
+opendj-live = { path = "../live" }
 opendj-remote = { path = "../remote" }
 opendj-osc = { path = "../osc" }
+opus = "0.4"
 # Bonjour: tablets find the OSC port on the network.
 md5 = "0.8"
 mdns-sd = "0.21"
 opendj-waveform = { path = "../waveform" }
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha1 = "0.11"
 sha2 = "0.11"
@@ -73,7 +80,7 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["std
 [target.'cfg(windows)'.dependencies]
 # The system's own Open dialog (macOS and Linux ask osascript and zenity).
 rfd = { version = "0.17", default-features = false }
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Media", "Win32_System_Console", "Win32_System_Diagnostics_Debug", "Win32_System_Kernel", "Win32_System_LibraryLoader", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Media", "Win32_Security", "Win32_System_Console", "Win32_System_Diagnostics_Debug", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Kernel", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
 
 [build-dependencies]
 slint-build = "~1.18"
@@ -84,3 +91,9 @@ winresource = { version = "0.1", default-features = false }
 
 [dev-dependencies]
 hound = "3"
+
+[features]
+# Experimental: list Pure Data patches from the Pd folder as effects and
+# instruments. Needs the plugin helper built with its `pd` feature:
+# `cargo build -p opendj-plugin-host --features pd`.
+pd = []

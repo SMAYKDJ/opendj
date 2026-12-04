@@ -239,6 +239,23 @@ pub fn destination(
         .find(|p| p == path || !taken(p))
 }
 
+/// Where `path` goes when it moves into the folder `dir`, under its own
+/// name, with " (2)", " (3)"… added when `taken` says the name is used.
+pub fn destination_in(dir: &Path, path: &Path, taken: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+    let name = path.file_name()?.to_string_lossy().into_owned();
+    let first = dir.join(&name);
+    if first == path || !taken(&first) {
+        return Some(first);
+    }
+    let (stem, ext) = match name.rsplit_once('.') {
+        Some((s, e)) if !s.is_empty() => (s.to_string(), format!(".{e}")),
+        _ => (name.clone(), String::new()),
+    };
+    (2..1000)
+        .map(|n| dir.join(format!("{stem} ({n}){ext}")))
+        .find(|p| p == path || !taken(p))
+}
+
 /// Where an album moves to in the albums folder: `Artist/Album`, with
 /// " (2)" and so on after the album when a folder of that name is
 /// `taken`. None without an album name.

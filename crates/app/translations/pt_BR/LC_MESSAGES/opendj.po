@@ -1,0 +1,2586 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt_BR\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Grid type"
+msgstr "Tipo de grid"
+
+msgid "BPM"
+msgstr "BPM"
+
+msgid "Downbeat"
+msgstr "Tempo 1"
+
+msgid "Anchor"
+msgstr "Âncora"
+
+msgid "Grid"
+msgstr "Grid"
+
+msgid "Reset"
+msgstr "Restaurar"
+
+msgid "Tap"
+msgstr "Tap"
+
+msgid "Set"
+msgstr "Fixar"
+
+msgid "Add"
+msgstr "Nova"
+
+msgid "Clear"
+msgstr "Limpar"
+
+msgid "Auto"
+msgstr "Auto"
+
+msgid "Fixed"
+msgstr "Fixo"
+
+msgid "Flexible"
+msgstr "Flexível"
+
+msgid "Grid Editor"
+msgstr "Editor de grid"
+
+msgid "Put back the grid analysis found"
+msgstr "Volta ao grid que a análise encontrou"
+
+msgid "Tap along to set the tempo  (T)"
+msgstr "Bata junto para marcar o andamento  (T)"
+
+msgid "Half the tempo"
+msgstr "Metade do andamento"
+
+msgid "Double the tempo"
+msgstr "Dobro do andamento"
+
+msgid "Make the beat at the play line bar 1  (B)"
+msgstr "Faz da batida na agulha o tempo 1 do compasso  (B)"
+
+msgid "Bar 1 a beat earlier"
+msgstr "Tempo 1 uma batida antes"
+
+msgid "Bar 1 a beat later"
+msgstr "Tempo 1 uma batida depois"
+
+msgid "Add an anchor here, where the tempo changes"
+msgstr "Adiciona uma âncora aqui, onde o andamento muda"
+
+msgid "Remove the anchor here"
+msgstr "Remove a âncora daqui"
+
+msgid "Move the nearest anchor earlier"
+msgstr "Move a âncora mais próxima para trás"
+
+msgid "Move the nearest anchor later"
+msgstr "Move a âncora mais próxima para frente"
+
+msgid "Put a beat at the play line"
+msgstr "Põe uma batida na agulha"
+
+msgid "No grid, for a track with no steady beat (Undo or Reset brings it back)"
+msgstr "Sem grid, para faixa sem batida constante (Desfazer ou Restaurar traz de volta)"
+
+msgid "Nudge the grid earlier  ([)"
+msgstr "Empurra o grid para trás  ([)"
+
+msgid "Nudge the grid later  (])"
+msgstr "Empurra o grid para frente  (])"
+
+msgid "MIDI MAP"
+msgstr "MAPEAR MIDI"
+
+msgid "MAPPING WIZARD"
+msgstr "ASSISTENTE DE MAPEAMENTO"
+
+msgid "Mapping wizard"
+msgstr "Assistente de mapeamento"
+
+msgid "Done"
+msgstr "Concluir"
+
+msgid "Click a control on screen, then move one on the {}."
+msgstr "Clique em um controle na tela e depois mova um no {}."
+
+msgid "Now press or move a control on the {}. Click it again on screen to remove its mapping."
+msgstr "Agora aperte ou mova um controle no {}. Clique de novo nele na tela para remover o mapeamento."
+
+msgid "Plug in a controller to map its controls."
+msgstr "Conecte uma controladora para mapear os controles dela."
+
+msgid "Plug in a controller to map it."
+msgstr "Conecte uma controladora para mapeá-la."
+
+msgid "The {} has no mapping yet: the Mapping wizard makes one."
+msgstr "O {} ainda não tem mapeamento: o Assistente de mapeamento cria um."
+
+msgid "{} now does {}."
+msgstr "{} agora faz {}."
+
+msgid "Undone: {}."
+msgstr "Desfeito: {}."
+
+msgid "Couldn't save the mapping: {}"
+msgstr "Não foi possível salvar o mapeamento: {}"
+
+msgid "Couldn't make a mapping of your own."
+msgstr "Não foi possível criar um mapeamento seu."
+
+msgid "But in Settings › Controllers the {} is set to play another deck, so its deck 1 controls can reach deck 2 and its deck 2 controls another deck. Set it to \"As mapped\" to use the decks as mapped."
+msgstr "Mas em Configurações › Controllers o {} está configurado para tocar outro deck: os controles do deck 1 vão para o deck 2 e os do deck 2 para outro deck. Coloque em \"As mapped\" para usar os decks como mapeados."
+
+msgid "Preview"
+msgstr "Pré-escuta"
+
+msgid "Mixer"
+msgstr "Mixer"
+
+msgid "Controller"
+msgstr "Controladora"
+
+msgid "View"
+msgstr "Visualização"
+
+msgid "Automix"
+msgstr "Automix"
+
+msgid "Main"
+msgstr "Master"
+
+msgid "Back to start and stop"
+msgstr "Voltar ao início e parar"
+
+msgid "Balance"
+msgstr "Balanço"
+
+msgid "Beat jump"
+msgstr "Pular batidas"
+
+msgid "Beat jump back"
+msgstr "Pular batidas para trás"
+
+msgid "Beat jump forward"
+msgstr "Pular batidas para frente"
+
+msgid "Beat jump size"
+msgstr "Tamanho do pulo"
+
+msgid "Booth level"
+msgstr "Volume da cabine"
+
+msgid "Brake"
+msgstr "Freio"
+
+msgid "Channel fader"
+msgstr "Fader do canal"
+
+msgid "Clear intro end"
+msgstr "Apagar fim da intro"
+
+msgid "Clear intro start"
+msgstr "Apagar início da intro"
+
+msgid "Clear outro end"
+msgstr "Apagar fim da outro"
+
+msgid "Clear outro start"
+msgstr "Apagar início da outro"
+
+msgid "Crossfader"
+msgstr "Crossfader"
+
+msgid "Crossfader side"
+msgstr "Lado do crossfader"
+
+msgid "Cue"
+msgstr "Cue"
+
+msgid "Cue (CDJ)"
+msgstr "Cue (CDJ)"
+
+msgid "Cue and play"
+msgstr "Cue e tocar"
+
+msgid "Double loop"
+msgstr "Dobrar loop"
+
+msgid "Eject"
+msgstr "Ejetar"
+
+msgid "Fast forward"
+msgstr "Avançar"
+
+msgid "Fast search"
+msgstr "Busca rápida"
+
+msgid "Fine-tune grid"
+msgstr "Ajuste fino do grid"
+
+msgid "Fine-tune grid tempo"
+msgstr "Ajuste fino do BPM do grid"
+
+msgid "Gain"
+msgstr "Ganho"
+
+msgid "Go to cue"
+msgstr "Ir ao cue"
+
+msgid "Go to loop in"
+msgstr "Ir ao início do loop"
+
+msgid "Go to loop out"
+msgstr "Ir ao fim do loop"
+
+msgid "Halve loop"
+msgstr "Metade do loop"
+
+msgid "Headphone cue"
+msgstr "Cue no fone"
+
+msgid "Headphone level"
+msgstr "Volume do fone"
+
+msgid "Headphone mix"
+msgstr "Mix do fone"
+
+msgid "Intro end"
+msgstr "Fim da intro"
+
+msgid "Intro start"
+msgstr "Início da intro"
+
+msgid "Jog nudge"
+msgstr "Jog (empurrão)"
+
+msgid "Jog rim bend"
+msgstr "Jog (aro, pitch bend)"
+
+msgid "Jog search"
+msgstr "Jog (busca)"
+
+msgid "Jog wheel"
+msgstr "Jog"
+
+msgid "Jump to end"
+msgstr "Pular para o fim"
+
+msgid "Jump to start"
+msgstr "Pular para o início"
+
+msgid "Key down"
+msgstr "Tom abaixo"
+
+msgid "Key down a little"
+msgstr "Tom um pouco abaixo"
+
+msgid "Key lock"
+msgstr "Trava de tom"
+
+msgid "Key shift"
+msgstr "Mudança de tom"
+
+msgid "Key up"
+msgstr "Tom acima"
+
+msgid "Key up a little"
+msgstr "Tom um pouco acima"
+
+msgid "Load and play"
+msgstr "Carregar e tocar"
+
+msgid "Load selected track"
+msgstr "Carregar faixa selecionada"
+
+msgid "Loop (current size)"
+msgstr "Loop (tamanho atual)"
+
+msgid "Loop end"
+msgstr "Fim do loop"
+
+msgid "Loop in"
+msgstr "Início do loop"
+
+msgid "Loop on"
+msgstr "Loop ligado"
+
+msgid "Loop on / off"
+msgstr "Liga / desliga loop"
+
+msgid "Loop out"
+msgstr "Fim do loop (out)"
+
+msgid "Loop roll (current size)"
+msgstr "Loop roll (tamanho atual)"
+
+msgid "Loop size"
+msgstr "Tamanho do loop"
+
+msgid "Loop start"
+msgstr "Início do loop (start)"
+
+msgid "Main level"
+msgstr "Volume do master"
+
+msgid "Match key"
+msgstr "Igualar tom"
+
+msgid "Maximise browser"
+msgstr "Maximizar navegador"
+
+msgid "Move grid by seconds"
+msgstr "Mover grid em segundos"
+
+msgid "Move grid earlier"
+msgstr "Mover grid para trás"
+
+msgid "Move grid later"
+msgstr "Mover grid para frente"
+
+msgid "Move grid to playhead"
+msgstr "Mover grid para a agulha"
+
+msgid "Move loop"
+msgstr "Mover loop"
+
+msgid "Move loop by its length"
+msgstr "Mover loop pelo tamanho dele"
+
+msgid "Mute"
+msgstr "Mudo"
+
+msgid "Nudge faster"
+msgstr "Empurrar mais rápido"
+
+msgid "Nudge slower"
+msgstr "Empurrar mais devagar"
+
+msgid "Outro end"
+msgstr "Fim da outro"
+
+msgid "Outro start"
+msgstr "Início da outro"
+
+msgid "Pad mode"
+msgstr "Modo dos pads"
+
+msgid "Pad tab"
+msgstr "Aba dos pads"
+
+msgid "Pad tab page"
+msgstr "Página da aba dos pads"
+
+msgid "Play / pause"
+msgstr "Play / pausa"
+
+msgid "Play from cue"
+msgstr "Tocar do cue"
+
+msgid "Play from start"
+msgstr "Tocar do início"
+
+msgid "Position"
+msgstr "Posição"
+
+msgid "Preview cue"
+msgstr "Cue de pré-escuta"
+
+msgid "Quantize"
+msgstr "Quantizar"
+
+msgid "Quantize size"
+msgstr "Tamanho da quantização"
+
+msgid "Reloop / exit"
+msgstr "Reloop / sair"
+
+msgid "Reloop and stop"
+msgstr "Reloop e parar"
+
+msgid "Remove loop"
+msgstr "Remover loop"
+
+msgid "Repeat"
+msgstr "Repetir"
+
+msgid "Reset channel fader"
+msgstr "Restaurar fader do canal"
+
+msgid "Reset crossfader"
+msgstr "Restaurar crossfader"
+
+msgid "Reset gain"
+msgstr "Restaurar ganho"
+
+msgid "Reset key"
+msgstr "Restaurar tom"
+
+msgid "Reset tempo"
+msgstr "Restaurar andamento"
+
+msgid "Reset waveform zoom"
+msgstr "Restaurar zoom da waveform"
+
+msgid "Reverse"
+msgstr "Reverso"
+
+msgid "Reverse roll (censor)"
+msgstr "Reverso com retorno (censor)"
+
+msgid "Rewind"
+msgstr "Retroceder"
+
+msgid "Scratch"
+msgstr "Scratch"
+
+msgid "Scratch (platter touch)"
+msgstr "Scratch (toque no prato)"
+
+msgid "Set cue"
+msgstr "Marcar cue"
+
+msgid "Set tempo range, keeping tempo"
+msgstr "Faixa de andamento, mantendo o andamento"
+
+msgid "Slicer on"
+msgstr "Slicer ligado"
+
+msgid "Slip mode"
+msgstr "Modo slip"
+
+msgid "Split cue"
+msgstr "Cue dividido"
+
+msgid "Stop"
+msgstr "Parar"
+
+msgid "Stop at cue"
+msgstr "Parar no cue"
+
+msgid "Stutter play"
+msgstr "Play gaguejado"
+
+msgid "Sync"
+msgstr "Sync"
+
+msgid "Sync leader"
+msgstr "Líder do sync"
+
+msgid "Sync once"
+msgstr "Sync uma vez"
+
+msgid "Sync phase"
+msgstr "Sync de fase"
+
+msgid "Talk over"
+msgstr "Talk over"
+
+msgid "Talk-over ducking"
+msgstr "Abaixar música no talk over"
+
+msgid "Tap tempo"
+msgstr "Tap tempo"
+
+msgid "Tempo"
+msgstr "Andamento"
+
+msgid "Tempo direction"
+msgstr "Direção do andamento"
+
+msgid "Tempo down"
+msgstr "Andamento abaixo"
+
+msgid "Tempo down a little"
+msgstr "Andamento um pouco abaixo"
+
+msgid "Tempo range"
+msgstr "Faixa de andamento"
+
+msgid "Tempo up"
+msgstr "Andamento acima"
+
+msgid "Tempo up a little"
+msgstr "Andamento um pouco acima"
+
+msgid "Waveform zoom"
+msgstr "Zoom da waveform"
+
+msgid "Zoom waveform in"
+msgstr "Aproximar waveform"
+
+msgid "Zoom waveform out"
+msgstr "Afastar waveform"
+
+msgid "Set bar 1 here"
+msgstr "Marcar tempo 1 aqui"
+
+msgid "Add grid anchor"
+msgstr "Adicionar âncora do grid"
+
+msgid "Remove grid anchor"
+msgstr "Remover âncora do grid"
+
+msgid "Move anchor earlier"
+msgstr "Mover âncora para trás"
+
+msgid "Move anchor later"
+msgstr "Mover âncora para frente"
+
+msgid "Half the grid tempo"
+msgstr "Metade do BPM do grid"
+
+msgid "Double the grid tempo"
+msgstr "Dobro do BPM do grid"
+
+msgid "Clear grid"
+msgstr "Limpar grid"
+
+msgid "Reset grid"
+msgstr "Restaurar grid"
+
+msgid "Undo grid change"
+msgstr "Desfazer mudança no grid"
+
+msgid "Grid tempo up"
+msgstr "BPM do grid acima"
+
+msgid "Grid tempo down"
+msgstr "BPM do grid abaixo"
+
+msgid "Scroll list"
+msgstr "Rolar lista"
+
+msgid "Up"
+msgstr "Subir"
+
+msgid "Down"
+msgstr "Descer"
+
+msgid "Open or load item"
+msgstr "Abrir ou carregar item"
+
+msgid "Open or close folder"
+msgstr "Abrir ou fechar pasta"
+
+msgid "Load into a stopped deck"
+msgstr "Carregar num deck parado"
+
+msgid "Add to Automix"
+msgstr "Adicionar ao Automix"
+
+msgid "Add to top of Automix"
+msgstr "Adicionar no topo do Automix"
+
+msgid "Next playlist"
+msgstr "Próxima playlist"
+
+msgid "Previous playlist"
+msgstr "Playlist anterior"
+
+msgid "Scroll playlists"
+msgstr "Rolar playlists"
+
+msgid "Next panel"
+msgstr "Próximo painel"
+
+msgid "Previous panel"
+msgstr "Painel anterior"
+
+msgid "Sort by column"
+msgstr "Ordenar por coluna"
+
+msgid "Show linked tracks"
+msgstr "Mostrar faixas ligadas"
+
+msgid "Bigger text"
+msgstr "Texto maior"
+
+msgid "Smaller text"
+msgstr "Texto menor"
+
+msgid "Folders or tracks"
+msgstr "Pastas ou faixas"
+
+msgid "Left / right"
+msgstr "Esquerda / direita"
+
+msgid "Left"
+msgstr "Esquerda"
+
+msgid "Right"
+msgstr "Direita"
+
+msgid "Mic & aux"
+msgstr "Mic e aux"
+
+msgid "Effects"
+msgstr "Efeitos"
+msgid "The grid type: Auto follows the music's tempo where it drifts, Fixed keeps one tempo, Flexible keeps every anchor"
+msgstr "O tipo de grid: Auto segue o andamento da música onde ele varia, Fixo mantém um andamento só, Flexível mantém todas as âncoras"
+
+msgid "controller"
+msgstr "controlador"
+
+msgid "Zoom in"
+msgstr "Aproximar"
+
+msgid "Zoom out"
+msgstr "Afastar"
+
+msgid "Reset zoom"
+msgstr "Zoom padrão"
+
+msgid "Height"
+msgstr "Altura"
+
+msgid "Waveform zoom (knob)"
+msgstr "Zoom da waveform (knob)"
+
+
+
+msgid "Scroll sources"
+msgstr "Girar fontes"
+
+msgid "Previous source"
+msgstr "Fonte anterior"
+
+msgid "Next source"
+msgstr "Próxima fonte"
+
+msgid "Open source"
+msgstr "Abrir fonte"
+
+msgid "Scroll folders"
+msgstr "Girar pastas"
+
+msgid "Previous folder"
+msgstr "Pasta anterior"
+
+msgid "Next folder"
+msgstr "Próxima pasta"
+
+msgid "Map browsing"
+msgstr "MAPEAR NAVEGAÇÃO"
+
+msgid "Show or hide folders panel"
+msgstr "Mostrar/ocultar painel de pastas"
+
+msgid "Hold"
+msgstr "Segurar"
+
+msgid "On/off"
+msgstr "Liga/desliga"
+
+msgid "Talk while held"
+msgstr "Falar (segurando)"
+
+msgid "Analyzing"
+msgstr "Analisando"
+
+msgid "{} of {}"
+msgstr "{} de {}"
+
+msgid "Lyrics"
+msgstr "Letras"
+
+msgid "HQ Stems"
+msgstr "Stems HQ"
+
+msgid "Sound check"
+msgstr "Checagem de som"
+
+msgid "Covers"
+msgstr "Capas"
+
+msgid "Paused"
+msgstr "Pausado"
+
+msgid "{} tasks"
+msgstr "{} tarefas"
+
+msgid "{} selected"
+msgstr "{} selecionadas"
+
+msgid "Tracks analysed at once"
+msgstr "Faixas analisadas ao mesmo tempo"
+
+msgid "More at once finishes a big list sooner but works the computer harder. While a deck plays, one track at a time is analysed, gently."
+msgstr "Mais ao mesmo tempo termina uma lista grande mais rápido, mas exige mais do computador. Enquanto um deck toca, é analisada uma faixa por vez, com calma."
+
+msgid "Column"
+msgstr "Coluna"
+
+msgid "Out of folder"
+msgstr "Sair da pasta"
+
+msgid "Into folder"
+msgstr "Entrar na pasta"
+
+msgid "For the SHIFT row, turn on Usar SHIFT + in the sidebar and use the same pads. Up and down: the round selector."
+msgstr "Para a linha SHIFT, ligue Usar SHIFT + na barra lateral e use os mesmos pads. Subir e descer: o seletor redondo."
+
+msgid "Column to the right"
+msgstr "Coluna à direita"
+
+msgid "Column to the left"
+msgstr "Coluna à esquerda"
+
+msgid "Into the folder"
+msgstr "Entrar na pasta"
+
+msgid "Out of the folder"
+msgstr "Sair da pasta"
+
+msgid "Left: load deck 1 / out of folder"
+msgstr "◀: load Deck 1 / sair da pasta"
+
+msgid "Right: load deck 2 / into folder"
+msgstr "▶: load Deck 2 / entrar na pasta"
+
+msgid "1 hour"
+msgstr "1 hora"
+
+msgid "15 minutes"
+msgstr "15 minutos"
+
+msgid "2 decks"
+msgstr "2 decks"
+
+msgid "30 minutes"
+msgstr "30 minutos"
+
+msgid "4 decks"
+msgstr "4 decks"
+
+msgid "45 minutes"
+msgstr "45 minutos"
+
+msgid "A track is clean when no check in Files, Location, Duplicates or Metadata flags it. Prep doesn't count. A track can be held back by more than one check, so the gains don't add up."
+msgstr "Uma faixa está limpa quando nenhuma verificação em Arquivos, Local, Duplicadas ou Metadados a aponta. Preparo não conta. Uma faixa pode estar presa por mais de uma verificação, então os ganhos não se somam."
+
+msgid "A track loaded while another deck plays is shifted to mix with its key."
+msgstr "Uma faixa carregada enquanto outro deck toca é ajustada para combinar com o tom dele."
+
+msgid "A track loaded while another deck plays takes its tempo, without syncing."
+msgstr "Uma faixa carregada enquanto outro deck toca pega o andamento dele, sem sincronizar."
+
+msgid "ARP"
+msgstr "ARP"
+
+msgid "Actions"
+msgstr "Ações"
+
+msgid "Add Album to Automix"
+msgstr "Adicionar álbum ao Automix"
+
+msgid "Add Filter"
+msgstr "Adicionar filtro"
+
+msgid "Add a station in Settings › Broadcast and switch it on to go on air."
+msgstr "Adicione uma estação em Ajustes › Transmissão e ligue-a para entrar no ar."
+
+msgid "Add an input"
+msgstr "Adicionar entrada"
+
+msgid "Add filters for the smart playlist, then Save"
+msgstr "Adicione filtros à playlist inteligente e clique em Salvar"
+
+msgid "Add them again"
+msgstr "Adicionar de novo"
+
+msgid "Add to Collection"
+msgstr "Adicionar à coleção"
+
+msgid "Add to Downloads"
+msgstr "Adicionar aos downloads"
+
+msgid "Add to Wanted"
+msgstr "Adicionar aos desejados"
+
+msgid "Add to new crate"
+msgstr "Adicionar a nova caixa"
+
+msgid "Add to playlist"
+msgstr "Adicionar à playlist"
+
+msgid "Add to queue"
+msgstr "Adicionar à fila"
+
+msgid "All"
+msgstr "Todas"
+
+msgid "All Pioneer DJ players"
+msgstr "Todos os players Pioneer DJ"
+
+msgid "All done"
+msgstr "Tudo pronto"
+
+msgid "Also take purchases from the Music app"
+msgstr "Pegar também as compras do app Música"
+
+msgid "Analyze All"
+msgstr "Analisar todas"
+
+msgid "Any keyboard"
+msgstr "Qualquer teclado"
+
+msgid "Apply"
+msgstr "Aplicar"
+
+msgid "Artist"
+msgstr "Artista"
+
+msgid "Artist or title"
+msgstr "Artista ou título"
+
+msgid "As played"
+msgstr "Como tocou"
+
+msgid "Audio Settings…"
+msgstr "Ajustes de áudio…"
+
+msgid "Auto-download playlists"
+msgstr "Baixar playlists automaticamente"
+
+msgid "Automix has it: turn Automix off to take over"
+msgstr "O Automix está no controle: desligue o Automix para assumir"
+
+msgid "BECOMES"
+msgstr "VIRA"
+
+msgid "Back"
+msgstr "Voltar"
+
+msgid "Back 4 bars"
+msgstr "Voltar 4 compassos"
+
+msgid "Back to the list"
+msgstr "Voltar à lista"
+
+msgid "Background"
+msgstr "Segundo plano"
+
+msgid "Bars"
+msgstr "Compassos"
+
+msgid "Booth"
+msgstr "Retorno"
+
+msgid "Bring purchases into Inbox"
+msgstr "Trazer compras para a Entrada"
+
+msgid "Broadcast"
+msgstr "Transmissão"
+
+msgid "Broadcast Settings…"
+msgstr "Ajustes de transmissão…"
+
+msgid "Buffer"
+msgstr "Buffer"
+
+msgid "Built-in"
+msgstr "Embutido"
+
+msgid "Bypass"
+msgstr "Desviar"
+
+msgid "CDJ-3000, NXS2 and older, XDJ-XZ, XDJ-RX3"
+msgstr "CDJ-3000, NXS2 e anteriores, XDJ-XZ, XDJ-RX3"
+
+msgid "CDJ-3000X, XDJ-AZ, OPUS-QUAD, OMNIS-DUO"
+msgstr "CDJ-3000X, XDJ-AZ, OPUS-QUAD, OMNIS-DUO"
+
+msgid "CHANNEL"
+msgstr "CANAL"
+
+msgid "CHORD"
+msgstr "ACORDE"
+
+msgid "CLEAR SOLO"
+msgstr "LIMPAR SOLO"
+
+msgid "CLOCK"
+msgstr "CLOCK"
+
+msgid "CUE"
+msgstr "CUE"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Cancel all"
+msgstr "Cancelar tudo"
+
+msgid "Capture"
+msgstr "Capturar"
+
+msgid "Chain"
+msgstr "Cadeia"
+
+msgid "Chain with"
+msgstr "Encadear com"
+
+msgid "Change Match…"
+msgstr "Trocar correspondência…"
+
+msgid "Channels"
+msgstr "Canais"
+
+msgid "Check by ear"
+msgstr "Conferir de ouvido"
+
+msgid "Choose Sample"
+msgstr "Escolher sample"
+
+msgid "Choose Sample…"
+msgstr "Escolher sample…"
+
+msgid "Choose an input in Audio Settings"
+msgstr "Escolha uma entrada nos Ajustes de áudio"
+
+msgid "Choose image…"
+msgstr "Escolher imagem…"
+
+msgid "Clear all"
+msgstr "Limpar tudo"
+
+msgid "Clear all searches"
+msgstr "Limpar todas as buscas"
+
+msgid "Clear finished"
+msgstr "Limpar concluídos"
+
+msgid "Click an item to hear it from 2 bars before."
+msgstr "Clique num item para ouvi-lo a partir de 2 compassos antes."
+
+msgid "Click to add"
+msgstr "Clique para adicionar"
+
+msgid "Click to set"
+msgstr "Clique para definir"
+
+msgid "Client secret (kept from last time if empty)"
+msgstr "Client secret (mantém o anterior se vazio)"
+
+msgid "Close"
+msgstr "Fechar"
+
+msgid "Collection Health"
+msgstr "Saúde da coleção"
+
+msgid "Color"
+msgstr "Cor"
+
+msgid "Color FX"
+msgstr "Color FX"
+
+msgid "Columns"
+msgstr "Colunas"
+
+msgid "Coming soon."
+msgstr "Em breve."
+
+msgid "Connect"
+msgstr "Conectar"
+
+msgid "Cover Art"
+msgstr "Capa"
+
+msgid "Crate"
+msgstr "Caixa"
+
+msgid "Crate Folder"
+msgstr "Pasta de caixas"
+
+msgid "Crescendo"
+msgstr "Crescendo"
+
+msgid "Cue / Mix"
+msgstr "Cue / Mix"
+
+msgid "Cue Level"
+msgstr "Nível do cue"
+
+msgid "Cue Mix"
+msgstr "Mix do cue"
+
+msgid "Curve"
+msgstr "Curva"
+
+msgid "Cut a section"
+msgstr "Cortar um trecho"
+
+msgid "Cut selection"
+msgstr "Cortar seleção"
+
+msgid "DICE"
+msgstr "DADO"
+
+msgid "DRIVE"
+msgstr "DRIVE"
+
+msgid "Decay"
+msgstr "Decaimento"
+
+msgid "Deck"
+msgstr "Deck"
+
+msgid "Deck options"
+msgstr "Opções do deck"
+
+msgid "Decks start with key lock on, so tempo changes keep the key."
+msgstr "Os decks começam com a trava de tom ligada, então mudar o andamento mantém o tom."
+
+msgid "Default color"
+msgstr "Cor padrão"
+
+msgid "Delete"
+msgstr "Apagar"
+
+msgid "Denon DJ Prime and SC, Numark, Rane"
+msgstr "Denon DJ Prime e SC, Numark, Rane"
+
+msgid "Device"
+msgstr "Dispositivo"
+
+msgid "Discard"
+msgstr "Descartar"
+
+msgid "Do next"
+msgstr "Fazer a seguir"
+
+msgid "Download"
+msgstr "Baixar"
+
+msgid "Download folder and cache: Settings › Sources"
+msgstr "Pasta de downloads e cache: Ajustes › Fontes"
+
+msgid "Downloads"
+msgstr "Downloads"
+
+msgid "Drag it onto a deck, or double-click to load it on a free deck."
+msgstr "Arraste para um deck, ou dê dois cliques para carregar num deck livre."
+
+msgid "Drop a track here  ·"
+msgstr "Solte uma faixa aqui  ·"
+
+msgid "EARLY"
+msgstr "ANTES"
+
+msgid "EDIT"
+msgstr "EDITAR"
+
+msgid "EXPERIMENTAL"
+msgstr "EXPERIMENTAL"
+
+msgid "EXTERNAL MIXER"
+msgstr "MIXER EXTERNO"
+
+msgid "Each deck plays on its own output"
+msgstr "Cada deck toca na sua própria saída"
+
+msgid "Echo"
+msgstr "Eco"
+
+msgid "Edit"
+msgstr "Editar"
+
+msgid "Edit Grid"
+msgstr "Editar grid"
+
+msgid "Edit search…"
+msgstr "Editar busca…"
+
+msgid "Effect"
+msgstr "Efeito"
+
+msgid "Empty deck"
+msgstr "Deck vazio"
+
+msgid "End of track"
+msgstr "Fim da faixa"
+
+msgid "Every field is on the bar."
+msgstr "Todos os campos estão na barra."
+
+msgid "Every second 16th plays late,\nfor a shuffle."
+msgstr "Cada segunda semicolcheia toca atrasada,\npara dar swing."
+
+msgid "Every unlocked track, on the next bar"
+msgstr "Todas as faixas destravadas, no próximo compasso"
+
+msgid "Export"
+msgstr "Exportar"
+
+msgid "Export to USB"
+msgstr "Exportar para USB"
+
+msgid "Export ▾"
+msgstr "Exportar ▾"
+
+msgid "External"
+msgstr "Externo"
+
+msgid "FIELD"
+msgstr "CAMPO"
+
+msgid "FX"
+msgstr "FX"
+
+msgid "Fill"
+msgstr "Virada"
+
+msgid "Filter"
+msgstr "Filtro"
+
+msgid "Find"
+msgstr "Buscar"
+
+msgid "Find a list"
+msgstr "Buscar uma lista"
+
+msgid "Find a value"
+msgstr "Buscar um valor"
+
+msgid "Find in stores"
+msgstr "Buscar nas lojas"
+
+msgid "Find lyrics"
+msgstr "Buscar letra"
+
+msgid "Find or add a tag"
+msgstr "Buscar ou adicionar uma tag"
+
+msgid "Find or type a tag"
+msgstr "Buscar ou digitar uma tag"
+
+msgid "Find or type one"
+msgstr "Buscar ou digitar"
+
+msgid "Find…"
+msgstr "Buscar…"
+
+msgid "Fix"
+msgstr "Corrigir"
+
+msgid "Follow the mix"
+msgstr "Seguir a mixagem"
+
+msgid "For tracks whose artist and title are the wrong way round, as from a file called \"Title - Artist\"."
+msgstr "Para faixas com artista e título invertidos, como num arquivo chamado \"Título - Artista\"."
+
+msgid "Format"
+msgstr "Formato"
+
+msgid "From"
+msgstr "De"
+
+msgid "From File…"
+msgstr "De arquivo…"
+
+msgid "From LRCLIB (lrclib.net). Saved as an .lrc file beside the track."
+msgstr "Do LRCLIB (lrclib.net). Salva como arquivo .lrc ao lado da faixa."
+
+msgid "GROOVE BOX"
+msgstr "GROOVE BOX"
+
+msgid "Gate"
+msgstr "Gate"
+
+msgid "Genre"
+msgstr "Gênero"
+
+msgid "Get more Packs · soon"
+msgstr "Mais packs · em breve"
+
+msgid "Go to Album"
+msgstr "Ir para o álbum"
+
+msgid "Go to Artist"
+msgstr "Ir para o artista"
+
+msgid "Groove"
+msgstr "Groove"
+
+msgid "HOLD"
+msgstr "SEGURAR"
+
+msgid "High"
+msgstr "Agudo"
+
+msgid "History"
+msgstr "Histórico"
+
+msgid "IN"
+msgstr "IN"
+
+msgid "INTEGRATED"
+msgstr "INTEGRADO"
+
+msgid "Icon"
+msgstr "Ícone"
+
+msgid "Ignore"
+msgstr "Ignorar"
+
+msgid "Import Playlist File…"
+msgstr "Importar arquivo de playlist…"
+
+msgid "Import…"
+msgstr "Importar…"
+
+msgid "In Prep"
+msgstr "Em preparo"
+
+msgid "In your lists"
+msgstr "Nas suas listas"
+
+msgid "Inbox"
+msgstr "Entrada"
+
+msgid "Include subfolders"
+msgstr "Incluir subpastas"
+
+msgid "Info"
+msgstr "Info"
+
+msgid "Input"
+msgstr "Entrada"
+
+msgid "Jog"
+msgstr "Jog"
+
+msgid "KEYS ON PADS"
+msgstr "TECLAS NOS PADS"
+
+msgid "Karaoke"
+msgstr "Karaokê"
+
+msgid "Keep Going"
+msgstr "Continuar"
+
+msgid "Keep both"
+msgstr "Manter as duas"
+
+msgid "Keep each track's own"
+msgstr "Manter o de cada faixa"
+
+msgid "Keep this copy"
+msgstr "Manter esta cópia"
+
+msgid "Key"
+msgstr "Tom"
+
+msgid "Key Lock"
+msgstr "Trava de tom"
+
+msgid "Keys on pads"
+msgstr "Teclas nos pads"
+
+msgid "Kit"
+msgstr "Kit"
+
+msgid "LATE"
+msgstr "DEPOIS"
+
+msgid "LAYOUT"
+msgstr "LAYOUT"
+
+msgid "LAYOUTS"
+msgstr "LAYOUTS"
+
+msgid "LINK"
+msgstr "LINK"
+
+msgid "LOOPER"
+msgstr "LOOPER"
+
+msgid "LUFS"
+msgstr "LUFS"
+
+msgid "Last"
+msgstr "Último"
+
+msgid "Length"
+msgstr "Duração"
+
+msgid "Lets the groove change by itself:\nweak hits drop out, ghost notes\ncome in, hits waver in loudness."
+msgstr "Deixa o groove mudar sozinho:\nbatidas fracas somem, ghost notes\nentram, a intensidade varia."
+
+msgid "Level"
+msgstr "Nível"
+
+msgid "Link"
+msgstr "Link"
+
+msgid "Lists"
+msgstr "Listas"
+
+msgid "Load File…"
+msgstr "Carregar arquivo…"
+
+msgid "Load on Deck"
+msgstr "Carregar no deck"
+
+msgid "Load on a free deck"
+msgstr "Carregar num deck livre"
+
+msgid "Lock"
+msgstr "Travar"
+
+msgid "Loop"
+msgstr "Loop"
+
+msgid "Lossless only"
+msgstr "Só sem perdas"
+
+msgid "Loudness"
+msgstr "Volume percebido"
+
+msgid "Loudness for"
+msgstr "Volume percebido para"
+
+msgid "Low"
+msgstr "Grave"
+
+msgid "MAP MIDI"
+msgstr "MAPEAR MIDI"
+
+msgid "MASTER"
+msgstr "MASTER"
+
+msgid "MIC FX"
+msgstr "FX DO MIC"
+
+msgid "MIDI Clock"
+msgstr "MIDI Clock"
+
+msgid "MIX"
+msgstr "MIX"
+
+msgid "MIX INTO IT"
+msgstr "MIXAR NELA"
+
+msgid "MIXER"
+msgstr "MIXER"
+
+msgid "MOMENTARY"
+msgstr "MOMENTÂNEO"
+
+msgid "Make It a Playlist"
+msgstr "Virar playlist"
+
+msgid "Make These Lists Mine"
+msgstr "Tornar estas listas minhas"
+
+msgid "Manage"
+msgstr "Gerenciar"
+
+msgid "Mapping"
+msgstr "Mapeamento"
+
+msgid "Mark as Not Played"
+msgstr "Marcar como não tocada"
+
+msgid "Master"
+msgstr "Master"
+
+msgid "Match"
+msgstr "Correspondência"
+
+msgid "Match BPM"
+msgstr "Igualar BPM"
+
+msgid "Match Key"
+msgstr "Igualar tom"
+
+msgid "Match automatically"
+msgstr "Igualar automaticamente"
+
+msgid "Match case"
+msgstr "Diferenciar maiúsculas"
+
+msgid "Match key to the other deck"
+msgstr "Igualar tom ao outro deck"
+
+msgid "Match to a track in your collection"
+msgstr "Corresponder a uma faixa da sua coleção"
+
+msgid "Memory cue"
+msgstr "Memory cue"
+
+msgid "Merge into…"
+msgstr "Juntar em…"
+
+msgid "Mic"
+msgstr "Mic"
+
+msgid "Mid"
+msgstr "Médio"
+
+msgid "Mine"
+msgstr "Minhas"
+
+msgid "Mini player  (⇧⌘M)"
+msgstr "Mini player  (⇧⌘M)"
+
+msgid "Mix"
+msgstr "Mix"
+
+msgid "Mix now"
+msgstr "Mixar agora"
+
+msgid "More…"
+msgstr "Mais…"
+
+msgid "Move Album to Albums"
+msgstr "Mover álbum para Álbuns"
+
+msgid "Move to Albums"
+msgstr "Mover para Álbuns"
+
+msgid "MusicKit Key ID (kept from last time if empty)"
+msgstr "MusicKit Key ID (mantém o anterior se vazio)"
+
+msgid "NOW"
+msgstr "AGORA"
+
+msgid "NOW PLAYING"
+msgstr "TOCANDO AGORA"
+
+msgid "Name"
+msgstr "Nome"
+
+msgid "New Crate"
+msgstr "Nova caixa"
+
+msgid "New Folder"
+msgstr "Nova pasta"
+
+msgid "New Playlist"
+msgstr "Nova playlist"
+
+msgid "New sample pack"
+msgstr "Novo pack de samples"
+
+msgid "Next"
+msgstr "Próxima"
+
+msgid "No drives found. Plug in a USB stick formatted FAT32 or exFAT, then Refresh."
+msgstr "Nenhum drive encontrado. Conecte um pendrive em FAT32 ou exFAT e clique em Atualizar."
+
+msgid "No settings match."
+msgstr "Nenhum ajuste corresponde."
+
+msgid "No tags yet. Type one to add it."
+msgstr "Nenhuma tag ainda. Digite uma para adicionar."
+
+msgid "No track"
+msgstr "Sem faixa"
+
+msgid "No tracklist: the recording has no control log or cue sheet."
+msgstr "Sem tracklist: a gravação não tem registro de controles nem cue sheet."
+
+msgid "No value matches."
+msgstr "Nenhum valor corresponde."
+
+msgid "None"
+msgstr "Nenhum"
+
+msgid "Not connected. Plug it in, or choose another interface in Settings › Audio."
+msgstr "Não conectado. Conecte, ou escolha outra interface em Ajustes › Áudio."
+
+msgid "Not in my collection"
+msgstr "Fora da minha coleção"
+
+msgid "Nothing changes until you Apply in the review table. Undo takes the whole change back."
+msgstr "Nada muda até você clicar em Aplicar na tabela de revisão. Desfazer volta a mudança inteira."
+
+msgid "Nothing holds it back."
+msgstr "Nada a impede."
+
+msgid "Nothing in your collection matches."
+msgstr "Nada na sua coleção corresponde."
+
+msgid "Nothing matches."
+msgstr "Nada corresponde."
+
+msgid "Nothing playing"
+msgstr "Nada tocando"
+
+msgid "Nothing to pick here yet."
+msgstr "Nada para escolher aqui ainda."
+
+msgid "OCT"
+msgstr "OIT"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "ON"
+msgstr "LIG"
+
+msgid "OPEN"
+msgstr "ABRIR"
+
+msgid "OPEN LIVE SET…"
+msgstr "ABRIR SET DO LIVE…"
+
+msgid "OPEN…"
+msgstr "ABRIR…"
+
+msgid "OUT"
+msgstr "OUT"
+
+msgid "Octave"
+msgstr "Oitava"
+
+msgid "Octaves"
+msgstr "Oitavas"
+
+msgid "Off"
+msgstr "Desligado"
+
+msgid "Off-scale"
+msgstr "Fora da escala"
+
+msgid "On"
+msgstr "Ligado"
+
+msgid "On 4 bars"
+msgstr "Em 4 compassos"
+
+msgid "On the external mixer"
+msgstr "No mixer externo"
+
+msgid "Open Page"
+msgstr "Abrir página"
+
+msgid "Open in Browser"
+msgstr "Abrir no navegador"
+
+msgid "Open in Mixed Set Editor"
+msgstr "Abrir no editor de sets"
+
+msgid "Open plugin window"
+msgstr "Abrir janela do plugin"
+
+msgid "Opening the Live set…"
+msgstr "Abrindo o set do Live…"
+
+msgid "Opening the set…"
+msgstr "Abrindo o set…"
+
+msgid "Order"
+msgstr "Ordem"
+
+msgid "Order ▾"
+msgstr "Ordem ▾"
+
+msgid "Output"
+msgstr "Saída"
+
+msgid "Overview"
+msgstr "Visão geral"
+
+msgid "PLAY IT FROM"
+msgstr "TOCAR A PARTIR DE"
+
+msgid "PLAY lines the beats up with the other deck once."
+msgstr "O PLAY alinha as batidas com o outro deck uma vez."
+
+msgid "PLAYERS"
+msgstr "PLAYERS"
+
+msgid "Pad name"
+msgstr "Nome do pad"
+
+msgid "Pan"
+msgstr "Pan"
+
+msgid "Path to the key's .p8 file (kept if empty)"
+msgstr "Caminho do arquivo .p8 da chave (mantém se vazio)"
+
+msgid "Pattern"
+msgstr "Padrão"
+
+msgid "Pattern (regular expression)"
+msgstr "Padrão (expressão regular)"
+
+msgid "Phones"
+msgstr "Fone"
+
+msgid "Pick a preset or instrument"
+msgstr "Escolha um preset ou instrumento"
+
+msgid "Pioneer DJ and Engine DJ players"
+msgstr "Players Pioneer DJ e Engine DJ"
+
+msgid "Pitch"
+msgstr "Pitch"
+
+msgid "Play"
+msgstr "Tocar"
+
+msgid "Play Album"
+msgstr "Tocar álbum"
+
+msgid "Play Ready"
+msgstr "Pronta para tocar"
+
+msgid "Play next"
+msgstr "Tocar em seguida"
+
+msgid "Play now"
+msgstr "Tocar agora"
+
+msgid "Playlist"
+msgstr "Playlist"
+
+msgid "Playlist Folder"
+msgstr "Pasta de playlists"
+
+msgid "Plays the same stretch on the same beats, with its transitions mixed as recorded. Best matches first."
+msgstr "Toca o mesmo trecho nas mesmas batidas, com as transições mixadas como gravadas. Melhores correspondências primeiro."
+
+msgid "Plugins"
+msgstr "Plugins"
+
+msgid "Prefer"
+msgstr "Preferir"
+
+msgid "Prepare HQ Stems"
+msgstr "Preparar stems HQ"
+
+msgid "Prepare HQ Stems for All"
+msgstr "Preparar stems HQ para todas"
+
+msgid "Preset"
+msgstr "Preset"
+
+msgid "Preset name"
+msgstr "Nome do preset"
+
+msgid "Problem"
+msgstr "Problema"
+
+msgid "Purchase inbox"
+msgstr "Entrada de compras"
+
+msgid "Put the list in order"
+msgstr "Ordenar a lista"
+
+msgid "Quality"
+msgstr "Qualidade"
+
+msgid "Quantize cue/loop"
+msgstr "Quantizar cue/loop"
+
+msgid "RANGE"
+msgstr "FAIXA"
+
+msgid "REMIX"
+msgstr "REMIX"
+
+msgid "RESTART ON BAR"
+msgstr "REINICIAR NO COMPASSO"
+
+msgid "Range"
+msgstr "Faixa"
+
+msgid "Rate"
+msgstr "Andamento"
+
+msgid "Rating"
+msgstr "Nota"
+
+msgid "Read-only: the import updates it"
+msgstr "Somente leitura: a importação atualiza"
+
+msgid "Redo"
+msgstr "Refazer"
+
+msgid "Refresh"
+msgstr "Atualizar"
+
+msgid "Remove"
+msgstr "Remover"
+
+msgid "Remove All"
+msgstr "Remover tudo"
+
+msgid "Remove from bar"
+msgstr "Remover da barra"
+
+msgid "Remove from this list"
+msgstr "Remover desta lista"
+
+msgid "Remove image"
+msgstr "Remover imagem"
+
+msgid "Rename sample pack"
+msgstr "Renomear pack de samples"
+
+msgid "Rename…"
+msgstr "Renomear…"
+
+msgid "Replace with (nothing)"
+msgstr "Substituir por (nada)"
+
+msgid "Reset columns"
+msgstr "Redefinir colunas"
+
+msgid "Reset to Pack Sample"
+msgstr "Voltar ao sample do pack"
+
+msgid "Reset to default"
+msgstr "Voltar ao padrão"
+
+msgid "Retry all"
+msgstr "Tentar todas de novo"
+
+msgid "Retry failed"
+msgstr "Tentar as que falharam"
+
+msgid "Reverb"
+msgstr "Reverb"
+
+msgid "Roll"
+msgstr "Roll"
+
+msgid "Room EQ"
+msgstr "EQ da sala"
+
+msgid "Root"
+msgstr "Tônica"
+
+msgid "SAVE"
+msgstr "SALVAR"
+
+msgid "SCALE"
+msgstr "ESCALA"
+
+msgid "SHOW PLUGIN"
+msgstr "MOSTRAR PLUGIN"
+
+msgid "SIDE PANEL TABS"
+msgstr "ABAS DO PAINEL LATERAL"
+
+msgid "SYNC"
+msgstr "SYNC"
+
+msgid "SYNC follows"
+msgstr "SYNC segue"
+
+msgid "Sample Packs"
+msgstr "Packs de samples"
+
+msgid "Sample Pack…"
+msgstr "Pack de samples…"
+
+msgid "Sample rate"
+msgstr "Taxa de amostragem"
+
+msgid "Save"
+msgstr "Salvar"
+
+msgid "Save as new…"
+msgstr "Salvar como novo…"
+
+msgid "Save preset"
+msgstr "Salvar preset"
+
+msgid "Save preset as…"
+msgstr "Salvar preset como…"
+
+msgid "Save to Tag"
+msgstr "Salvar na tag"
+
+msgid "Saved loop"
+msgstr "Loop salvo"
+
+msgid "Scale"
+msgstr "Escala"
+
+msgid "Search"
+msgstr "Buscar"
+
+msgid "Search again"
+msgstr "Buscar de novo"
+
+msgid "Search for"
+msgstr "Buscar por"
+
+msgid "Search parameters"
+msgstr "Buscar parâmetros"
+
+msgid "Search songs, artists, albums  (⌘F)"
+msgstr "Buscar músicas, artistas, álbuns  (⌘F)"
+
+msgid "Searches"
+msgstr "Buscas"
+
+msgid "Set Downbeat"
+msgstr "Definir tempo 1"
+
+msgid "Set your stage folders in Settings › Collection to see Inbox, In Prep and Play Ready here."
+msgstr "Defina suas pastas de etapa em Ajustes › Coleção para ver Entrada, Em preparo e Pronta para tocar aqui."
+
+msgid "Settings"
+msgstr "Ajustes"
+
+msgid "Settings › Audio…"
+msgstr "Ajustes › Áudio…"
+
+msgid "Setup"
+msgstr "Configuração"
+
+msgid "Shape"
+msgstr "Forma"
+
+msgid "Show"
+msgstr "Mostrar"
+
+msgid "Show Folder"
+msgstr "Mostrar pasta"
+
+msgid "Show Info"
+msgstr "Mostrar info"
+
+msgid "Show decks"
+msgstr "Mostrar decks"
+
+msgid "Show in Playlist Tab"
+msgstr "Mostrar na aba Playlist"
+
+msgid "Show in playlist"
+msgstr "Mostrar na playlist"
+
+msgid "Show keyboard"
+msgstr "Mostrar teclado"
+
+msgid "Show on this tab"
+msgstr "Mostrar nesta aba"
+
+msgid "Show or hide its copies"
+msgstr "Mostrar ou ocultar as cópias"
+
+msgid "Sign Out of Mixcloud"
+msgstr "Sair do Mixcloud"
+
+msgid "Sign out"
+msgstr "Sair"
+
+msgid "Size"
+msgstr "Tamanho"
+
+msgid "Skip"
+msgstr "Pular"
+
+msgid "Slip"
+msgstr "Slip"
+
+msgid "Smart Playlist"
+msgstr "Playlist inteligente"
+
+msgid "Soon"
+msgstr "Em breve"
+
+msgid "Sound"
+msgstr "Som"
+
+msgid "Spectrum"
+msgstr "Espectro"
+
+msgid "Start Artist Radio"
+msgstr "Iniciar rádio do artista"
+
+msgid "Start Radio"
+msgstr "Iniciar rádio"
+
+msgid "Start new session"
+msgstr "Iniciar nova sessão"
+
+msgid "Steps in beats; 4 is a bar."
+msgstr "Passos em batidas; 4 é um compasso."
+
+msgid "Stop all"
+msgstr "Parar tudo"
+
+msgid "Strum"
+msgstr "Dedilhar"
+
+msgid "Strum from"
+msgstr "Dedilhar a partir de"
+
+msgid "Style"
+msgstr "Estilo"
+
+msgid "Swing"
+msgstr "Swing"
+
+msgid "Sync on Play"
+msgstr "Sync ao tocar"
+
+msgid "TRACK"
+msgstr "FAIXA"
+
+msgid "TRUE PEAK"
+msgstr "TRUE PEAK"
+
+msgid "Tags"
+msgstr "Tags"
+
+msgid "Tags…"
+msgstr "Tags…"
+
+msgid "Takes out what's in (round) and [square] brackets."
+msgstr "Remove o que está entre (parênteses) e [colchetes]."
+
+msgid "That needs more than 3 dB of limiting: the mix may sound squashed."
+msgstr "Isso precisa de mais de 3 dB de limitação: a mixagem pode soar esmagada."
+
+msgid "The best copy of each song, then the next if one fails."
+msgstr "A melhor cópia de cada música, e a próxima se uma falhar."
+
+msgid "The first track, and the ones Automix is playing or has waiting, stay where they are."
+msgstr "A primeira faixa, e as que o Automix está tocando ou tem na espera, ficam onde estão."
+
+msgid "The grid is locked."
+msgstr "O grid está travado."
+
+msgid "The playlist stays, empty. The tracks stay in your collection."
+msgstr "A playlist fica, vazia. As faixas continuam na sua coleção."
+
+msgid "The plugin's own choice"
+msgstr "A escolha do próprio plugin"
+
+msgid "The stick's playlists are replaced by these. Music already on it stays, and isn't copied again. This hasn't been tried on a player yet, so check the stick before a gig."
+msgstr "As playlists do pendrive são substituídas por estas. As músicas que já estão nele ficam e não são copiadas de novo. Isso ainda não foi testado num player, então confira o pendrive antes de tocar."
+
+msgid "Then overdub"
+msgstr "Depois sobrepor"
+
+msgid "This pack is empty."
+msgstr "Este pack está vazio."
+
+msgid "This track, on the next bar"
+msgstr "Esta faixa, no próximo compasso"
+
+msgid "Tick best of each"
+msgstr "Marcar a melhor de cada"
+
+msgid "Ticked transitions become pair mixes: Automix mixes those two tracks this way next time."
+msgstr "As transições marcadas viram mixagens de par: o Automix mixa essas duas faixas assim da próxima vez."
+
+msgid "Time Words"
+msgstr "Marcar palavras"
+
+msgid "Title"
+msgstr "Título"
+
+msgid "To"
+msgstr "Para"
+
+msgid "Tone"
+msgstr "Timbre"
+
+msgid "Track level"
+msgstr "Nível da faixa"
+
+msgid "Tracks you play will be listed here, one list per session."
+msgstr "As faixas que você tocar aparecem aqui, uma lista por sessão."
+
+msgid "Transcribe"
+msgstr "Transcrever"
+
+msgid "Transitions"
+msgstr "Transições"
+
+msgid "Trim"
+msgstr "Ganho"
+
+msgid "Trim start and end"
+msgstr "Cortar início e fim"
+
+msgid "Trim to selection"
+msgstr "Cortar na seleção"
+
+msgid "Tune the kick to the playing track's key\n(its root or fifth). Click to change."
+msgstr "Afina o bumbo no tom da faixa tocando\n(tônica ou quinta). Clique para trocar."
+
+msgid "Turn On and Find"
+msgstr "Ligar e buscar"
+
+msgid "Turn off timer"
+msgstr "Desligar timer"
+
+msgid "Type an action…"
+msgstr "Digite uma ação…"
+
+msgid "Type in the search bar to search."
+msgstr "Digite na barra de busca para buscar."
+
+msgid "UP NEXT"
+msgstr "A SEGUIR"
+
+msgid "Undo"
+msgstr "Desfazer"
+
+msgid "Unload deck"
+msgstr "Esvaziar deck"
+
+msgid "Unlock"
+msgstr "Destravar"
+
+msgid "Untick a change to leave it as it is. Apply writes the ticked ones to your collection and to the files' tags; Undo takes them back."
+msgstr "Desmarque uma mudança para deixá-la como está. Aplicar grava as marcadas na coleção e nas tags dos arquivos; Desfazer volta atrás."
+
+msgid "Update collection"
+msgstr "Atualizar coleção"
+
+msgid "Upload to Mixcloud"
+msgstr "Enviar para o Mixcloud"
+
+msgid "Use"
+msgstr "Usar"
+
+msgid "Vary"
+msgstr "Variar"
+
+msgid "Vinyl"
+msgstr "Vinil"
+
+msgid "Vocals"
+msgstr "Vocais"
+
+msgid "WHOLE SET"
+msgstr "SET INTEIRO"
+
+msgid "Wanted"
+msgstr "Desejados"
+
+msgid "Wave"
+msgstr "Onda"
+
+msgid "Web page"
+msgstr "Página web"
+
+msgid "While a deck plays"
+msgstr "Enquanto um deck toca"
+
+msgid "Whole words"
+msgstr "Palavras inteiras"
+
+msgid "YOUR FIXES"
+msgstr "SUAS CORREÇÕES"
+
+msgid "Your collection"
+msgstr "Sua coleção"
+
+msgid "Your recording is never changed. Save edited mix writes a new file beside it, and the tracklist and chapters follow your fixes."
+msgstr "Sua gravação nunca é alterada. Salvar mix editada grava um arquivo novo ao lado, e a tracklist e os capítulos seguem suas correções."
+
+msgid "clean"
+msgstr "limpa"
+
+msgid "short-term"
+msgstr "curto prazo"
+
+msgid "‹ Previous preset"
+msgstr "‹ Preset anterior"
+
+msgid "› Next preset"
+msgstr "› Próximo preset"
+
+msgid "⌘Z undoes the last fix · Esc goes back to the list"
+msgstr "⌘Z desfaz a última correção · Esc volta à lista"
+
+msgid "▶ Listen"
+msgstr "▶ Ouvir"
+
+msgid "AUTO RESET ON LOAD"
+msgstr "REDEFINIR AO CARREGAR"
+
+msgid "AcoustID key"
+msgstr "Chave AcoustID"
+
+msgid "Add streamed tracks to Wanted"
+msgstr "Adicionar faixas de streaming aos desejados"
+
+msgid "Appearance"
+msgstr "Aparência"
+
+msgid "Auto gain"
+msgstr "Ganho automático"
+
+msgid "Auto gain level"
+msgstr "Nível do ganho automático"
+
+msgid "BPM range"
+msgstr "Faixa de BPM"
+
+msgid "Beat counter"
+msgstr "Contador de batidas"
+
+msgid "Beat detection"
+msgstr "Detecção de batidas"
+
+msgid "Buffer size"
+msgstr "Tamanho do buffer"
+
+msgid "CLEAN-UP"
+msgstr "LIMPEZA"
+
+msgid "COMING SOON"
+msgstr "EM BREVE"
+
+msgid "CUE button"
+msgstr "Botão CUE"
+
+msgid "Crossfader curve"
+msgstr "Curva do crossfader"
+
+msgid "Cut-in"
+msgstr "Corte"
+
+msgid "Deck outputs"
+msgstr "Saídas dos decks"
+
+msgid "Discogs token"
+msgstr "Token do Discogs"
+
+msgid "Ducking depth"
+msgstr "Profundidade da redução"
+
+msgid "Find lyrics online"
+msgstr "Buscar letras online"
+
+msgid "Find lyrics when analyzing"
+msgstr "Buscar letras ao analisar"
+
+msgid "Grids"
+msgstr "Grids"
+
+msgid "Headphones follow the loaded deck"
+msgstr "Fone segue o deck carregado"
+
+msgid "High quality stems kept"
+msgstr "Stems HQ guardados"
+
+msgid "IMPORT"
+msgstr "IMPORTAÇÃO"
+
+msgid "INPUTS"
+msgstr "ENTRADAS"
+
+msgid "Interface scale"
+msgstr "Escala da interface"
+
+msgid "Key detection"
+msgstr "Detecção de tom"
+
+msgid "Key lock on at start"
+msgstr "Trava de tom ligada ao iniciar"
+
+msgid "Key mixing"
+msgstr "Mixagem por tom"
+
+msgid "Key notation"
+msgstr "Notação de tom"
+
+msgid "LOUDNESS"
+msgstr "VOLUME PERCEBIDO"
+
+msgid "List text"
+msgstr "Texto da lista"
+
+msgid "List waveforms"
+msgstr "Waveforms na lista"
+
+msgid "MIC"
+msgstr "MIC"
+
+msgid "Match key on load"
+msgstr "Igualar tom ao carregar"
+
+msgid "Match tempo on load"
+msgstr "Igualar andamento ao carregar"
+
+msgid "Microphone and auxiliary"
+msgstr "Microfone e auxiliar"
+
+msgid "Move files"
+msgstr "Mover arquivos"
+
+msgid "No controllers"
+msgstr "Nenhuma controladora"
+
+msgid "ONLINE LOOKUP"
+msgstr "BUSCA ONLINE"
+
+msgid "OSC"
+msgstr "OSC"
+
+msgid "Only this computer"
+msgstr "Só este computador"
+
+msgid "Outputs"
+msgstr "Saídas"
+
+msgid "PREP CHECKLIST"
+msgstr "CHECKLIST DE PREPARO"
+
+msgid "Port"
+msgstr "Porta"
+
+msgid "Protect playing decks"
+msgstr "Proteger decks tocando"
+
+msgid "Reconnect controllers"
+msgstr "Reconectar controladoras"
+
+msgid "Recording input"
+msgstr "Entrada de gravação"
+
+msgid "Refresh devices"
+msgstr "Atualizar dispositivos"
+
+msgid "Remove import"
+msgstr "Remover importação"
+
+msgid "Rename files"
+msgstr "Renomear arquivos"
+
+msgid "Reverse crossfader"
+msgstr "Inverter crossfader"
+
+msgid "STEMS"
+msgstr "STEMS"
+
+msgid "Send only"
+msgstr "Só enviar"
+
+msgid "Send to"
+msgstr "Enviar para"
+
+msgid "Size follows gain"
+msgstr "Tamanho segue o ganho"
+
+msgid "Stems on load"
+msgstr "Stems ao carregar"
+
+msgid "Stop importing"
+msgstr "Parar de importar"
+
+msgid "Sync on play"
+msgstr "Sync ao tocar"
+
+msgid "Talkover ducking"
+msgstr "Redução ao falar"
+
+msgid "Tempo fader direction"
+msgstr "Direção do fader de andamento"
+
+msgid "Tempo fader range"
+msgstr "Faixa do fader de andamento"
+
+msgid "Test the headphones"
+msgstr "Testar o fone"
+
+msgid "Test the speakers"
+msgstr "Testar as caixas"
+
+msgid "Track color"
+msgstr "Cor da faixa"
+
+msgid "Track end warning"
+msgstr "Aviso de fim da faixa"
+
+msgid "Vinyl mode"
+msgstr "Modo vinil"
+
+msgid "Warning type"
+msgstr "Tipo de aviso"
+
+msgid "When tags differ"
+msgstr "Quando as tags diferem"
+
+msgid "Audio"
+msgstr "Áudio"
+
+msgid "Decks"
+msgstr "Decks"
+
+msgid "Controllers"
+msgstr "Controladoras"
+
+msgid "Keyboard"
+msgstr "Teclado"
+
+msgid "Collection"
+msgstr "Coleção"
+
+msgid "Analysis"
+msgstr "Análise"
+
+msgid "Sources"
+msgstr "Fontes"
+
+msgid "Player"
+msgstr "Player"
+
+msgid "APC Key 25"
+msgstr "APC Key 25"
+
+msgid "Exported to Downloads: {}"
+msgstr "Exportado para Downloads: {}"
+
+msgid "Nothing mapped to export yet."
+msgstr "Nada mapeado para exportar ainda."
+
+msgid "A deck's gain knob makes its large waveform taller or shorter."
+msgstr "O ganho de um deck deixa a waveform grande dele mais alta ou mais baixa."
+
+msgid "A playing deck's remaining time blinks red this long before the track ends. Not while a loop plays."
+msgstr "O tempo restante de um deck tocando pisca em vermelho por esse tempo antes do fim da faixa. Não durante um loop."
+
+msgid "A short beep in the headphones."
+msgstr "Um bipe curto no fone."
+
+msgid "A short beep in the master."
+msgstr "Um bipe curto no master."
+
+msgid "A track can't be loaded onto a deck while it plays."
+msgstr "Não dá para carregar uma faixa num deck enquanto ele toca."
+
+msgid "A track loaded while another deck plays is shifted up or down to mix with it, with key lock on. The track list marks those tracks with the shift they'd get."
+msgstr "Uma faixa carregada enquanto outro deck toca é transposta para cima ou para baixo para combinar com ele, com a trava de tom ligada. A lista de faixas mostra o ajuste que cada uma receberia."
+
+msgid "A track loaded while another deck plays takes its tempo (or half or double it), without syncing."
+msgstr "Uma faixa carregada enquanto outro deck toca pega o andamento dele (ou a metade, ou o dobro), sem sincronizar."
+
+msgid "Adds Discogs to cover search and Look up online. Make one on discogs.com under Settings › Developers."
+msgstr "Acrescenta o Discogs à busca de capas e à busca online. Crie um em discogs.com, em Settings › Developers."
+
+msgid "Allow openDJ to move files between stage folders."
+msgstr "Permite que o openDJ mova arquivos entre as pastas de etapa."
+
+msgid "Allow openDJ to rename files when moving them to the In Prep folder."
+msgstr "Permite que o openDJ renomeie arquivos ao movê-los para a pasta Em preparo."
+
+msgid "Analyze also saves the closest lyrics LRCLIB has for each track that has none. Pick others with Find in the Lyrics tab."
+msgstr "A análise também salva a letra mais próxima que o LRCLIB tiver para cada faixa sem letra. Escolha outras com Buscar na aba Letras."
+
+msgid "Auto turns the music down while you talk into the mic; Manual whenever the mic is on."
+msgstr "Auto abaixa a música enquanto você fala no mic; Manual, sempre que o mic estiver ligado."
+
+msgid "Beat This! (an open-source neural network) finds downbeats, so bar 1 starts on one. It takes a few seconds more per track, after the waveform. Edited and imported grids stay."
+msgstr "Beat This! (uma rede neural de código aberto) encontra os tempos fortes, para o compasso 1 começar no um. Leva alguns segundos a mais por faixa, depois da waveform. Grids editados e importados são mantidos."
+
+msgid "Bring in another DJ app's library: its tracks, cues, grids and lists join your collection. openDJ keeps them up to date while you still use that app."
+msgstr "Traz a biblioteca de outro app de DJ: as faixas, cues, grids e listas entram na sua coleção. O openDJ mantém tudo atualizado enquanto você ainda usa aquele app."
+
+msgid "Clean: before EQ, filter and deck FX, for your own effects in a DAW. Pre-fader: after them, before the channel fader and crossfader. Post-fader: what each deck adds to the master mix; together they add up to it."
+msgstr "Limpo: antes do EQ, do filtro e dos FX do deck, para seus próprios efeitos numa DAW. Pré-fader: depois deles, antes do fader do canal e do crossfader. Pós-fader: o que cada deck soma ao master; juntos, formam o master."
+
+msgid "Controller mappings were not found, so MIDI controllers are off."
+msgstr "Os mapeamentos de controladora não foram encontrados, então as controladoras MIDI estão desligadas."
+
+msgid "Controller with a sound card, such as the DDJ-FLX4: pick it for both, on channels 1 & 2 and 3 & 4."
+msgstr "Controladora com placa de som, como a DDJ-FLX4: escolha-a para os dois, nos canais 1 e 2 e 3 e 4."
+
+msgid "Corrects the room the main output or the booth plays into."
+msgstr "Corrige a sala onde a saída principal ou o retorno tocam."
+
+msgid "Cue in the left ear and master in the right, both in mono."
+msgstr "Cue no ouvido esquerdo e master no direito, ambos em mono."
+
+msgid "Decks start with quantize on: cues, loops, play and jumps land on the beat. Right-click a deck's SYNC to switch it for that deck."
+msgstr "Os decks começam com a quantização ligada: cues, loops, play e saltos caem na batida. Clique com o botão direito no SYNC de um deck para trocar só nele."
+
+msgid "Each track gets quick stems a second or two after it loads, from the cue point, so the stem pads and knobs work at once. Off saves CPU on older computers; Prepare High Quality Stems still works."
+msgstr "Cada faixa ganha stems rápidos um ou dois segundos depois de carregar, a partir do cue, para os pads e knobs de stems funcionarem na hora. Desligado economiza CPU em computadores antigos; Preparar stems HQ continua funcionando."
+
+msgid "External: a hardware mixer (DJM, Xone, Rane) does the EQ, faders, crossfader and headphone cue. Each deck plays on its own output at full level, and openDJ's mixer, Automix and limiter are off."
+msgstr "Externo: um mixer físico (DJM, Xone, Rane) faz o EQ, os faders, o crossfader e o cue do fone. Cada deck toca na sua própria saída em volume cheio, e o mixer, o Automix e o limitador do openDJ ficam desligados."
+
+msgid "FLAC is lossless and about half the size of WAV."
+msgstr "FLAC não tem perdas e tem cerca de metade do tamanho de um WAV."
+
+msgid "Find in the Lyrics tab looks the track up on LRCLIB, a free lyrics database, and saves what you pick as an .lrc file beside it. Sends only the track's names and length."
+msgstr "Buscar na aba Letras procura a faixa no LRCLIB, um banco de letras gratuito, e salva a escolhida como arquivo .lrc ao lado dela. Envia só os nomes e a duração da faixa."
+
+msgid "Hamster style: the left side plays the right deck."
+msgstr "Estilo hamster: o lado esquerdo toca o deck da direita."
+
+msgid "Hold to preview plays while CUE is held, as on club players."
+msgstr "Segurar para pré-escutar toca enquanto o CUE está segurado, como nos players de clube."
+
+msgid "How far from the end the crossfader opens a side fully, as a share of its travel. 2% is under a millimetre on most controllers."
+msgstr "A que distância do fim o crossfader abre um lado por completo, em proporção do curso. 2% é menos de um milímetro na maioria das controladoras."
+
+msgid "How far the music goes down under the mic."
+msgstr "Quanto a música abaixa sob o microfone."
+
+msgid "How far the tempo fader changes the speed, either way."
+msgstr "Quanto o fader de andamento muda a velocidade, para cada lado."
+
+msgid "How grids follow the tempo. Auto keeps one tempo unless the track drifts for a while. Fixed always keeps one. Flexible follows the beats bar by bar, for live drums. A track can have its own in Edit Grid or its right-click menu. Edited and locked grids stay."
+msgstr "Como os grids seguem o andamento. Auto mantém um andamento, a não ser que a faixa varie por um tempo. Fixo sempre mantém um. Flexível segue as batidas compasso a compasso, para bateria ao vivo. Uma faixa pode ter o seu próprio em Editar grid ou no menu do botão direito. Grids editados e travados são mantidos."
+
+msgid "How keys are written on the decks and in the track list. Clicking a deck's key switches between the wheel and notes. Keys in your files' tags stay as they are."
+msgstr "Como os tons aparecem nos decks e na lista de faixas. Clicar no tom de um deck alterna entre a roda e as notas. Os tons nas tags dos seus arquivos continuam como estão."
+
+msgid "Ignores incoming controls, so other apps can follow openDJ but not change it. /subscribe still works."
+msgstr "Ignora os controles recebidos, para outros apps acompanharem o openDJ sem alterá-lo. /subscribe continua funcionando."
+
+msgid "Larger text in the track list, the lists and the side panel, with taller rows to match."
+msgstr "Texto maior na lista de faixas, nas listas e no painel lateral, com linhas mais altas."
+
+msgid "Lets TouchOSC, Open Stage Control, Resolume, TouchDesigner, QLab and other Open Sound Control apps press any button and move any fader, and follow what changes. /channel1/play 1 plays deck 1. See the user guide for every address."
+msgstr "Permite que o TouchOSC, Open Stage Control, Resolume, TouchDesigner, QLab e outros apps Open Sound Control apertem qualquer botão, movam qualquer fader e acompanhem o que muda. /channel1/play 1 toca o deck 1. Veja o guia do usuário para todos os endereços."
+
+msgid "Levels every track to the same loudness, measured when it is analysed. The gain knob still trims on top."
+msgstr "Deixa todas as faixas com o mesmo volume percebido, medido na análise. O ganho continua ajustando por cima."
+
+msgid "Light is easier to read in daylight and at outdoor gigs; the waveforms stay on black in both. Match system follows your computer's light or dark setting."
+msgstr "O claro é mais fácil de ler à luz do dia e em shows ao ar livre; as waveforms ficam no preto nos dois. Seguir o sistema acompanha o modo claro ou escuro do computador."
+
+msgid "Loading a track cues its deck in the headphones and takes the other decks out of the cue. What the room hears doesn't change, and automix leaves the cue alone."
+msgstr "Carregar uma faixa põe o deck dela no fone e tira os outros decks do cue. O que a pista ouve não muda, e o Automix não mexe no cue."
+
+msgid "Louder levels leave less headroom before the master limiter."
+msgstr "Níveis mais altos deixam menos folga antes do limitador do master."
+
+msgid "Makes everything smaller to fit a small screen, or larger to read from further away. A step too large for this screen uses the largest that fits."
+msgstr "Deixa tudo menor para caber numa tela pequena, ou maior para ler de longe. Um passo grande demais para esta tela usa o maior que couber."
+
+msgid "Neural is more accurate, mostly on electronic music, but slower. Keys from tags stay."
+msgstr "Neural é mais preciso, principalmente em música eletrônica, mas mais lento. Tons das tags são mantidos."
+
+msgid "No other DJ app found. Settings › Collection › Import has them later."
+msgstr "Nenhum outro app de DJ encontrado. Ajustes › Coleção › Importar tem as opções depois."
+
+msgid "Off, tablets and other computers on your network can control openDJ too."
+msgstr "Desligado, tablets e outros computadores na sua rede também podem controlar o openDJ."
+
+msgid "Off: the crossfader does nothing and every deck plays through. Right-click the crossfader to switch it too."
+msgstr "Desligado: o crossfader não faz nada e todos os decks tocam. Clique com o botão direito no crossfader para alternar também."
+
+msgid "Plug in a MIDI or HID controller and it shows up here within a second or so."
+msgstr "Conecte uma controladora MIDI ou HID e ela aparece aqui em cerca de um segundo."
+
+msgid "Pressing PLAY on a deck that isn't synced lines its beats up with the other deck once."
+msgstr "Apertar PLAY num deck sem sync alinha as batidas dele com o outro deck uma vez."
+
+msgid "Recognizes tracks by their sound. A free key from acoustid.org under My applications."
+msgstr "Reconhece faixas pelo som. Uma chave gratuita em acoustid.org, em My applications."
+
+msgid "Smooth for blends; Scratch cuts in sharply at the ends."
+msgstr "Suave para transições longas; Scratch corta seco nas pontas."
+
+msgid "Some deck outputs are on another device than the master, so they can drift apart by a few samples. Put them all on one device (or a macOS aggregate device) to record them in step."
+msgstr "Algumas saídas de deck estão num dispositivo diferente do master, então podem se desalinhar alguns samples. Coloque todas num só dispositivo (ou num dispositivo agregado do macOS) para gravá-las em sincronia."
+
+msgid "Squares in each deck header light up beat by beat, the first of the bar brighter, with the bars of the phrase under them. With phrases, the header also counts down the bars to the next phrase and names it."
+msgstr "Quadrados no cabeçalho de cada deck acendem batida a batida, o primeiro do compasso mais forte, com os compassos da frase embaixo. Com frases, o cabeçalho também conta os compassos até a próxima frase e diz o nome dela."
+
+msgid "Stages follow a track from new to ready to play. New music lands in the Inbox, you prepare it in In Prep (tags, cover, rating, tempo and key), and it ends up in Play Ready."
+msgstr "As etapas acompanham uma faixa de nova a pronta para tocar. Música nova cai na Entrada, você a prepara em Em preparo (tags, capa, nota, andamento e tom) e ela termina em Pronta para tocar."
+
+msgid "Such as \"Vocals checked\" or \"Intro is clean\"."
+msgstr "Como \"Vocais conferidos\" ou \"Intro limpa\"."
+
+msgid "Tempo changes keep the key. Right-click a deck's tempo fader to switch it; its line turns lilac while on."
+msgstr "Mudar o andamento mantém o tom. Clique com o botão direito no fader de andamento de um deck para alternar; a linha dele fica lilás enquanto ligado."
+
+msgid "The UDP port openDJ listens on. 9000 at first."
+msgstr "A porta UDP em que o openDJ escuta. 9000 no início."
+
+msgid "The microphone turns on with MIC; auxiliary inputs mix in with the decks."
+msgstr "O microfone liga com MIC; as entradas auxiliares entram junto com os decks."
+
+msgid "The small waveforms in the track list: shades of lilac, or the full color of the deck waveforms (deep red lows, amber mids, ice-blue highs)."
+msgstr "As waveforms pequenas da lista de faixas: tons de lilás, ou as cores das waveforms dos decks (graves vermelho escuro, médios âmbar, agudos azul-gelo)."
+
+msgid "Touching the top of a controller's jog grabs the record to scratch. Off, the top bends the tempo like the rim, as CDJ mode does."
+msgstr "Tocar no topo do jog de uma controladora segura o disco para scratch. Desligado, o topo curva o andamento como a borda, como no modo CDJ."
+
+msgid "What Collection Health's \"Junk in names\" looks for. Clean up shows every change before it is made."
+msgstr "O que o \"Lixo nos nomes\" da Saúde da coleção procura. Limpar mostra cada mudança antes de fazê-la."
+
+msgid "What blinks near the track's end: the remaining time in red, the ring round the deck's jog in its color, or both."
+msgstr "O que pisca perto do fim da faixa: o tempo restante em vermelho, o anel em volta do jog do deck na cor dele, ou os dois."
+
+msgid "What makes a track ready, in the Prep layout's Checklist tab. Play Ready lights up when every line is ticked. The app ticks these itself when the track has them:"
+msgstr "O que deixa uma faixa pronta, na aba Checklist do layout Preparo. Pronta para tocar acende quando todas as linhas estão marcadas. O app marca estas sozinho quando a faixa as tem:"
+
+msgid "What recordings and broadcasts take: the master mix, or one Mixer channel as it comes in. With an external mixer, pick the channel its record out comes in on."
+msgstr "O que gravações e transmissões captam: o master, ou um canal do mixer como chega. Com mixer externo, escolha o canal por onde entra a saída de gravação dele."
+
+msgid "When a controller is missing or stops answering."
+msgstr "Quando uma controladora some ou para de responder."
+
+msgid "Where tempos are looked for in newly analysed tracks. A track tagged with a genre known for its tempo, like drum & bass or hip-hop, is read at that genre's tempo instead."
+msgstr "Onde procurar o andamento das faixas recém-analisadas. Uma faixa com gênero conhecido pelo andamento, como drum & bass ou hip-hop, é lida no andamento desse gênero."
+
+msgid "Which keys the track list marks in lilac as mixing with the track playing. Harmonic: the same number, or the next one with the same letter (8A: 8A, 8B, 7A, 9A). Fuzzy ignores the letter, so 7B and 9B mix too."
+msgstr "Quais tons a lista de faixas marca em lilás como compatíveis com a faixa tocando. Harmônico: o mesmo número, ou o vizinho com a mesma letra (8A: 8A, 8B, 7A, 9A). Fuzzy ignora a letra, então 7B e 9B também combinam."
+
+msgid "Which way the tempo faders, on screen and on controllers, speed the deck up. Club players slow down as the fader goes up."
+msgstr "Para que lado os faders de andamento, na tela e nas controladoras, aceleram o deck. Os players de clube desaceleram com o fader para cima."
+
+msgid "Whose titles, ratings and colors a track keeps."
+msgstr "De quem uma faixa mantém título, nota e cor."
+
+msgid "Your own lines, ticked by hand (Option+1–9 in Prep). Clear a line to take it away."
+msgstr "Suas próprias linhas, marcadas à mão (Option+1–9 no Preparo). Apague uma linha para tirá-la."
+
+msgid "Moved {} to {}."
+msgstr "{} movida(s) para {}."
+
+msgid "Moved {} to {}; {} couldn't move (open, or a file of that name is there)."
+msgstr "{} movida(s) para {}; {} não deu para mover (aberta num deck, ou já existe um arquivo com esse nome lá)."
+
+msgid "Move {} here"
+msgstr "Mover {} para cá"
+
+msgid "Already in {}."
+msgstr "Já estão em {}."
+
+msgid "Hi"
+msgstr "Agudo"
+
+msgid "Cue Vol"
+msgstr "Vol. do cue"
+
+msgid "Filter | FX"
+msgstr "Filtro | FX"
+
+msgid "MODE"
+msgstr "MODO"
+
+msgid "LEVEL"
+msgstr "NÍVEL"
+
+msgid "Show or hide grid editor"
+msgstr "Mostrar ou esconder o editor de grid"
+
+msgid "Beat FX effect"
+msgstr "Efeito do Beat FX"
+
+msgid "Browser"
+msgstr "Navegador"
+
+msgid "Channel A volume"
+msgstr "Volume do canal A"
+
+msgid "Channel B volume"
+msgstr "Volume do canal B"
+
+msgid "Cut"
+msgstr "Corte"

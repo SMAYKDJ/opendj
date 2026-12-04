@@ -5,6 +5,14 @@
 // mode is on and takes the click.
 import { Theme } from "theme.slint";
 
+// One line of the mapped-controls sidebar: the hardware control and what it does.
+export struct MappingEntry {
+    hardware: string,
+    function: string,
+    // The control key ("[Channel1],play") used to remove this mapping.
+    key: string,
+}
+
 export global MapMode {
     in property <bool> active;
     // The control picked on screen, waiting for a hardware control.
@@ -17,6 +25,17 @@ export global MapMode {
     // What the last control did before, now replaced; "" for nothing.
     in property <string> replaced;
     in property <bool> can-undo;
+    // The controls mapped so far, for the sidebar.
+    in property <[MappingEntry]> entries;
+    // The next control picked is learned to act only while SHIFT is held
+    // (turned off again once it's learned).
+    in-out property <bool> shift-layer;
+    // The sidebar of mapped controls is showing (MAP MIDI button).
+    in-out property <bool> sidebar-open;
+    // The control under the pointer, on screen or in the sidebar's list:
+    // both light it, so a line in the list shows which control it is and
+    // a control shows its line.
+    in-out property <string> hovered;
     // The mapping wizard (Quick map in the code): a walk through the usual
     // controls, one after another. First it asks which controller (one of
     // `devices`, or a press on it), then whether it's used with two decks
@@ -30,7 +49,11 @@ export global MapMode {
     callback start();
     callback done();
     callback pick(key: string);
+    // Removes the mapping for a control (by its key) from all controllers.
+    callback remove(key: string);
     callback undo();
+    // Copies the mapping in use to Downloads.
+    callback export();
     // The last control does what it did before too.
     callback keep-both();
     // Starts Quick map for the controller on `port` ("" for the one
@@ -41,20 +64,212 @@ export global MapMode {
     callback skip();
 }
 
-export component MapMark inherits Rectangle {
-    in property <string> key;
-    if MapMode.active: Rectangle {
-        property <bool> armed: MapMode.armed == root.key;
-        property <bool> mapped: MapMode.mapped(root.key, MapMode.tick);
-        border-radius: 4px;
-        background: armed ? Theme.lilac.with-alpha(0.5)
-            : ta.has-hover ? Theme.lilac.with-alpha(0.35)
-            : mapped ? Theme.lilac.with-alpha(0.24) : Theme.lilac.with-alpha(0.08);
-        border-width: armed ? 2px : 1px;
-        border-color: armed ? Theme.lilac : Theme.lilac.with-alpha(mapped ? 0.7 : 0.35);
-        ta := TouchArea {
-            mouse-cursor: pointer;
-            clicked => { MapMode.pick(root.key); }
+// The MAP MIDI button for the top bar: starts Map mode and opens the sidebar
+// of mapped controls; while Map mode is on it shows and hides the sidebar.
+export component MapMidiButton inherits Rectangle {
+    height: 36px; y: 8px; horizontal-stretch: 0;
+    border-radius: 10px; border-width: 1px;
+    border-color: MapMode.active ? Theme.lilac : transparent;
+    background: MapMode.active ? Theme.lilac.with-alpha(0.16)
+        : ta.has-hover ? Theme.n-ffffff10 : Theme.panel-raised;
+    tl := HorizontalLayout {
+        padding-left: 12px; padding-right: 12px; spacing: 6px;
+        Path {
+            width: 14px; height: 14px; y: (parent.height - self.height) / 2;
+            viewbox-width: 14; viewbox-height: 14; fill: transparent; stroke-width: 1.5px;
+            stroke: MapMode.active ? Theme.lilac : Theme.text-dim;
+            commands: "M 2 7 L 12 7 M 2 4 A 2 2 0 1 0 2 10 A 2 2 0 1 0 2 4 M 12 4 A 2 2 0 1 0 12 10 A 2 2 0 1 0 12 4";
+        }
+        Text { text: @tr("MAP MIDI"); color: MapMode.active ? Theme.lilac : Theme.text-dim;
+               font-size: 11px; font-weight: 700; letter-spacing: 0.5px; vertical-alignment: center; }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            if MapMode.active { MapMode.sidebar-open = !MapMode.sidebar-open; }
+            else { MapMode.start(); MapMode.sidebar-open = true; }
         }
     }
 }
+
+// The controls mapped so far, as a list on the right of the window while
+// Map mode is on: what each does, and the hardware control that does it.
+export component MapMark inherits Rectangle {
+    in property <string> key;
+    // How round its corners are: half the width for a round control.
+    in property <length> corner: 4px;
+    if MapMode.active: Rectangle {
+        property <bool> armed: MapMode.armed == root.key;
+        property <bool> mapped: MapMode.mapped(root.key, MapMode.tick);
+        // Its line in the sidebar's list is under the pointer.
+        property <bool> spotted: MapMode.hovered == root.key && !ta.has-hover;
+        border-radius: root.corner;
+        background: armed ? Theme.lilac.with-alpha(0.5)
+            : spotted ? Theme.lilac.with-alpha(0.7)
+            : ta.has-hover ? Theme.lilac.with-alpha(0.35)
+            : mapped ? Theme.lilac.with-alpha(0.24) : Theme.lilac.with-alpha(0.08);
+        border-width: armed || spotted ? 2px : 1px;
+        border-color: spotted ? #ffffff : armed ? Theme.lilac : Theme.lilac.with-alpha(mapped ? 0.7 : 0.35);
+        drop-shadow-blur: spotted ? 14px : 0px;
+        drop-shadow-color: Theme.lilac;
+        animate background, drop-shadow-blur { duration: 120ms; }
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            changed has-hover => {
+                if self.has-hover { MapMode.hovered = root.key; }
+                else if MapMode.hovered == root.key { MapMode.hovered = ""; }
+            }
+            clicked => {
+                // A first click picks it, mapped or not, so a new control
+                // can replace what it has; a click on the one picked takes
+                // its mapping away.
+                if armed && mapped { MapMode.remove(root.key); }
+                else { MapMode.pick(root.key); }
+            }
+        }
+    }
+}
+
+export component MappingSidebar inherits Rectangle {
+    width: 280px; background: Theme.panel; border-width: 1px;
+    border-color: Theme.lilac.with-alpha(0.4); clip: true;
+    VerticalLayout {
+        padding: 12px; spacing: 0px;
+        Rectangle {
+            height: 36px;
+            HorizontalLayout {
+                spacing: 8px;
+                Text { text: "CONTROLES MAPEADOS"; color: Theme.lilac-text; font-size: 10px;
+                       font-weight: 700; letter-spacing: 0.8px; vertical-alignment: center; horizontal-stretch: 1; }
+                // A copy of the mapping in Downloads, to keep or share.
+                export-btn := TouchArea {
+                    width: 62px; mouse-cursor: pointer;
+                    clicked => { MapMode.export(); }
+                    Rectangle {
+                        y: 6px; height: 24px;
+                        border-radius: 6px;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        background: export-btn.has-hover ? Theme.n-ffffff18 : transparent;
+                        Text { text: "Exportar"; color: export-btn.has-hover ? Theme.text : Theme.text-dim;
+                               font-size: 10px; font-weight: 700;
+                               horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                }
+                close-btn := TouchArea {
+                    width: 24px; mouse-cursor: pointer;
+                    clicked => { MapMode.sidebar-open = false; }
+                    Rectangle {
+                        border-radius: 6px;
+                        background: close-btn.has-hover ? Theme.n-ffffff18 : transparent;
+                        Path { width: 10px; height: 10px; viewbox-width: 10; viewbox-height: 10;
+                               stroke: Theme.text-dim; stroke-width: 1.5px;
+                               commands: "M 1 1 L 9 9 M 9 1 L 1 9"; }
+                    }
+                }
+            }
+        }
+        // SHIFT: which button is SHIFT, and whether the next control
+        // learned needs it held (SHIFT + pad).
+        HorizontalLayout {
+            height: 40px;
+            padding-top: 6px; padding-bottom: 6px;
+            spacing: 6px;
+            shift-ta := TouchArea {
+                horizontal-stretch: 1;
+                mouse-cursor: pointer;
+                clicked => { MapMode.shift-layer = !MapMode.shift-layer; }
+                Rectangle {
+                    border-radius: 6px;
+                    border-width: 1px;
+                    border-color: MapMode.shift-layer ? Theme.lilac : Theme.border;
+                    background: MapMode.shift-layer ? Theme.lilac.with-alpha(0.35)
+                        : shift-ta.has-hover ? Theme.n-ffffff10 : transparent;
+                    Text {
+                        text: MapMode.shift-layer ? "SHIFT + … (próximo)" : "Usar SHIFT +";
+                        color: MapMode.shift-layer ? Theme.text : Theme.text-dim;
+                        font-size: 10px; font-weight: 700;
+                        horizontal-alignment: center; vertical-alignment: center;
+                    }
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: Theme.border;
+                Text {
+                    text: "Definir botão SHIFT";
+                    color: Theme.text-dim;
+                    font-size: 10px; font-weight: 700;
+                    horizontal-alignment: center; vertical-alignment: center;
+                }
+                MapMark { key: "script:set_var 'shift' 1"; corner: 6px; }
+            }
+        }
+        Rectangle { height: 1px; background: Theme.border; }
+        if MapMode.entries.length == 0: Rectangle {
+            height: 60px;
+            Text { text: "Clique em um controle na tela\ne mova um botão do controlador.";
+                   color: Theme.text-dim; font-size: 11px; wrap: word-wrap;
+                   vertical-alignment: center; horizontal-alignment: center; }
+        }
+        if MapMode.entries.length > 0: Flickable {
+            vertical-stretch: 1;
+            content-height: el.preferred-height;
+            el := VerticalLayout {
+                spacing: 0px;
+                for entry[i] in MapMode.entries: Rectangle {
+                    height: 44px;
+                    // Lit with its control on screen, whichever is under the pointer.
+                    background: MapMode.hovered == entry.key ? Theme.lilac.with-alpha(0.28)
+                        : mod(i, 2) == 0 ? Theme.n-ffffff0a : transparent;
+                    border-radius: 4px;
+                    row-ta := TouchArea {
+                        changed has-hover => {
+                            if self.has-hover { MapMode.hovered = entry.key; }
+                            else if MapMode.hovered == entry.key && !rm.has-hover { MapMode.hovered = ""; }
+                        }
+                    }
+                    HorizontalLayout {
+                        padding-left: 8px; padding-right: 4px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            padding-top: 6px; padding-bottom: 6px; spacing: 2px;
+                            Text { text: entry.function; color: Theme.text; font-size: 11px; font-weight: 600; overflow: elide; }
+                            Text { text: entry.hardware; color: Theme.text-dim; font-size: 10px; overflow: elide; }
+                        }
+                        rm := TouchArea {
+                            width: 28px; mouse-cursor: pointer;
+                            changed has-hover => {
+                                if self.has-hover { MapMode.hovered = entry.key; }
+                                else if MapMode.hovered == entry.key && !row-ta.has-hover { MapMode.hovered = ""; }
+                            }
+                            clicked => { MapMode.remove(entry.key); }
+                            Rectangle {
+                                border-radius: 6px;
+                                background: rm.has-hover ? #ff444430 : transparent;
+                                Path { width: 9px; height: 9px; viewbox-width: 10; viewbox-height: 10;
+                                       stroke: rm.has-hover ? #ff6666 : Theme.text-dim;
+                                       stroke-width: 1.5px;
+                                       commands: "M 1 1 L 9 9 M 9 1 L 1 9"; }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Rectangle { height: 10px; }
+        done-btn := TouchArea {
+            height: 32px; mouse-cursor: pointer;
+            clicked => { MapMode.done(); MapMode.sidebar-open = false; }
+            Rectangle {
+                border-radius: 8px;
+                background: done-btn.has-hover ? Theme.lilac : Theme.lilac.with-alpha(0.7);
+                Text { text: "Concluir mapeamento"; color: #1a1426; font-size: 11px; font-weight: 700;
+                       vertical-alignment: center; horizontal-alignment: center; }
+            }
+        }
+    }
+}
+

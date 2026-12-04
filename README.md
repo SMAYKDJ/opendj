@@ -1,6 +1,27 @@
+> ## 🎧 openDJ — edição SMAYKDJ
+>
+> Fork do [openDJ](https://github.com/openwave-studio/opendj) (v0.9.5) com
+> personalizações para tocar com a **AKAI APC Key 25 mk2** e fazer **live no
+> YouTube, TikTok e Instagram**. Obrigado ao **dj_nahuel** pelo projeto!
+>
+> - APC Key 25 mk2: LEDs por função, PLAY/CUE estilo CDJ, frases nas fileiras de cima, navegação no browser com ◀ ▶ e SHIFT
+> - Map MIDI com barra lateral, SHIFT + botão, exportar e backup automático
+> - Seletor estilo CDJ na tela; grid fino e zoom da waveform mapeáveis
+> - Microfone para live: falar segurando, redução só na live, modo dinâmico
+> - Live: só a tela, só os decks, 1080p, "tocando agora", tracklist com capítulos, checagem antes de entrar, celular como câmera
+> - Biblioteca: análise de 5 faixas por vez, "combinam com o que toca", Google Drive sem baixar
+> - Mixer com knobs estilo Pioneer DJM; interface em português
+>
+> 📖 **[Manual em português](docs/smaykdj/MANUAL.md)** ·
+> [O que mudou](docs/smaykdj/CHANGELOG.md) ·
+> [Notas da versão v0.9.5-smaykdj.1](docs/smaykdj/releases/v0.9.5-smaykdj.1.md) ·
+> [Como compilar](docs/smaykdj/README.md#como-compilar-no-mac)
+>
+> *Abaixo, o README original do openDJ.*
+
 # openDJ
 
-**[Download the latest release](https://github.com/openwave-studio/opendj/releases/latest)** · [All releases](https://github.com/openwave-studio/opendj/releases)
+**[Download the latest release](https://github.com/openwave-studio/opendj/releases/latest)** · [Nightly build](https://github.com/openwave-studio/opendj/releases/tag/nightly) · [All releases](https://github.com/openwave-studio/opendj/releases)
 
 openDJ is a free, open-source DJ app for macOS, Linux and Windows (preview).
 It's built to be fast, pleasant to use, and to have a great automix, for DJs
@@ -32,10 +53,14 @@ just starting out and for more experienced DJs alike.
 ## Controllers
 
 openDJ uses [Mixxx](https://mixxx.org)'s controller mappings, so most MIDI
-controllers that Mixxx supports work as soon as they're plugged in, and
-ships its own mappings for some (DDJ-FLX6, XDJ-RX3, Xone K2). USB HID
-controllers with a Mixxx HID mapping work too: Native Instruments' Traktor
-Kontrol S2 (MK1 to MK3), S3, S4 (MK2, MK3), F1, Z1 and MX2. Quit Traktor
+controllers that Mixxx supports work as soon as they're plugged in, over 200
+in all. It also looks after about 80 popular controllers itself, each with a
+picture in the Controller Editor and a guide, many with its own mapping
+written from the maker's MIDI list: Pioneer DJ and AlphaTheta DDJ, XDJ and
+DJM gear, Native Instruments Traktor Kontrol, Numark, Hercules, Xone:K2 and
+Midi Fighter Twister ([full list](https://opendj.app/docs/controllers/)).
+USB HID controllers work too: Native Instruments' Traktor Kontrol S2, S3, S4,
+S5, S8, D2, F1, X1 MK3, Z1 and MX2, and the Maschine Mikro MK3. Quit Traktor
 first; on Linux, the .deb and .rpm set up the USB permissions, or add the
 udev rule that comes with the other downloads. The Controller Editor maps
 anything else, with a wizard for controllers that have no mapping.

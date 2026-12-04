@@ -45,6 +45,11 @@ pub struct Controller {
     rows: ScriptRows,
     /// HID: the last input report, to skip repeats.
     repeats: Repeats,
+    /// The APC Key 25 mk2's top pad rows as phrase bars (its own
+    /// feature, on whatever mapping it runs).
+    phrase_rows: Option<crate::apc_phrase::PhraseRows>,
+    /// The APC's ◀ / ▶ lit by the browser's column (see `apc_nav`).
+    nav_lights: Option<crate::apc_nav::NavLights>,
 }
 
 /// The device an HID mapping talks to when there is none (a test, or the
@@ -256,7 +261,12 @@ impl Controller {
             layers: ([false; 2], 0),
             rows,
             repeats: Repeats::default(),
+            phrase_rows: crate::apc_phrase::is_apc(name).then(Default::default),
+            nav_lights: None,
         };
+        if crate::apc_phrase::is_apc(name) {
+            c.nav_lights = crate::apc_nav::NavLights::of(&c.mapping);
+        }
         let id = serde_str(&c.name);
         for p in c.prefixes.clone() {
             if c.script.has_function(&format!("{p}.init")) {
@@ -310,11 +320,13 @@ impl Controller {
             .routed_input(status, msg.get(1).copied().unwrap_or(0));
         let value = msg.get(2).copied().unwrap_or(0);
         self.host.borrow_mut().input = Some((status, control));
-        if let Some(inputs) = self.mapping.inputs.get(&(status, control)).cloned() {
+        // Pitch bend's second byte is the low half of its value.
+        let key = if status & 0xF0 == 0xE0 { 0 } else { control };
+        if let Some(inputs) = self.mapping.inputs.get(&(status, key)).cloned() {
             for input in self.rows.shown_through(&inputs) {
                 self.process(input, status, control, value);
             }
-            self.rows.finish(status, control, value, Instant::now());
+            self.rows.finish(status, key, value, Instant::now());
         }
         if self.host.borrow().has_input_handlers(status, control) {
             self.script.fire_input(status, control, value);
@@ -336,6 +348,22 @@ impl Controller {
         for p in self.prefixes.clone() {
             if self.script.has_function(&format!("{p}.incomingData")) {
                 self.script.call_incoming_report(&p, report);
+            }
+        }
+    }
+
+    /// A controller message from the MIDI port of a keyboard whose HID
+    /// side this mapping runs (`keys="midi"`): its knobs, in the keyboard's
+    /// own MIDI mode. The script's `incomingMidi(status, control, value)`
+    /// functions get it.
+    pub fn receive_twin(&mut self, msg: [u8; 3]) {
+        if self.debug {
+            eprintln!("{} midi -> {msg:02X?}", self.name);
+        }
+        for p in self.prefixes.clone() {
+            let f = format!("{p}.incomingMidi");
+            if self.script.has_function(&f) {
+                self.script.call_incoming_midi(&p, msg);
             }
         }
     }
@@ -499,11 +527,43 @@ impl Controller {
                 o.last = None;
             }
             self.rows.resend();
+            if let Some(p) = &mut self.phrase_rows {
+                p.resend();
+            }
+            if let Some(n) = &mut self.nav_lights {
+                n.resend();
+            }
         }
         {
             let registry = self.host.borrow().registry.clone();
             let mut sent = Vec::new();
             self.rows.poll(&registry, now, &mut sent);
+            self.host.borrow_mut().sent.extend(sent);
+        }
+        // The APC's phrase rows; their LEDs aren't the mapping's while on,
+        // and when they go off the mapping's are sent again.
+        let rows_on = match &mut self.phrase_rows {
+            Some(p) => {
+                let registry = self.host.borrow().registry.clone();
+                let mut sent = Vec::new();
+                if p.poll(&registry, &mut sent) {
+                    for o in &mut self.outputs {
+                        if crate::apc_phrase::takes(o.output.status, o.output.control) {
+                            o.version = None;
+                            o.last = None;
+                        }
+                    }
+                }
+                self.host.borrow_mut().sent.extend(sent);
+                p.on()
+            }
+            None => false,
+        };
+        if let Some(n) = &mut self.nav_lights {
+            let registry = self.host.borrow().registry.clone();
+            let shift = self.rows.var("shift") > 0.0;
+            let mut sent = Vec::new();
+            n.poll(&registry, shift, &mut sent);
             self.host.borrow_mut().sent.extend(sent);
         }
         let mut h = self.host.borrow_mut();
@@ -521,6 +581,16 @@ impl Controller {
             }
         }
         for o in &mut self.outputs {
+            if self
+                .nav_lights
+                .as_ref()
+                .is_some_and(|n| n.takes(o.output.status, o.output.control))
+            {
+                continue;
+            }
+            if rows_on && crate::apc_phrase::takes(o.output.status, o.output.control) {
+                continue;
+            }
             let v = o.control.version();
             if o.version == Some(v) {
                 continue;
@@ -584,6 +654,25 @@ impl Controller {
     /// and lets go of any deck this controller still holds by its jog.
     pub fn shutdown(&mut self) {
         crate::pickup::forget_port(&self.name);
+        // LEDs it lit go dark: a mapping reloaded without one of them (its
+        // button mapped elsewhere or taken away) would leave it lit for good.
+        {
+            let mut h = self.host.borrow_mut();
+            if let Some(p) = &mut self.phrase_rows {
+                let mut sent = Vec::new();
+                p.dark(&mut sent);
+                h.sent.extend(sent);
+            }
+            if let Some(n) = &self.nav_lights {
+                h.sent.extend(n.dark());
+            }
+            for o in &mut self.outputs {
+                if o.output.off != 0xFF && o.last.is_some_and(|b| b != o.output.off) {
+                    h.sent.push(vec![o.output.status, o.output.control, o.output.off]);
+                    o.last = Some(o.output.off);
+                }
+            }
+        }
         for p in self.prefixes.clone() {
             if self.script.has_function(&format!("{p}.shutdown")) {
                 self.script.eval(&format!("{p}.shutdown()"));

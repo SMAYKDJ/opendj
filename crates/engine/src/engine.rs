@@ -18,6 +18,7 @@ use crate::controls::{
     SCULPT_DEFAULTS,
 };
 use crate::dsp::{soft_clip, Isolator, Limiter, Sculpt};
+use crate::effects::remix::{self, RemixControls, RemixDeck, Source};
 use crate::effects::{
     fade, fade_step, input_target, ColorFx, EffectRack, StemFx, BLOCK, COLOR_FX, MAIN, TARGETS,
 };
@@ -25,6 +26,7 @@ use crate::gridfit::GridMode;
 use crate::groove::{pick_source, GrooveBox};
 use crate::inputs::{
     Ducker, Input, InputFeed, Routing, AUXILIARIES, INSTRUMENT, MICROPHONE, MIXER, NUM_INPUTS,
+    SESSION,
 };
 use crate::key::{self, Key};
 use crate::keyshift::{transpose_factor, KeyShifter, MAX_RATE};
@@ -158,6 +160,24 @@ const RATE_RESET_SPEED: f64 = 0.005;
 /// A live input's safety ceiling: -1 dBTP.
 const LIVE_CEILING: f32 = 0.891_250_9;
 
+#[derive(Clone, Copy)]
+struct HotcueLaunch {
+    pad: usize,
+    position: f64,
+    end: Option<f64>,
+    slip: bool,
+}
+
+#[derive(Clone, Copy)]
+struct PendingHotcue {
+    launch: HotcueLaunch,
+    at: f64,
+    /// `play` and `cue_default` versions when it was queued: a pause, play or
+    /// CUE press while it waits cancels it.
+    play: u32,
+    cue: u32,
+}
+
 /// Left and right gains for balance `pan` (-1 left, 1 right): the side
 /// moved away from fades, the other stays, so the middle is unchanged.
 fn live_balance(pan: f32) -> [f32; 2] {
@@ -240,6 +260,12 @@ struct Deck {
     /// The hot cue held in slip mode: it plays from its point while held and
     /// the track carries on from the silent playhead when it is let go.
     slip_cue: Option<usize>,
+    /// A hot cue pressed this buffer, resolved against the other deck after
+    /// every deck has read its controls.
+    hotcue_request: Option<HotcueLaunch>,
+    /// A hot cue whose nearest quantize point is still ahead. The old audio
+    /// keeps playing (or a stopped deck stays stopped) until that point.
+    pending_hotcue: Option<PendingHotcue>,
     rolling: bool,
     /// SLICER: the grid beat its 8-beat section starts on, while it is on.
     slicer: Option<f64>,
@@ -263,6 +289,8 @@ struct Deck {
     eject_edge: Edge,
     sync_edge: Edge,
     was_synced: bool,
+    /// Playing when sync last looked, so `sync_on_play` sees PLAY pressed.
+    played_for_sync: bool,
     /// Followed a synced leader last buffer.
     following: bool,
     /// While following a sync leader: the speed that matches it, which may
@@ -317,6 +345,9 @@ struct Deck {
     file_key: Option<Key>,
     /// Plays the deck through the time-stretcher with key lock or a key shift.
     shifter: KeyShifter,
+    /// Seconds the running stretcher has had no work to do (see
+    /// [`SHIFT_LINGER_SECONDS`]).
+    shift_idle: f64,
     /// This buffer's audio from the shifter, when it is in use.
     shifted: Vec<[f32; 2]>,
     /// Low-pass state that softens fast waveform scrubbing.
@@ -381,6 +412,60 @@ impl Deck {
         self.pos = s * self.source_rate();
         self.c.playposition.set(s / t.duration);
         self.last_written_position = self.c.playposition.get();
+    }
+
+    /// Moves the play position to `seconds` for a jump (a hot cue, the
+    /// cue point, a seek): a jump out of an active loop ends it, as in
+    /// Mixxx, rather than the loop pulling the playhead back in.
+    fn seek(&mut self, seconds: f64) {
+        self.set_seconds(seconds);
+        if self.c.loop_enabled.get_bool() && self.loop_end > self.loop_start {
+            let at = self.seconds();
+            if at < self.loop_start - 1e-6 || at >= self.loop_end {
+                self.c.loop_enabled.set_bool(false);
+            }
+        }
+    }
+
+    /// Whether the loop from `start` to `end` is the one playing.
+    fn is_playing_loop(&self, start: f64, end: f64) -> bool {
+        self.c.loop_enabled.get_bool()
+            && (self.loop_start - start).abs() < 1e-3
+            && (self.loop_end - end).abs() < 1e-3
+    }
+
+    fn launch_hotcue(&mut self, launch: HotcueLaunch) {
+        if launch.slip {
+            if launch.end.is_none() {
+                self.slip_cue = Some(launch.pad);
+            }
+            if self.slip.is_none() {
+                self.slip = Some(self.pos);
+                self.slip_moving =
+                    self.was_playing || self.c.play.get_bool() || launch.end.is_some();
+            }
+        }
+        if let Some(end) = launch.end {
+            self.loop_in_pending = false;
+            self.loop_start = launch.position;
+            self.loop_end = end;
+            self.c.loop_enabled.set_bool(true);
+            self.set_seconds(launch.position);
+        } else {
+            self.seek(launch.position);
+        }
+        // A paused deck jumps there and plays, as on Pioneer gear and as the
+        // pads' guide says.
+        self.c.play.set_bool(true);
+    }
+
+    /// Whether a hot cue pad holds the loop that is playing.
+    fn loop_on_a_pad(&self) -> bool {
+        self.c.hotcues.iter().any(|hc| {
+            hc.enabled.get_bool()
+                && hc.kind.get() == HOTCUE_LOOP
+                && self.is_playing_loop(hc.position.get(), hc.end_position.get())
+        })
     }
 
     fn speed(&self) -> f64 {
@@ -449,6 +534,21 @@ impl Deck {
     /// isn't pulled back to the start of the bar.
     fn point_step(&self) -> f64 {
         self.quantize_beats().min(1.0)
+    }
+
+    /// Where CUE on a paused deck sets the cue point: here, or with quantize
+    /// on the nearest quantize step (a beat at most), as for hot cues. The
+    /// deck moves there too, so the cue plays from where it now is.
+    fn cue_spot(&mut self, track: &Track) -> f64 {
+        let at = self.seconds();
+        if !self.c.quantize.get_bool() || track.bpm <= 0.0 {
+            return at;
+        }
+        let snapped = track.snap_to(at, self.point_step(), false).max(0.0);
+        if (snapped - at).abs() > 1e-9 {
+            self.seek(snapped);
+        }
+        snapped
     }
 
     /// The deck's quantize size in beats, 1/16 to 4.
@@ -522,6 +622,8 @@ impl Deck {
         self.slip = None;
         self.slip_moving = false;
         self.slip_cue = None;
+        self.hotcue_request = None;
+        self.pending_hotcue = None;
         self.c.slip_position.set(-1.0);
         self.rolling = false;
         self.stop_slicer();
@@ -593,7 +695,7 @@ impl Deck {
         // Seeks from the UI (e.g. clicking the overview) arrive as playposition changes.
         let p = self.c.playposition.get();
         if (p - self.last_written_position).abs() > 1e-9 {
-            self.set_seconds(p * track.duration);
+            self.seek(p * track.duration);
             // A seek while slipping takes the silent playhead along.
             if self.slip.is_some() {
                 self.slip = Some(self.pos);
@@ -602,6 +704,18 @@ impl Deck {
         // Where the track is before this buffer's jumps: a slip that starts
         // now runs on from here.
         let unslipped = self.pos;
+        if self.pending_hotcue.is_some_and(|pending| {
+            pending.play != self.c.play.version() || pending.cue != self.c.cue_default.version()
+        }) {
+            self.pending_hotcue = None;
+        }
+        if self
+            .pending_hotcue
+            .is_some_and(|pending| pending.at <= self.clock + 1e-9)
+        {
+            let pending = self.pending_hotcue.take().expect("pending hot cue");
+            self.launch_hotcue(pending.launch);
+        }
         // Beats played since the last buffer, at the speed reached then.
         let beats_dt = (self.clock - self.last_clock).max(0.0)
             * self.velocity.max(0.0)
@@ -629,9 +743,10 @@ impl Deck {
             if playing {
                 self.c.play.set_bool(false);
                 let cue = self.c.cue_point.get();
-                self.set_seconds(cue);
+                self.seek(cue);
             } else {
-                self.c.cue_point.set(self.seconds());
+                let at = self.cue_spot(&track);
+                self.c.cue_point.set(at);
                 if self.c.cue_mode.get() != 3.0 {
                     self.c.play.set_bool(true);
                     self.previewing = Some(self.c.play.version());
@@ -646,16 +761,17 @@ impl Deck {
                 self.previewing = None;
                 self.c.play.set_bool(false);
                 let cue = self.c.cue_point.get();
-                self.set_seconds(cue);
+                self.seek(cue);
             }
         }
         if self.cup_edge.pressed(&self.c.cue_play) {
             if playing {
                 self.c.play.set_bool(false);
                 let cue = self.c.cue_point.get();
-                self.set_seconds(cue);
+                self.seek(cue);
             } else {
-                self.c.cue_point.set(self.seconds());
+                let at = self.cue_spot(&track);
+                self.c.cue_point.set(at);
             }
             self.cup_held = true;
         }
@@ -681,38 +797,39 @@ impl Deck {
             if activate {
                 match saved_loop {
                     // Pressing the loop that is playing turns it off, as in Mixxx.
-                    Some(end)
-                        if self.c.loop_enabled.get_bool()
-                            && (self.loop_start - position).abs() < 1e-3
-                            && (self.loop_end - end).abs() < 1e-3 =>
-                    {
+                    Some(end) if self.is_playing_loop(position, end) => {
                         self.c.loop_enabled.set_bool(false)
                     }
                     Some(end) => {
-                        self.loop_in_pending = false;
-                        self.loop_start = position;
-                        self.loop_end = end;
-                        self.c.loop_enabled.set_bool(true);
-                        self.set_seconds(position);
-                        // A paused deck starts playing the loop, as on
-                        // Pioneer gear.
-                        self.c.play.set_bool(true);
+                        self.hotcue_request = Some(HotcueLaunch {
+                            pad: h,
+                            position,
+                            end: Some(end),
+                            // A loop is a slip trick whether the deck was
+                            // already playing or starts from the pad.
+                            slip: self.c.slip_enabled.get_bool(),
+                        });
                     }
                     None if set => {
-                        // In slip mode a playing deck plays the cue while
-                        // it is held, then carries on as if it hadn't.
-                        if playing && self.c.slip_enabled.get_bool() {
-                            self.slip_cue = Some(h);
-                        }
-                        self.set_seconds(position);
-                        // A paused deck jumps there and plays, as on
-                        // Pioneer gear and as the pads' guide says.
-                        self.c.play.set_bool(true);
+                        self.hotcue_request = Some(HotcueLaunch {
+                            pad: h,
+                            position,
+                            end: None,
+                            // In slip mode a playing deck plays the cue while
+                            // it is held, then carries on as if it hadn't.
+                            slip: playing && self.c.slip_enabled.get_bool(),
+                        });
                     }
                     None => {
+                        // An empty pad pressed while a loop plays saves the
+                        // loop, unless another pad holds it already: then
+                        // it sets a cue, so one loop doesn't fill the pads.
+                        let saved = self.loop_on_a_pad();
                         let hc = &self.c.hotcues[h];
-                        // An empty pad pressed while a loop plays saves the loop.
-                        if self.c.loop_enabled.get_bool() && self.loop_end > self.loop_start {
+                        if self.c.loop_enabled.get_bool()
+                            && self.loop_end > self.loop_start
+                            && !saved
+                        {
                             hc.position.set(self.loop_start.max(0.0));
                             hc.end_position.set(self.loop_end);
                             hc.kind.set(HOTCUE_LOOP);
@@ -732,11 +849,17 @@ impl Deck {
                 }
             }
             if set && (goto_play || goto_stop) {
-                self.set_seconds(position);
+                self.seek(position);
                 self.c.play.set_bool(goto_play);
             }
             let hc = &self.c.hotcues[h];
             if clear {
+                // Deleting the pad of the loop that is playing ends the
+                // loop too, so the pad then sets a cue rather than saving
+                // the same loop again.
+                if saved_loop.is_some_and(|end| self.is_playing_loop(position, end)) {
+                    self.c.loop_enabled.set_bool(false);
+                }
                 hc.enabled.set_bool(false);
                 hc.kind.set(0.0);
                 hc.end_position.set(-1.0);
@@ -802,9 +925,14 @@ impl Deck {
                 self.loop_end = self.loop_start + (self.loop_end - self.loop_start) * scale;
             }
         }
-        let by = take_value(&self.c.grid_move);
+        // A knob fine-tuning the grid moves it a millisecond a step.
+        let by = take_value(&self.c.grid_move) + take_value(&self.c.grid_nudge) * 0.001;
         if by != 0.0 {
             self.grid_edit = Some((GridEdit::Drag(by), self.seconds()));
+        }
+        let tempo = take_value(&self.c.grid_tempo);
+        if tempo != 0.0 {
+            self.grid_edit = Some((GridEdit::Tempo(tempo * 0.01), self.seconds()));
         }
         for action in actions.into_iter().flatten() {
             let enabled = self.c.loop_enabled.get_bool();
@@ -816,7 +944,7 @@ impl Deck {
                 }
                 Action::BeatLoop(n) => {
                     if !enabled {
-                        self.loop_start = snap(now, true);
+                        self.loop_start = snap(now, false);
                     }
                     self.c.beatloop_size.set(n);
                     self.loop_end = self.loop_start + beats_from(self.loop_start, n);
@@ -824,7 +952,7 @@ impl Deck {
                 }
                 Action::BeatLoopToggle if enabled => self.c.loop_enabled.set_bool(false),
                 Action::BeatLoopToggle => {
-                    self.loop_start = snap(now, true);
+                    self.loop_start = snap(now, false);
                     self.loop_end = self.loop_start + beats_from(self.loop_start, size);
                     self.c.loop_enabled.set_bool(true);
                 }
@@ -855,6 +983,17 @@ impl Deck {
                         self.c.loop_enabled.set_bool(true);
                     }
                 }
+                Action::SavedLoop => {
+                    let [start, end] = self.c.saved_loop.each_ref().map(|c| c.get());
+                    if start >= 0.0 && end > start {
+                        self.loop_in_pending = false;
+                        self.loop_start = start;
+                        self.loop_end = end;
+                        self.c.loop_enabled.set_bool(true);
+                        self.set_seconds(start);
+                        self.c.play.set_bool(true);
+                    }
+                }
                 Action::Reloop if enabled => self.c.loop_enabled.set_bool(false),
                 Action::Reloop => {
                     if self.loop_end > self.loop_start {
@@ -883,15 +1022,15 @@ impl Deck {
                     self.c.rate.set(self.c.rate.get() + step / range);
                 }
                 Action::Start(play) => {
-                    self.set_seconds(0.0);
+                    self.seek(0.0);
                     if let Some(play) = play {
                         self.c.play.set_bool(play);
                     }
                 }
-                Action::End => self.set_seconds(track.duration),
+                Action::End => self.seek(track.duration),
                 Action::CueGoto(play) => {
                     let cue = self.c.cue_point.get();
-                    self.set_seconds(cue);
+                    self.seek(cue);
                     self.c.play.set_bool(play);
                 }
                 Action::Grid(edit) => self.grid_edit = Some((edit, now)),
@@ -935,7 +1074,7 @@ impl Deck {
                         }
                         None => self.c.cue_point.get(),
                     };
-                    self.set_seconds(at);
+                    self.seek(at);
                     self.c.play.set_bool(true);
                 }
             }
@@ -1299,7 +1438,8 @@ impl Deck {
 }
 
 /// What a deck plays from: a track's audio, or the mix of its stems.
-pub(crate) trait Frames {
+/// Stereo frames a player reads: decoded audio, or a mix of stems.
+pub trait Frames {
     /// Frame `i`, or silence where there is none.
     fn frame(&self, i: usize) -> [f32; 2];
     /// Frame `k`, which may be before the start.
@@ -1470,10 +1610,20 @@ impl Frames for StemMix<'_> {
 /// How long a jump in the play position fades over: long enough to hide the
 /// step in the waveform, short enough not to be heard as a fade.
 pub(crate) const DECLICK_SECONDS: f64 = 0.006;
+/// How long a playing deck stays in the time-stretcher after key lock and
+/// key shifts stop needing it, so quick key lock toggles carry on through
+/// it instead of crossfading in and out on every press.
+const SHIFT_LINGER_SECONDS: f64 = 1.0;
 
 /// How long the stems made on load crossfade into high-quality ones once
 /// those are ready, so a muted stem doesn't click at the switch.
 pub(crate) const STEM_UPGRADE_SECONDS: f64 = 0.02;
+
+/// How far around the play position high-quality stems must be there
+/// before a deck crossfades to them: more than a buffer, the
+/// time-stretcher's reach ahead and a fast scratch, so the crossfade is
+/// over before the deck reads past them.
+pub(crate) const STEM_UPGRADE_MARGIN_SECONDS: f64 = 0.5;
 
 /// Below this speed, in multiples of normal, a deck fades out with its
 /// speed: there the music is too low to hear anyway, and what is left is the
@@ -1720,6 +1870,11 @@ pub struct Engine {
     click_buf: Vec<Vec<f32>>,
     main_buf: Vec<[f32; 2]>,
     cue_buf: Vec<[f32; 2]>,
+    /// With `talkover_live_only`: the music's ducking and the mic, kept out
+    /// of the main mix, for the live feed alone; and that feed.
+    live_duck: Vec<f32>,
+    live_mic: Vec<[f32; 2]>,
+    live_mix: Vec<[f32; 2]>,
     /// Each deck's and the sampler's own output for this buffer, filled
     /// only when the buffer has room for them (see [`OUTPUT_CHANNELS`]).
     tap_buf: Vec<Vec<[f32; 2]>>,
@@ -1744,6 +1899,12 @@ pub struct Engine {
     loopers: Loopers,
     looper_buf: Vec<Vec<[f32; 2]>>,
     looper_seen: [bool; NUM_DECKS],
+    /// Each deck's `[RemixN]` controls, the one Remix deck's sound (only
+    /// one deck is the Remix deck at a time), and each deck's
+    /// `[RemixN],enabled` as last seen, to tell when one is picked.
+    remix_controls: Vec<RemixControls>,
+    remix: Box<RemixDeck>,
+    remix_seen: [bool; NUM_DECKS],
     last_main: Vec<[f32; 2]>,
     last_main_len: usize,
     looper_supply: Option<crate::looper::LooperSupply>,
@@ -1797,6 +1958,9 @@ pub struct Engine {
     /// Copies the master out for broadcasting, while on air.
     broadcast: RecordTap,
     broadcast_feed: Option<Feed>,
+    /// Copies the master out for Battle Live (video), while live.
+    live: RecordTap,
+    live_feed: Option<Feed>,
     /// Copies the main output as it leaves (after Room EQ and the
     /// limiter) for the Room EQ page's spectrum, while it's open.
     spectrum: RecordTap,
@@ -1930,6 +2094,8 @@ impl Engine {
             slip: None,
             slip_moving: false,
             slip_cue: None,
+            hotcue_request: None,
+            pending_hotcue: None,
             rolling: false,
             slicer: None,
             slice_held: None,
@@ -1943,6 +2109,7 @@ impl Engine {
             eject_edge: Edge::default(),
             sync_edge: Edge::default(),
             was_synced: false,
+            played_for_sync: false,
             following: false,
             sync_speed: None,
             sync_bend: 0.0,
@@ -1969,6 +2136,7 @@ impl Engine {
             peak_hold: 0.0,
             file_key: None,
             shifter: KeyShifter::new(sample_rate),
+            shift_idle: 0.0,
             shifted: vec![[0.0; 2]; 4096],
             scrub_tone: [0.0; 2],
             expected_pos: None,
@@ -2009,6 +2177,7 @@ impl Engine {
         let (meter, meter_feed) = recorder::tap(sample_rate);
         meter_feed.set_active(true);
         let (broadcast, broadcast_feed) = recorder::tap(sample_rate);
+        let (live, live_feed) = recorder::tap(sample_rate);
         let (spectrum, spectrum_feed) = recorder::tap(sample_rate);
         let mut live_wave_rx = Vec::with_capacity(NUM_DECKS);
         let live_waves = std::array::from_fn(|_| {
@@ -2043,6 +2212,8 @@ impl Engine {
                 groove_hit_rx,
                 broadcast,
                 broadcast_feed: Some(broadcast_feed),
+                live,
+                live_feed: Some(live_feed),
                 spectrum,
                 spectrum_feed: Some(spectrum_feed),
                 preview,
@@ -2056,6 +2227,9 @@ impl Engine {
                 mixer_dry: vec![[0.0; 2]; BLOCK],
                 click_buf: vec![vec![0.0; BLOCK]; NUM_DECKS],
                 main_buf: vec![[0.0; 2]; BLOCK],
+                live_duck: vec![1.0; BLOCK],
+                live_mic: vec![[0.0; 2]; BLOCK],
+                live_mix: vec![[0.0; 2]; BLOCK],
                 cue_buf: vec![[0.0; 2]; BLOCK],
                 tap_buf: vec![vec![[0.0; 2]; BLOCK]; TAP_SOURCES],
                 tap_delay: vec![
@@ -2075,6 +2249,11 @@ impl Engine {
                 loopers,
                 looper_buf: vec![vec![[0.0; 2]; BLOCK]; NUM_DECKS],
                 looper_seen: [false; NUM_DECKS],
+                remix_controls: (0..NUM_DECKS)
+                    .map(|d| RemixControls::new(registry, d))
+                    .collect(),
+                remix: Box::new(RemixDeck::new(sample_rate, kits.clone())),
+                remix_seen: [false; NUM_DECKS],
                 last_main: vec![[0.0; 2]; BLOCK],
                 last_main_len: 0,
                 looper_supply: Some(looper_supply),
@@ -2139,6 +2318,11 @@ impl Engine {
         self.broadcast_feed.take()
     }
 
+    /// The other end of Battle Live's tap; there is only one.
+    pub(crate) fn take_live_feed(&mut self) -> Option<Feed> {
+        self.live_feed.take()
+    }
+
     /// The other end of the spectrum's tap; there is only one.
     pub(crate) fn take_spectrum_feed(&mut self) -> Option<Feed> {
         self.spectrum_feed.take()
@@ -2149,6 +2333,15 @@ impl Engine {
     /// audio thread.
     pub(crate) fn set_input(&mut self, input: usize, feed: Option<InputFeed>) -> Option<InputFeed> {
         self.inputs[input].set_feed(feed)
+    }
+
+    /// The Session plays from `source`, or nothing. Returns the old one, to
+    /// be dropped off the audio thread.
+    pub(crate) fn set_session(
+        &mut self,
+        source: Option<Box<dyn crate::inputs::SessionSource>>,
+    ) -> Option<Box<dyn crate::inputs::SessionSource>> {
+        self.inputs[SESSION].set_source(source)
     }
 
     /// Input `input` plays the Mixer deck's Groove Box, or not.
@@ -2198,6 +2391,8 @@ impl Engine {
                     d.c.cue_point.set(track.first_beat);
                     d.c.loop_enabled.set_bool(false);
                     d.loop_in_pending = false;
+                    d.hotcue_request = None;
+                    d.pending_hotcue = None;
                     d.c.loop_in_pending.set_bool(false);
                     for h in &d.c.hotcues {
                         h.enabled.set_bool(false);
@@ -2302,6 +2497,9 @@ impl Engine {
                         let range = d.c.rate_range.get() * d.rate_dir();
                         d.c.rate.set((speed - 1.0) / range);
                     }
+                    if held_bpm.is_none() {
+                        self.match_bpm_on_load(deck, &track);
+                    }
                     self.match_key_on_load(deck, &track);
                     // The headphones follow the deck the DJ just loaded, as
                     // VirtualDJ's pflOnSelect does. The cue never reaches
@@ -2374,11 +2572,12 @@ impl Engine {
                 d.c.play.set_bool(false);
             }
             let pressed = d.eject_edge.pressed(&d.c.eject) && !d.c.play.get_bool();
-            // Ejecting an empty Groove Box or live input deck makes it an
-            // empty track deck.
+            // Ejecting an empty Groove Box, Looper, Remix or live input
+            // deck makes it an empty track deck.
             if pressed && d.track.is_none() {
                 self.grooves[deck].c.enabled.set_bool(false);
                 self.loopers.loopers[deck].c.enabled.set_bool(false);
+                self.remix_controls[deck].enabled.set_bool(false);
                 d.c.live_input.set(0.0);
             }
             if pressed || groove {
@@ -2474,6 +2673,54 @@ impl Engine {
         }
     }
 
+    /// The deck that is the Remix deck, if any.
+    fn remix_deck(&self) -> Option<usize> {
+        self.remix_controls
+            .iter()
+            .position(|c| c.enabled.get_bool())
+    }
+
+    /// Keeps one Remix deck: picking Remix on a deck moves it there with
+    /// its settings, takes the deck from its track, input, Groove Box or
+    /// Looper, and picking one of those on the Remix deck turns it back
+    /// into that.
+    fn remix_decks(&mut self) {
+        for deck in 0..NUM_DECKS {
+            let on = self.remix_controls[deck].enabled.get_bool();
+            if on && !self.remix_seen[deck] {
+                for other in (0..NUM_DECKS).filter(|&k| k != deck) {
+                    if self.remix_controls[other].enabled.get_bool() {
+                        self.remix_controls[other].enabled.set_bool(false);
+                        self.remix_seen[other] = false;
+                        let (to, from) = (&self.remix_controls[deck], &self.remix_controls[other]);
+                        to.take_settings(from);
+                    }
+                }
+                self.grooves[deck].c.enabled.set_bool(false);
+                self.groove_seen[deck] = false;
+                self.loopers.loopers[deck].c.enabled.set_bool(false);
+                self.looper_seen[deck] = false;
+                let d = &mut self.decks[deck];
+                d.c.live_input.set(0.0);
+                self.live_seen[deck] = 0;
+                d.c.play.set_bool(false);
+                if let Some(track) = d.unload() {
+                    let _ = self.returned.push(Returned::Ejected { deck, track });
+                }
+            } else if on {
+                let d = &self.decks[deck];
+                let taken = d.track.is_some()
+                    || d.live_input() > 0
+                    || self.grooves[deck].enabled()
+                    || self.loopers.loopers[deck].enabled();
+                if taken {
+                    self.remix_controls[deck].enabled.set_bool(false);
+                }
+            }
+            self.remix_seen[deck] = self.remix_controls[deck].enabled.get_bool();
+        }
+    }
+
     /// The leading deck's tempo and beat as heard (the deck SYNC follows,
     /// else the first playing deck with a tempo), and which deck it is.
     fn leading_beat(&self) -> (Option<(f64, f64)>, Option<usize>) {
@@ -2536,7 +2783,10 @@ impl Engine {
             let d = &mut self.decks[i];
             d.was_synced = synced[i];
             let was_following = std::mem::replace(&mut d.following, following);
-            let once = d.sync_edge.pressed(&d.c.beatsync);
+            let playing = d.c.play.get_bool();
+            let started = playing && !std::mem::replace(&mut d.played_for_sync, playing);
+            let once = d.sync_edge.pressed(&d.c.beatsync)
+                || (started && !synced[i] && self.master.sync_on_play.get_bool());
             // Set again below while following.
             d.sync_speed = None;
             d.sync_bend = 0.0;
@@ -2717,8 +2967,34 @@ impl Engine {
             .or_else(|| (0..NUM_DECKS).find(|&k| candidate(k)));
     }
 
-    /// The deck `deck` syncs to: the leader, or else a playing deck, or
-    /// else any deck with a track.
+    /// BPM matching on load (`bpm_match_on_load`): a track loaded while
+    /// another deck plays takes that deck's tempo, or half or double it,
+    /// whichever is nearest its own. Its beats aren't lined up: PLAY (with
+    /// sync on play) or SYNC does that.
+    fn match_bpm_on_load(&mut self, deck: usize, track: &Track) {
+        if !self.master.bpm_match_on_load.get_bool() || track.bpm <= 0.0 {
+            return;
+        }
+        let Some(o) = self
+            .sync_target(deck)
+            .filter(|&o| self.decks[o].c.play.get_bool())
+        else {
+            return;
+        };
+        let theirs = self.decks[o].effective_bpm();
+        if theirs <= 0.0 {
+            return;
+        }
+        let d = &self.decks[deck];
+        if d.c.rate.is_locked() {
+            return;
+        }
+        let own = track.bpm_at(track.first_beat);
+        let speed = theirs * sync_ratio(theirs, own) / own;
+        let range = d.c.rate_range.get() * d.rate_dir();
+        d.c.rate.set(((speed - 1.0) / range).clamp(-1.0, 1.0));
+    }
+
     /// Key matching on load: a track loaded while another deck plays is
     /// shifted by up to `key_match_on_load` semitones so its key mixes with
     /// that deck's, with key lock on so the tempo fader doesn't move it
@@ -2752,6 +3028,8 @@ impl Engine {
         }
     }
 
+    /// The deck `deck` syncs to: the leader, or else a playing deck, or
+    /// else any deck with a track.
     fn sync_target(&self, deck: usize) -> Option<usize> {
         let has_bpm = |d: &Deck| d.track.as_ref().is_some_and(|t| t.bpm > 0.0);
         self.sync_leader
@@ -2762,6 +3040,67 @@ impl Engine {
                 })
             })
             .or_else(|| (0..NUM_DECKS).find(|&k| k != deck && has_bpm(&self.decks[k])))
+    }
+
+    /// Resolves hot-cue presses after every deck has read its controls. A
+    /// press in the first half of a quantize step jumps at once and catches
+    /// up to the current phase. In the second half, the upcoming point is
+    /// nearer, so keep the old audio playing and launch there instead of
+    /// pulling the cue backwards ahead of the beat.
+    fn resolve_hotcue_launches(&mut self) {
+        for i in 0..NUM_DECKS {
+            let Some(launch) = self.decks[i].hotcue_request.take() else {
+                continue;
+            };
+            let pending_at = (|| {
+                let other = self.sync_target(i)?;
+                let (d, l) = (&self.decks[i], &self.decks[other]);
+                if !(d.c.quantize.get_bool() || d.following) || !l.c.play.get_bool() || d.nudging()
+                {
+                    return None;
+                }
+                let (Some(mine), Some(theirs)) = (&d.track, &l.track) else {
+                    return None;
+                };
+                if mine.bpm <= 0.0 || theirs.bpm <= 0.0 {
+                    return None;
+                }
+                let (ratio, offset) = if d.following {
+                    (d.sync_ratio, d.phase_offset)
+                } else {
+                    (sync_ratio(l.effective_bpm(), d.effective_bpm()), 0.0)
+                };
+                let step = if d.following {
+                    d.quantize_beats().max(1.0)
+                } else {
+                    d.quantize_beats()
+                };
+                let cue_beat = mine.beat_at(launch.position);
+                let leader_beat = theirs.beat_at(l.seconds());
+                let leader_phase = leader_beat * ratio + offset;
+                let error = phase_error(leader_phase / step, cue_beat / step);
+                if error >= -1e-6 {
+                    return None;
+                }
+                let wait_beats = -error * step / ratio;
+                let until = theirs.beats_from(l.seconds(), wait_beats) - l.seconds();
+                let wait = until / l.forward_speed();
+                (wait.is_finite() && wait > 0.0).then_some(self.clock + wait)
+            })();
+
+            let d = &mut self.decks[i];
+            d.pending_hotcue = None;
+            if let Some(at) = pending_at {
+                d.pending_hotcue = Some(PendingHotcue {
+                    launch,
+                    at,
+                    play: d.c.play.version(),
+                    cue: d.c.cue_default.version(),
+                });
+            } else {
+                d.launch_hotcue(launch);
+            }
+        }
     }
 
     /// With quantize on, or on a synced deck, a deck that jumps (hot cue,
@@ -3105,25 +3444,18 @@ impl Engine {
         self.apply_commands();
         self.eject();
         self.live_inputs();
+        self.remix_decks();
         for d in &mut self.decks {
             d.change_rate_range();
         }
         let link = self.link.begin(frames, self.sample_rate);
         self.sync(link);
-        let mut moved = [Move::None; NUM_DECKS];
+        let before = self.decks.each_ref().map(|d| d.pos);
         let clock = self.clock;
         for (deck, d) in self.decks.iter_mut().enumerate() {
-            let before = d.pos;
             d.clock = clock;
             d.reset_rate(dt);
             d.handle_controls();
-            moved[deck] = if d.pos != before {
-                Move::Jump
-            } else if !d.was_playing && d.c.play.get_bool() {
-                Move::Start
-            } else {
-                Move::None
-            };
             if let (Some((edit, seconds)), Some(track)) = (d.grid_edit.take(), &d.track) {
                 let _ = self.returned.push(Returned::GridEdit {
                     deck,
@@ -3133,6 +3465,17 @@ impl Engine {
                 });
             }
         }
+        self.resolve_hotcue_launches();
+        let moved = std::array::from_fn(|deck| {
+            let d = &self.decks[deck];
+            if d.pos != before[deck] {
+                Move::Jump
+            } else if !d.was_playing && d.c.play.get_bool() {
+                Move::Start
+            } else {
+                Move::None
+            }
+        });
         self.land_in_phase(moved);
         self.start_gapless(frames);
         // The audio each deck's own joins on to, for this buffer.
@@ -3177,6 +3520,16 @@ impl Engine {
                 None
             }
         }));
+        // The Remix deck follows its source deck's grid, else the main mix's.
+        if let Some(r) = self.remix_deck() {
+            let c = &self.remix_controls[r];
+            let follow = match remix::source(c.source.get()) {
+                Some(Source::Deck(k)) if k != r => k,
+                _ => main_deck,
+            };
+            let d = &self.decks[follow];
+            self.remix.prepare(c, d.beat_seconds(), grid(d));
+        }
         let main_transport = self.decks[main_deck].transport();
         self.fx.set_transport(std::array::from_fn(|t| {
             if t >= MAIN {
@@ -3234,6 +3587,8 @@ impl Engine {
             input.start(frames, &mut self.fx, input_target(i), on_deck);
         }
         let duck = self.ducker.settings();
+        let live_only = self.master.talkover_live_only.get_bool();
+        let ride = self.ducker.dynamic();
 
         let mut x = self.master.crossfader.get() as f32;
         if self.master.xfader_reverse.get_bool() {
@@ -3263,13 +3618,14 @@ impl Engine {
         // Recording or on air (either tap copying), the limiter keeps true
         // peaks under the air ceiling (-1 dBTP), where lossy encoders don't
         // clip; otherwise under -0.5 dB.
-        let ceiling = if self.record.is_active() || self.broadcast.is_active() {
-            10f32
-                .powf(self.master.air_ceiling.get() as f32 / 20.0)
-                .min(LIMIT_CEILING)
-        } else {
-            LIMIT_CEILING
-        };
+        let ceiling =
+            if self.record.is_active() || self.broadcast.is_active() || self.live.is_active() {
+                10f32
+                    .powf(self.master.air_ceiling.get() as f32 / 20.0)
+                    .min(LIMIT_CEILING)
+            } else {
+                LIMIT_CEILING
+            };
         if ceiling != self.limiter.ceiling() {
             self.limiter.set_ceiling(ceiling);
         }
@@ -3418,15 +3774,27 @@ impl Engine {
             d.was_playing = playing;
             // Key lock and key shifts go through the time-stretcher while
             // playing forwards, nudges and pitch bends included; scratching,
-            // searching and reverse play as a record does.
+            // searching and reverse play as a record does. At normal speed,
+            // key lock alone has no work to do, so do not switch audio paths.
+            // Once the stretcher is running it lingers a moment after it
+            // has no work left: turning key lock off and on again then only
+            // changes its transpose instead of leaving it and re-seeding it.
             let keylock = d.c.keylock.get_bool();
             let semitones = d.c.pitch.get();
-            let shifting = from > 0.0
+            let can_shift = from > 0.0
                 && target > 0.0
                 && from.max(target) <= MAX_RATE
                 && !held
-                && d.c.rate_search.get() == 0.0
-                && (keylock || semitones.abs() > 1e-3);
+                && d.c.rate_search.get() == 0.0;
+            let at_normal_speed = (from - 1.0).abs() < 1e-6 && (target - 1.0).abs() < 1e-6;
+            let needed = semitones.abs() > 1e-3 || (keylock && !at_normal_speed);
+            d.shift_idle = if needed || !d.shifter.is_active() {
+                0.0
+            } else {
+                d.shift_idle + dt
+            };
+            let shifting = can_shift
+                && (needed || (d.shifter.is_active() && d.shift_idle < SHIFT_LINGER_SECONDS));
             // The deck was heard moving last buffer (not starting from a stop).
             let was_moving = d.velocity != 0.0 && from != 0.0;
             let was_shifting = d.shifter.is_active();
@@ -3444,23 +3812,36 @@ impl Engine {
                 d.stem_gains = [1.0; MAX_STEMS];
                 // Stems that are already high quality when they turn up
                 // start there.
-                d.stem_upgrade = if stems.and_then(Stems::ready_upgrade).is_some() {
+                d.stem_upgrade = if stems
+                    .and_then(Stems::ready_upgrade)
+                    .is_some_and(Stems::is_complete)
+                {
                     1.0
                 } else {
                     0.0
                 };
             }
+            // High-quality stems separated from the play position outwards
+            // take over a stretch at a time: crossfade to them where they
+            // are there around the deck, and back ahead of a stretch they
+            // haven't reached yet.
             let upgrade = match stems.and_then(Stems::ready_upgrade) {
-                Some(_) => (
-                    d.stem_upgrade,
-                    (d.stem_upgrade
-                        + frames as f32 / (STEM_UPGRADE_SECONDS * self.sample_rate) as f32)
-                        .min(1.0),
-                ),
+                Some(up) => {
+                    let margin = (STEM_UPGRADE_MARGIN_SECONDS * d.source_rate()) as usize;
+                    let there = up.has_around(d.pos.max(0.0) as usize, margin);
+                    let step = frames as f32 / (STEM_UPGRADE_SECONDS * self.sample_rate) as f32;
+                    let to = if there {
+                        (d.stem_upgrade + step).min(1.0)
+                    } else {
+                        (d.stem_upgrade - step).max(0.0)
+                    };
+                    (d.stem_upgrade, to)
+                }
                 None => (0.0, 0.0),
             };
             d.stem_upgrade = upgrade.1;
-            d.stem_fx.prepare(d.c.stem_fx.get(), beat);
+            d.stem_fx
+                .prepare(d.c.stem_fx.get(), beat, d.c.stem_fx_beats.get());
             let capture = d.stem_fx.capture_seconds(beat);
             let mut send_to = [0.0f32; MAX_STEMS];
             let stem_gains = stems.map(|_| {
@@ -3730,8 +4111,9 @@ impl Engine {
                 Routing::Deck
             } else if strips[i] {
                 Routing::Mixer { any_solo }
-            } else if i == MICROPHONE {
-                // The mic talks over the music with MIC, Mixer or not.
+            } else if i == MICROPHONE || i == SESSION {
+                // The mic talks over the music with MIC, Mixer or not; the
+                // Session is a channel of its own.
                 Routing::Main
             } else {
                 Routing::Off
@@ -3779,15 +4161,31 @@ impl Engine {
                 }
             }
         }
+        // The Remix deck plays its source's channel after the source's EQ,
+        // so it comes after every other deck in the frame loop.
+        let remix_at = self.remix_deck();
+        let remix_src = remix_at.and_then(|r| {
+            remix::source(self.remix_controls[r].source.get()).filter(|&s| s != Source::Deck(r))
+        });
+        let mut order: [usize; NUM_DECKS] = std::array::from_fn(|i| i);
+        if let Some(r) = remix_at {
+            order[r..].rotate_left(1);
+        }
         for (i, wave) in self.live_waves.iter_mut().enumerate() {
-            if live_on[i] == 0 && !mixer_on[i] && !groove_on[i] && !looper_on[i] {
+            if live_on[i] == 0
+                && !mixer_on[i]
+                && !groove_on[i]
+                && !looper_on[i]
+                && remix_at != Some(i)
+            {
                 wave.idle();
             }
         }
         for f in 0..frames {
             let r = (f + 1) as f32 / frames as f32;
             let lerp = |(a, b): (f32, f32)| a + (b - a) * r;
-            for (i, d) in self.decks.iter_mut().enumerate() {
+            for &i in &order {
+                let d = &mut self.decks[i];
                 let p = &plans[i];
                 let mut s = [0.0f32; 2];
                 let mut send = [0.0f32; 2];
@@ -3887,6 +4285,18 @@ impl Engine {
                 if looper_on[i] {
                     s = looper_buf[i][f];
                 }
+                if remix_at == Some(i) {
+                    let x = match remix_src {
+                        Some(Source::Deck(k)) => deck_buf[k][f],
+                        Some(Source::Input(k)) => self.inputs[k].raw[f],
+                        None => [0.0; 2],
+                    };
+                    s = self.remix.play(x);
+                    // Insert: the source is heard only through the Remix deck.
+                    if let (true, Some(Source::Deck(k))) = (self.remix.insert(), remix_src) {
+                        deck_buf[k][f] = [0.0; 2];
+                    }
+                }
                 // The Mixer's strips with FX off, kept apart (see below).
                 let mut dry = None;
                 if live_on[i] > 0 || mixer_on[i] {
@@ -3919,7 +4329,12 @@ impl Engine {
                 let dry = dry.map(|x| [x[0] * pre, x[1] * pre]);
                 // A live deck's sound for its waveform, after the trim and
                 // before the EQ, as a track's waveform shows the track.
-                if live_on[i] > 0 || mixer_on[i] || groove_on[i] || looper_on[i] {
+                if live_on[i] > 0
+                    || mixer_on[i]
+                    || groove_on[i]
+                    || looper_on[i]
+                    || remix_at == Some(i)
+                {
                     let heard = dry.map_or(s, |x| [s[0] + x[0], s[1] + x[1]]);
                     self.live_waves[i].push(heard);
                 }
@@ -3958,6 +4373,10 @@ impl Engine {
                 std::array::from_fn(|i| (i, &mut bufs.next().expect("a buffer per deck")[..frames]))
             };
             self.fx.process_blocks(&mut blocks);
+        }
+        // The instrument's scope can follow its deck after the effects.
+        if let Some(i) = (0..NUM_DECKS).find(|&i| live_on[i] == crate::inputs::INSTRUMENT + 1) {
+            self.fx.show_instrument_deck(&deck_buf[i][..frames]);
         }
         let preview_main = self.preview.on_main();
         // The Mixer's dry strips join its deck after the deck's effects.
@@ -4030,10 +4449,29 @@ impl Engine {
             let ducked = if external {
                 1.0
             } else {
-                self.ducker.next(duck, mic.live && gm > 0.0, m)
+                // Push-to-talk ducks as Manual does, before a word is said,
+                // or rides the music between phrases.
+                if mic.held && duck.0 != crate::inputs::DUCK_OFF && gm > 0.0 && ride {
+                    self.ducker.ride(duck.1, m)
+                } else {
+                    let mode = if mic.held && duck.0 == crate::inputs::DUCK_AUTO {
+                        (crate::inputs::DUCK_MANUAL, duck.1)
+                    } else {
+                        duck
+                    };
+                    self.ducker.next(mode, mic.live && gm > 0.0, m)
+                }
             };
-            // The auxiliary inputs and the instrument play with the music.
-            for input in std::iter::once(INSTRUMENT).chain(AUXILIARIES) {
+            // Talking only on air: the room keeps the music as it is.
+            let ducked = if live_only && !external {
+                self.live_duck[f] = ducked;
+                1.0
+            } else {
+                ducked
+            };
+            // The auxiliary inputs, the instrument and the Session play
+            // with the music.
+            for input in [INSTRUMENT, SESSION].into_iter().chain(AUXILIARIES) {
                 let inp = &self.inputs[input];
                 let a = inp.buf[f];
                 // A Mixer strip is in its deck's sound instead.
@@ -4103,8 +4541,12 @@ impl Engine {
             } else {
                 lerp(mic.level_ramp)
             };
-            for c in 0..2 {
-                main[c] += m[c] * gm;
+            if live_only {
+                self.live_mic[f] = [m[0] * gm, m[1] * gm];
+            } else {
+                for c in 0..2 {
+                    main[c] += m[c] * gm;
+                }
             }
             if mic.pfl {
                 cue[0] += m[0];
@@ -4330,6 +4772,16 @@ impl Engine {
         self.record.push(rec, 2);
         self.meter.push(rec, 2);
         self.broadcast.push(rec, 2);
+        if live_only && !external && source.is_none() {
+            // On air: the music ducked under the mic, and the mic.
+            for f in 0..frames {
+                let (m, d, v) = (self.main_buf[f], self.live_duck[f], self.live_mic[f]);
+                self.live_mix[f] = [soft_clip(m[0] * d + v[0]), soft_clip(m[1] * d + v[1])];
+            }
+            self.live.push(self.live_mix[..frames].as_flattened(), 2);
+        } else {
+            self.live.push(rec, 2);
+        }
         if !external {
             self.spectrum.push(out, channels);
         }
@@ -4476,7 +4928,7 @@ mod tests {
         run(&mut engine, 0.01);
         assert_eq!(presets(), vec![1.0, 1.0, 3.0, 1.0]);
         // Stepping on deck 3 wraps round past the last.
-        for want in [4.0, 5.0, 1.0] {
+        for want in [4.0, 5.0, 6.0, 1.0] {
             c(2, "next_chain_preset").set(1.0);
             c(2, "next_chain_preset").set(0.0);
             run(&mut engine, 0.01);
@@ -4485,7 +4937,7 @@ mod tests {
         c(1, "prev_chain_preset").set(1.0);
         c(1, "prev_chain_preset").set(0.0);
         run(&mut engine, 0.01);
-        assert_eq!(presets(), vec![1.0, 5.0, 1.0, 1.0]);
+        assert_eq!(presets(), vec![1.0, 6.0, 1.0, 1.0]);
     }
 
     #[test]
@@ -4598,7 +5050,7 @@ mod tests {
         load(&mut input, 0, track.clone());
         run(&mut engine, 0.01);
         assert_eq!(reg.get("[Channel1]", "stem_count").unwrap().get(), 4.0);
-        assert_eq!(reg_stem(&reg, "color").get(), 0x2E4E75 as f64);
+        assert_eq!(reg_stem(&reg, "color").get(), 0xC9444A as f64);
         assert_eq!(reg.get("[Channel2]", "stem_count").unwrap().get(), 0.0);
     }
 
@@ -4761,6 +5213,82 @@ mod tests {
         assert!(!fx.get_bool());
     }
 
+    /// Peak level over each 10 ms of the left channel.
+    fn peaks(left: &[f32]) -> Vec<f32> {
+        left.chunks((SR * 0.01) as usize)
+            .map(|c| c.iter().fold(0f32, |m, v| m.max(v.abs())))
+            .collect()
+    }
+
+    #[test]
+    fn stem_trans_chops_the_stem_and_stops_at_once() {
+        let (reg, mut engine, mut input) = setup();
+        load(&mut input, 0, vocal_tone_track(14.0));
+        run(&mut engine, 0.01);
+        reg.get("[Channel1]", "stem_fx").unwrap().set(4.0);
+        reg.get("[Channel1]", "stem_fx_beats").unwrap().set(0.25);
+        reg.get("[Channel1]", "play").unwrap().set_bool(true);
+        record(&mut engine, 0.5);
+        let fx = reg
+            .get("[QuickEffectRack1_[Channel1_Stem4]]", "enabled")
+            .unwrap();
+        fx.set_bool(true);
+        // A quarter beat at 120 BPM is 125 ms: open half, shut half.
+        let chopped = peaks(&record(&mut engine, 1.0));
+        let shut = chopped.iter().filter(|&&p| p < 0.01).count();
+        let open = chopped.iter().filter(|&&p| p > 0.25).count();
+        assert!(
+            shut > 30 && open > 30,
+            "shut {shut}, open {open}: {chopped:?}"
+        );
+        // Let go, the stem is back whole at once, with nothing ringing on.
+        fx.set_bool(false);
+        record(&mut engine, 0.05);
+        assert!(!engine.decks[0].stem_fx.ringing());
+        let after = peaks(&record(&mut engine, 0.5));
+        assert!(after.iter().all(|&p| p > 0.25), "{after:?}");
+    }
+
+    #[test]
+    fn stem_roll_repeats_in_place_of_the_stem() {
+        let (reg, mut engine, mut input) = setup();
+        let mut t = (*vocal_tone_track(14.0)).clone();
+        // A tone that rises, so a repeat is told apart from playing on.
+        let n = (SR * 14.0) as usize;
+        let frames: Vec<_> = (0..n)
+            .map(|i| {
+                let v = (i as f32 / n as f32) * 0.5;
+                [[0.0; 2], [0.0; 2], [0.0; 2], [v, v], [0.0; 2]]
+            })
+            .collect();
+        let audio = Audio::from_frames(SR as u32, vec![[0.0; 2]; n]);
+        assert!(audio.set_stems(crate::stems::Stems::from_frames(
+            crate::stems::default_info(),
+            SR as u32,
+            &frames
+        )));
+        t.audio = Some(Arc::new(audio));
+        load(&mut input, 0, Arc::new(t));
+        run(&mut engine, 0.01);
+        reg.get("[Channel1]", "stem_fx").unwrap().set(3.0);
+        reg.get("[Channel1]", "stem_fx_beats").unwrap().set(0.5);
+        reg.get("[Channel1]", "play").unwrap().set_bool(true);
+        record(&mut engine, 2.0);
+        let fx = reg
+            .get("[QuickEffectRack1_[Channel1_Stem4]]", "enabled")
+            .unwrap();
+        fx.set_bool(true);
+        let rolled = record(&mut engine, 1.5);
+        // Playing on, the level would climb by about 0.05 over 1.5 s; the
+        // roll keeps going back to where it started.
+        let early = rolled[(SR * 0.3) as usize];
+        let late = rolled[(SR * 1.4) as usize];
+        assert!((late - early).abs() < 0.03, "{early} {late}");
+        fx.set_bool(false);
+        record(&mut engine, 0.05);
+        assert!(!engine.decks[0].stem_fx.ringing());
+    }
+
     #[test]
     fn high_quality_stems_take_over_without_a_click() {
         // The stems made on load hold the whole tone in stem 1; the better
@@ -4819,6 +5347,65 @@ mod tests {
             .windows(2)
             .fold(0f32, |m, w| m.max((w[1] - w[0]).abs()));
         assert!(step < 0.02, "a click at the switch: {step}");
+    }
+
+    #[test]
+    fn high_quality_stems_play_a_stretch_at_a_time() {
+        // As above, but the better stems only have their first chunk, as
+        // when they are separated from the play position outwards: the deck
+        // fades to them there, and back to the stems made on load before
+        // it reaches the chunk they don't have yet.
+        let mut t = (*short_track(120.0, 4.0)).clone();
+        let n = (SR * 4.0) as usize;
+        let tone = |i: usize| (std::f64::consts::TAU * 220.0 * i as f64 / SR).sin() as f32 * 0.3;
+        let audio = Audio::from_frames(SR as u32, (0..n).map(|i| [tone(i); 2]).collect());
+        let info = crate::stems::default_info();
+        let layer = |stem: bool, quality, chunks: usize| {
+            let s = Arc::new(crate::stems::Stems::separated(
+                info.clone(),
+                SR as u32,
+                n,
+                quality,
+            ));
+            for (k, start) in (0..n).step_by(crate::stems::CHUNK).enumerate().take(chunks) {
+                let end = (start + crate::stems::CHUNK).min(n);
+                let frames = (start..end)
+                    .map(|i| {
+                        let mut f = [[0i16; 2]; MAX_STEMS];
+                        if stem {
+                            f[0] = [crate::stems::to_i16(tone(i)); 2];
+                        }
+                        f
+                    })
+                    .collect();
+                s.fill(k, frames);
+            }
+            s
+        };
+        let fast = layer(true, crate::stems::Quality::Fast, usize::MAX);
+        fast.finish();
+        assert!(audio.set_stems(fast.clone()));
+        assert!(fast.set_upgrade(layer(false, crate::stems::Quality::High, 1)));
+        t.audio = Some(Arc::new(audio));
+        let (reg, mut engine, mut input) = setup();
+        load(&mut input, 0, Arc::new(t));
+        run(&mut engine, 0.01);
+        reg.get("[Channel1_Stem1]", "mute").unwrap().set_bool(true);
+        run(&mut engine, 0.01);
+        reg.get("[Channel1]", "play").unwrap().set_bool(true);
+        let peak = |v: &[f32]| v.iter().fold(0f32, |m, x| m.max(x.abs()));
+        // The first chunk is high quality: the tone plays.
+        let first = record(&mut engine, 0.6);
+        assert!(peak(&first[first.len() / 2..]) > 0.2, "{}", peak(&first));
+        // Half a second before the second chunk, which isn't there yet, the
+        // muted stem is cut again.
+        let later = record(&mut engine, 0.8);
+        assert!(peak(&later[later.len() / 2..]) < 1e-3, "{}", peak(&later));
+        let left: Vec<f32> = first.iter().chain(&later).step_by(2).copied().collect();
+        let step = left
+            .windows(2)
+            .fold(0f32, |m, w| m.max((w[1] - w[0]).abs()));
+        assert!(step < 0.02, "a click: {step}");
     }
 
     #[test]
@@ -5600,6 +6187,26 @@ mod tests {
     }
 
     #[test]
+    fn beat_loop_uses_the_nearest_quantize_point() {
+        let (reg, mut engine, mut input) = setup();
+        let track = short_track(120.0, 20.0);
+        load(&mut input, 0, track.clone());
+        run(&mut engine, 0.02);
+        let ctl = |k: &str| reg.get("[Channel1]", k).unwrap();
+        ctl("playposition").set(track.seconds_at(3.8) / track.duration);
+        ctl("play").set_bool(true);
+        run(&mut engine, 0.01);
+
+        ctl("beatloop_1_activate").set_bool(true);
+        ctl("beatloop_1_activate").set_bool(false);
+        run(&mut engine, 0.01);
+
+        let start = track.beat_at(ctl("loop_start_position").get());
+        assert!((start - 4.0).abs() < 1e-6, "started on beat {start}");
+        assert!(ctl("loop_enabled").get_bool());
+    }
+
+    #[test]
     fn sync_matches_tempo_and_hotcues_catch_fast_presses() {
         let (reg, mut engine, mut input) = setup();
         load(&mut input, 0, short_track(124.0, 10.0));
@@ -5847,6 +6454,40 @@ mod tests {
     }
 
     #[test]
+    fn cue_on_a_paused_deck_is_set_on_the_beat() {
+        let (reg, mut engine, mut input) = setup();
+        let track = short_track(120.0, 30.0);
+        load(&mut input, 0, track.clone());
+        run(&mut engine, 0.02);
+        let c = |k: &str| reg.get("[Channel1]", k).unwrap();
+        // Paused just past beat 6 with quantize on (as by default): the cue
+        // point and the deck go to beat 6.
+        c("playposition").set(track.seconds_at(6.3) / track.duration);
+        run(&mut engine, 0.02);
+        press(&reg, "[Channel1]", "cue_default");
+        run(&mut engine, 0.02);
+        assert!((track.beat_at(c("cue_point").get()) - 6.0).abs() < 1e-3);
+        assert!((track.beat_at(engine.decks[0].seconds()) - 6.0).abs() < 1e-3);
+        // CUE PLAY too, from just before beat 9.
+        c("playposition").set(track.seconds_at(8.8) / track.duration);
+        run(&mut engine, 0.02);
+        c("cue_play").set_bool(true);
+        run(&mut engine, 0.01);
+        assert!((track.beat_at(c("cue_point").get()) - 9.0).abs() < 1e-3);
+        c("cue_play").set_bool(false);
+        run(&mut engine, 0.02);
+        c("play").set_bool(false);
+        run(&mut engine, 0.02);
+        // Quantize off: where the deck is.
+        c("quantize").set_bool(false);
+        c("playposition").set(track.seconds_at(4.3) / track.duration);
+        run(&mut engine, 0.02);
+        press(&reg, "[Channel1]", "cue_default");
+        run(&mut engine, 0.02);
+        assert!((track.beat_at(c("cue_point").get()) - 4.3).abs() < 0.02);
+    }
+
+    #[test]
     fn a_hot_cue_is_set_on_the_quantize_step() {
         let (reg, mut engine, mut input) = setup();
         let track = short_track(120.0, 30.0);
@@ -5866,6 +6507,160 @@ mod tests {
         press(&reg, "[Channel1]", "hotcue_2_activate");
         run(&mut engine, 0.02);
         assert!((beat_at("hotcue_2_position") - 2.27).abs() < 0.02);
+    }
+
+    #[test]
+    fn a_synced_hot_cue_waits_for_the_upcoming_quantize_point() {
+        let (reg, mut engine, mut input) = setup();
+        let leader = short_track(120.0, 30.0);
+        let follower = short_track(120.0, 30.0);
+        load(&mut input, 0, leader.clone());
+        load(&mut input, 1, follower.clone());
+        run(&mut engine, 0.02);
+        let c = |d: &str, k: &str| reg.get(d, k).unwrap();
+
+        // The leader is in the second half of its beat, so the upcoming beat
+        // is nearer than the one behind it.
+        c("[Channel1]", "playposition").set(leader.seconds_at(3.75) / leader.duration);
+        c("[Channel1]", "play").set_bool(true);
+        c("[Channel2]", "sync_enabled").set_bool(true);
+        c("[Channel2]", "hotcue_1_position").set(follower.seconds_at(8.0));
+        c("[Channel2]", "hotcue_1_enabled").set_bool(true);
+        c("[Channel2]", "hotcue_1_type").set(HOTCUE_CUE);
+        run(&mut engine, 0.01);
+        let parked = engine.decks[1].seconds();
+
+        press(&reg, "[Channel2]", "hotcue_1_activate");
+        run(&mut engine, 0.01);
+        let pending = engine.decks[1]
+            .pending_hotcue
+            .expect("hot cue should wait for the upcoming beat");
+        assert!(pending.at > engine.clock);
+        assert!(!c("[Channel2]", "play").get_bool());
+        assert!((engine.decks[1].seconds() - parked).abs() < 1e-9);
+
+        run(&mut engine, 0.3);
+        assert!(engine.decks[1].pending_hotcue.is_none());
+        assert!(c("[Channel2]", "play").get_bool());
+        assert!(phase_gap(&engine) < 0.03, "{}", phase_gap(&engine));
+    }
+
+    #[test]
+    fn a_synced_saved_loop_waits_for_the_upcoming_quantize_point() {
+        let (reg, mut engine, mut input) = setup();
+        let leader = short_track(120.0, 30.0);
+        let follower = short_track(120.0, 30.0);
+        load(&mut input, 0, leader.clone());
+        load(&mut input, 1, follower.clone());
+        run(&mut engine, 0.02);
+        let c = |d: &str, k: &str| reg.get(d, k).unwrap();
+        let (start, end) = (follower.seconds_at(8.0), follower.seconds_at(12.0));
+
+        c("[Channel1]", "playposition").set(leader.seconds_at(3.75) / leader.duration);
+        c("[Channel1]", "play").set_bool(true);
+        c("[Channel2]", "sync_enabled").set_bool(true);
+        c("[Channel2]", "hotcue_1_position").set(start);
+        c("[Channel2]", "hotcue_1_endposition").set(end);
+        c("[Channel2]", "hotcue_1_enabled").set_bool(true);
+        c("[Channel2]", "hotcue_1_type").set(HOTCUE_LOOP);
+        run(&mut engine, 0.01);
+        let parked = engine.decks[1].seconds();
+
+        press(&reg, "[Channel2]", "hotcue_1_activate");
+        run(&mut engine, 0.01);
+        let pending = engine.decks[1]
+            .pending_hotcue
+            .expect("saved loop should wait for the upcoming beat");
+        assert_eq!(pending.launch.end, Some(end));
+        assert!(!c("[Channel2]", "loop_enabled").get_bool());
+        assert!(!c("[Channel2]", "play").get_bool());
+        assert!((engine.decks[1].seconds() - parked).abs() < 1e-9);
+
+        run(&mut engine, 0.3);
+        assert!(engine.decks[1].pending_hotcue.is_none());
+        assert!(c("[Channel2]", "loop_enabled").get_bool());
+        assert!(c("[Channel2]", "play").get_bool());
+        assert_eq!(
+            (engine.decks[1].loop_start, engine.decks[1].loop_end),
+            (start, end)
+        );
+        assert!(phase_gap(&engine) < 0.03, "{}", phase_gap(&engine));
+    }
+
+    #[test]
+    fn a_playing_deck_runs_on_while_its_hot_cue_waits() {
+        let (reg, mut engine, mut input) = setup();
+        let leader = short_track(120.0, 30.0);
+        let follower = short_track(120.0, 30.0);
+        load(&mut input, 0, leader.clone());
+        load(&mut input, 1, follower.clone());
+        run(&mut engine, 0.02);
+        let c = |d: &str, k: &str| reg.get(d, k).unwrap();
+
+        for d in ["[Channel1]", "[Channel2]"] {
+            c(d, "play").set_bool(true);
+        }
+        c("[Channel2]", "sync_enabled").set_bool(true);
+        c("[Channel2]", "hotcue_1_position").set(follower.seconds_at(8.0));
+        c("[Channel2]", "hotcue_1_enabled").set_bool(true);
+        c("[Channel2]", "hotcue_1_type").set(HOTCUE_CUE);
+        run(&mut engine, 0.37);
+        let before = engine.decks[1].seconds();
+
+        press(&reg, "[Channel2]", "hotcue_1_activate");
+        run(&mut engine, 0.01);
+        let after = engine.decks[1].seconds();
+        assert!(
+            engine.decks[1].pending_hotcue.is_some(),
+            "leader beat {}, follower beat {}, following {}",
+            leader.beat_at(engine.decks[0].seconds()),
+            follower.beat_at(after),
+            engine.decks[1].following
+        );
+        assert!((0.0..0.03).contains(&(after - before)), "{before}..{after}");
+        assert!((after - follower.seconds_at(8.0)).abs() > 0.5);
+
+        run(&mut engine, 0.3);
+        assert!(engine.decks[1].pending_hotcue.is_none());
+        assert!(phase_gap(&engine) < 0.03, "{}", phase_gap(&engine));
+    }
+
+    #[test]
+    fn pausing_or_cue_cancels_a_waiting_hot_cue() {
+        for control in ["play", "cue_default"] {
+            let (reg, mut engine, mut input) = setup();
+            let leader = short_track(120.0, 30.0);
+            let follower = short_track(120.0, 30.0);
+            load(&mut input, 0, leader.clone());
+            load(&mut input, 1, follower.clone());
+            run(&mut engine, 0.02);
+            let c = |d: &str, k: &str| reg.get(d, k).unwrap();
+
+            for d in ["[Channel1]", "[Channel2]"] {
+                c(d, "play").set_bool(true);
+            }
+            c("[Channel2]", "sync_enabled").set_bool(true);
+            c("[Channel2]", "hotcue_1_position").set(follower.seconds_at(8.0));
+            c("[Channel2]", "hotcue_1_enabled").set_bool(true);
+            c("[Channel2]", "hotcue_1_type").set(HOTCUE_CUE);
+            run(&mut engine, 0.37);
+
+            press(&reg, "[Channel2]", "hotcue_1_activate");
+            run(&mut engine, 0.01);
+            assert!(engine.decks[1].pending_hotcue.is_some(), "{control}");
+
+            // Pause, or CUE on a playing deck (which stops it at the cue).
+            if control == "play" {
+                c("[Channel2]", "play").set_bool(false);
+            } else {
+                press(&reg, "[Channel2]", "cue_default");
+            }
+            run(&mut engine, 0.3);
+            assert!(engine.decks[1].pending_hotcue.is_none(), "{control}");
+            assert!(!c("[Channel2]", "play").get_bool(), "{control}");
+            let beat = follower.beat_at(engine.decks[1].seconds());
+            assert!((beat - 8.0).abs() > 0.5, "{control} launched: beat {beat}");
+        }
     }
 
     /// A controller's delete is pressed and let go between two blocks; it
@@ -5966,7 +6761,7 @@ mod tests {
         press(&reg, "[Channel2]", "hotcue_3_activate");
         run(&mut engine, 1.33);
         press(&reg, "[Channel2]", "hotcue_3_activate");
-        run(&mut engine, 0.05);
+        run(&mut engine, 0.3);
         assert!(phase_gap(&engine) < 0.01, "{}", phase_gap(&engine));
     }
 
@@ -6178,6 +6973,23 @@ mod tests {
     }
 
     #[test]
+    fn a_saved_loop_plays_from_its_start() {
+        let (reg, mut engine, mut input) = setup();
+        load(&mut input, 0, short_track(120.0, 10.0));
+        run(&mut engine, 0.02);
+        let c = |k: &str| reg.get("[Channel1]", k).unwrap();
+        c("saved_loop_start").set(2.0);
+        c("saved_loop_end").set(4.0);
+        c("saved_loop_activate").set_bool(true);
+        c("saved_loop_activate").set_bool(false);
+        run(&mut engine, 0.02);
+        let d = &engine.decks[0];
+        assert!(c("loop_enabled").get_bool() && c("play").get_bool());
+        assert_eq!((d.loop_start, d.loop_end), (2.0, 4.0));
+        assert!(d.seconds() >= 2.0 && d.seconds() < 2.1, "{}", d.seconds());
+    }
+
+    #[test]
     fn an_empty_hot_cue_saves_the_playing_loop() {
         let (reg, mut engine, mut input) = setup();
         load(&mut input, 0, short_track(120.0, 10.0));
@@ -6238,6 +7050,86 @@ mod tests {
         assert_eq!(c("hotcue_5_type").get(), HOTCUE_LOOP);
         assert_eq!(c("hotcue_5_endposition").get(), 4.0);
         press("hotcue_5_activate");
+        run(&mut engine, 0.02);
+        assert!(c("loop_enabled").get_bool());
+    }
+
+    #[test]
+    fn a_hot_cue_outside_the_loop_ends_it() {
+        let (reg, mut engine, mut input) = setup();
+        load(&mut input, 0, short_track(120.0, 10.0));
+        run(&mut engine, 0.02);
+        let c = |k: &str| reg.get("[Channel1]", k).unwrap();
+        let press = |k: &str| {
+            c(k).set_bool(true);
+            c(k).set_bool(false);
+        };
+        // A cue at 6 s, then a 4-beat loop near the start.
+        c("hotcue_1_position").set(6.0);
+        c("hotcue_1_enabled").set_bool(true);
+        c("hotcue_1_type").set(HOTCUE_CUE);
+        c("play").set_bool(true);
+        run(&mut engine, 0.5);
+        press("beatloop_4_activate");
+        run(&mut engine, 0.02);
+        assert!(c("loop_enabled").get_bool());
+
+        // Jumping to the cue leaves the loop and plays on from the cue.
+        press("hotcue_1_activate");
+        run(&mut engine, 0.1);
+        assert!(!c("loop_enabled").get_bool());
+        let at = engine.decks[0].seconds();
+        assert!((6.0..6.5).contains(&at), "at {at}");
+
+        // A cue inside the loop keeps it.
+        press("beatloop_4_activate");
+        run(&mut engine, 0.02);
+        let start = engine.decks[0].loop_start;
+        c("hotcue_2_position").set(start + 0.1);
+        c("hotcue_2_enabled").set_bool(true);
+        c("hotcue_2_type").set(HOTCUE_CUE);
+        press("hotcue_2_activate");
+        run(&mut engine, 0.02);
+        assert!(c("loop_enabled").get_bool());
+    }
+
+    #[test]
+    fn deleting_the_playing_loops_pad_ends_the_loop() {
+        let (reg, mut engine, mut input) = setup();
+        load(&mut input, 0, short_track(120.0, 10.0));
+        run(&mut engine, 0.02);
+        let c = |k: &str| reg.get("[Channel1]", k).unwrap();
+        let press = |k: &str| {
+            c(k).set_bool(true);
+            c(k).set_bool(false);
+        };
+        c("play").set_bool(true);
+        run(&mut engine, 0.5);
+        press("beatloop_4_activate");
+        run(&mut engine, 0.02);
+        press("hotcue_1_activate");
+        run(&mut engine, 0.02);
+        assert_eq!(c("hotcue_1_type").get(), HOTCUE_LOOP);
+
+        // A second empty pad sets a cue: the loop is on pad 1 already.
+        press("hotcue_2_activate");
+        run(&mut engine, 0.02);
+        assert_eq!(c("hotcue_2_type").get(), HOTCUE_CUE);
+        assert!(c("loop_enabled").get_bool());
+
+        // Deleting pad 1 ends its loop; pressing it again sets a cue.
+        press("hotcue_1_clear");
+        run(&mut engine, 0.02);
+        assert!(!c("hotcue_1_enabled").get_bool());
+        assert!(!c("loop_enabled").get_bool());
+        press("hotcue_1_activate");
+        run(&mut engine, 0.02);
+        assert_eq!(c("hotcue_1_type").get(), HOTCUE_CUE);
+
+        // Deleting a cue pad leaves a playing loop alone.
+        press("beatloop_4_activate");
+        run(&mut engine, 0.02);
+        press("hotcue_2_clear");
         run(&mut engine, 0.02);
         assert!(c("loop_enabled").get_bool());
     }
@@ -6424,11 +7316,14 @@ mod tests {
         let track = short_track(124.0, 4.0);
         let dry = render(&track, |_| {});
         for (k, name) in AVAILABLE_EFFECTS.iter().enumerate() {
+            // Solo on the whole signal keeps it all: try it on the highs.
+            let band = if *name == "Solo" { 4.0 } else { 0.0 };
             let fx = |enabled: bool, unit_on: bool| {
                 move |reg: &ControlRegistry| {
                     let slot =
                         |key: &str| reg.get("[EffectRack1_EffectUnit1_Effect1]", key).unwrap();
                     slot("loaded_effect").set((k + 1) as f64);
+                    slot("band").set(band);
                     slot("meta").set(0.8);
                     slot("enabled").set_bool(enabled);
                     reg.get("[EffectRack1_EffectUnit1]", "enabled")
@@ -7187,6 +8082,9 @@ mod tests {
         run(&mut engine, 0.01);
         let ctl = |k: &str| reg.get("[Channel1]", k).unwrap();
         let seconds = || ctl("playposition").get() * 10.0;
+        // Off the grid on purpose: cue_on_a_paused_deck_is_set_on_the_beat
+        // covers quantize.
+        ctl("quantize").set_bool(false);
         ctl("playposition").set(0.2);
         run(&mut engine, 0.01);
         // Held on a stopped deck: sets the cue point there and plays.
@@ -7707,6 +8605,44 @@ mod tests {
     }
 
     #[test]
+    fn push_to_talk_on_air_only_leaves_the_room_alone() {
+        let (reg, mut engine, mut input) = setup();
+        let deck = |k: &str| reg.get("[Channel1]", k).unwrap();
+        load(&mut input, 0, long_tone_track(440.0, "Am", 10.0));
+        run(&mut engine, 0.05);
+        deck("play").set_bool(true);
+        let (feed, mut tx) = mic_feed();
+        engine.set_input(MICROPHONE, Some(feed));
+        let mut air = engine.take_live_feed().unwrap();
+        air.set_active(true);
+        reg.get("[Master]", "talkover_live_only").unwrap().set_bool(true);
+        let quiet = talk(&mut engine, &mut tx, 0.5, |_| 0.0);
+        let music = level_at(&quiet[quiet.len() / 2..], 440.0);
+        let mut sent = Vec::new();
+        air.drain_into(&mut sent);
+        // Held, with Auto ducking: on air the music goes 12 dB down at once
+        // and the voice is heard; the room hears neither change.
+        reg.get("[Microphone]", "talkover_hold").unwrap().set_bool(true);
+        sent.clear();
+        let room = talk(&mut engine, &mut tx, 0.5, sine(1000.0, 0.3));
+        air.drain_into(&mut sent);
+        let half = |v: &[f32]| v[v.len() / 2..].to_vec();
+        assert!((level_at(&half(&room), 440.0) / music - 1.0).abs() < 0.03);
+        assert!(level_at(&half(&room), 1000.0) < 0.01, "no voice in the room");
+        let on_air = half(&sent);
+        assert!((level_at(&on_air, 440.0) / music - 0.25).abs() < 0.05);
+        assert!(level_at(&on_air, 1000.0) > 0.2, "the voice on air");
+        // Riding: in a pause the music comes back up to halfway (-6 dB).
+        reg.get("[Master]", "duck_dynamic").unwrap().set_bool(true);
+        sent.clear();
+        talk(&mut engine, &mut tx, 0.5, sine(1000.0, 0.3));
+        talk(&mut engine, &mut tx, 1.0, |_| 0.0);
+        air.drain_into(&mut sent);
+        let pause = &sent[sent.len() - 9_600 * 2..];
+        assert!((level_at(pause, 440.0) / music - 0.5).abs() < 0.05);
+    }
+
+    #[test]
     fn the_microphone_has_its_own_effects() {
         let (reg, mut engine, mut input) = setup();
         let mic_unit = crate::effect_unit_group(crate::MIC_FX_UNIT);
@@ -8115,6 +9051,39 @@ mod tests {
     }
 
     #[test]
+    fn the_session_plays_on_its_own_channel() {
+        use crate::inputs::{SessionSource, MIXER};
+        struct Steady;
+        impl SessionSource for Steady {
+            fn render(&mut self, out: &mut [[f32; 2]]) {
+                out.fill([0.25; 2]);
+            }
+        }
+        let (reg, mut engine, _input) = setup();
+        let ses = |k: &str| reg.get("[Session1]", k).unwrap();
+        assert!(!ses("input_configured").get_bool());
+        assert!(engine.set_session(Some(Box::new(Steady))).is_none());
+        assert!(ses("input_configured").get_bool());
+        // Off until the channel is turned on, as the aux inputs are.
+        assert!(run(&mut engine, 0.2) < 1e-4);
+        ses("main_mix").set_bool(true);
+        run(&mut engine, 0.05);
+        assert!(run(&mut engine, 0.2) > 0.1, "the Session is heard");
+        // A deck playing the Mixer doesn't take it: it has its own channel.
+        reg.get("[Channel1]", "live_input")
+            .unwrap()
+            .set(MIXER as f64);
+        run(&mut engine, 0.05);
+        assert!(run(&mut engine, 0.2) > 0.1);
+        // Its fader turns it down.
+        ses("volume").set(0.0);
+        run(&mut engine, 0.1);
+        assert!(run(&mut engine, 0.2) < 1e-4);
+        assert!(engine.set_session(None).is_some());
+        assert!(!ses("input_configured").get_bool());
+    }
+
+    #[test]
     fn a_mixer_channel_plays_the_mixer_decks_groove_box() {
         use crate::inputs::{AUXILIARIES, MIXER};
         let (reg, mut engine, _input) = setup();
@@ -8430,6 +9399,117 @@ mod tests {
     }
 
     #[test]
+    fn loop_controls_do_not_interrupt_audio_before_the_loop_boundary() {
+        let ctl = |reg: &ControlRegistry, k: &str| reg.get("[Channel1]", k).unwrap();
+        let plain = play_tone(true, 80, |reg, n| {
+            if n == 0 {
+                ctl(reg, "rate").set(0.5);
+            }
+        });
+        let looped = play_tone(true, 80, |reg, n| match n {
+            0 => ctl(reg, "rate").set(0.5),
+            10 => ctl(reg, "beatloop_32_toggle").set_bool(true),
+            11 => ctl(reg, "beatloop_32_toggle").set_bool(false),
+            20 => ctl(reg, "beatloop_16_toggle").set_bool(true),
+            21 => ctl(reg, "beatloop_16_toggle").set_bool(false),
+            30 => ctl(reg, "loop_double").set_bool(true),
+            31 => ctl(reg, "loop_double").set_bool(false),
+            40 => ctl(reg, "loop_halve").set_bool(true),
+            41 => ctl(reg, "loop_halve").set_bool(false),
+            50 => ctl(reg, "beatloop_16_toggle").set_bool(true),
+            51 => ctl(reg, "beatloop_16_toggle").set_bool(false),
+            60 => ctl(reg, "loop_in").set_bool(true),
+            61 => ctl(reg, "loop_in").set_bool(false),
+            _ => {}
+        });
+        let difference = plain
+            .iter()
+            .zip(&looped)
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0f32, f32::max);
+        assert!(
+            difference < 1e-4,
+            "loop controls changed the audio by {difference}"
+        );
+    }
+
+    #[test]
+    fn rapid_key_lock_toggles_do_not_interrupt_audio() {
+        // At normal speed with no key shift, key lock has no audible work to
+        // do: toggling it must leave the direct signal completely unchanged.
+        let plain = play_tone(false, 80, |_, _| {});
+        let ctl = |reg: &ControlRegistry, k: &str| reg.get("[Channel1]", k).unwrap();
+        let toggled = play_tone(false, 80, |reg, n| {
+            if (10..50).contains(&n) {
+                ctl(reg, "keylock").set_bool(n % 2 == 0);
+            }
+        });
+        let difference = plain
+            .iter()
+            .zip(&toggled)
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0f32, f32::max);
+        assert!(
+            difference < 1e-4,
+            "key lock toggles changed the audio by {difference}"
+        );
+
+        // At +4%, turning key lock off raises the pitch by the speed factor.
+        // Compare that with the equivalent live key shift while key lock stays
+        // on: both exercise the same transpose changes, but only the former
+        // used to tear down and re-seed the stretcher on every toggle.
+        let speed = 1.04f64;
+        let speed_semitones = speed.log2() * 12.0;
+        let reference = play_tone(true, 80, |reg, n| {
+            if n == 0 {
+                ctl(reg, "rate").set(0.5);
+            }
+            if (30..60).contains(&n) {
+                ctl(reg, "pitch").set(if n % 2 == 0 { 0.0 } else { speed_semitones });
+            }
+        });
+        let toggled = play_tone(true, 80, |reg, n| {
+            if n == 0 {
+                ctl(reg, "rate").set(0.5);
+            }
+            if (30..60).contains(&n) {
+                ctl(reg, "keylock").set_bool(n % 2 == 0);
+            }
+        });
+        let difference = reference
+            .iter()
+            .zip(&toggled)
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0f32, f32::max);
+        assert!(
+            difference < 1e-4,
+            "key lock toggles re-seeded the stretcher: {difference}"
+        );
+    }
+
+    #[test]
+    fn stretcher_lets_go_once_key_lock_is_off() {
+        // Key lock off at +4% leaves nothing for the stretcher to do: after
+        // lingering through possible quick toggles, the deck plays as a
+        // record again.
+        let (reg, mut engine, mut input) = setup();
+        load(&mut input, 0, long_tone_track(150.0, "", 30.0));
+        run(&mut engine, 0.01);
+        let ctl = |k: &str| reg.get("[Channel1]", k).unwrap();
+        ctl("rate").set(0.5);
+        ctl("keylock").set_bool(true);
+        ctl("playposition").set(0.3);
+        ctl("play").set_bool(true);
+        run(&mut engine, 0.3);
+        assert!(engine.decks[0].shifter.is_active());
+        ctl("keylock").set_bool(false);
+        run(&mut engine, SHIFT_LINGER_SECONDS / 2.0);
+        assert!(engine.decks[0].shifter.is_active());
+        run(&mut engine, SHIFT_LINGER_SECONDS);
+        assert!(!engine.decks[0].shifter.is_active());
+    }
+
+    #[test]
     fn key_lock_holds_through_nudges_without_clicks() {
         // Deck 1 plays 4% fast with key lock, so the stretcher and playing
         // as a record differ in pitch: switching between them hard clicks.
@@ -8559,6 +9639,68 @@ mod tests {
         load(&mut input, 1, short_track(120.0, 4.0));
         run(&mut engine, 0.05);
         assert!(!g("enabled").get_bool());
+    }
+
+    #[test]
+    fn a_remix_deck_sends_or_inserts_its_source() {
+        let (reg, mut engine, mut input) = setup();
+        let ch = |n: usize, k: &str| reg.get(&format!("[Channel{n}]"), k).unwrap();
+        let rx = |k: &str| reg.get("[Remix2]", k).unwrap();
+        load(&mut input, 0, short_track(120.0, 20.0));
+        run(&mut engine, 0.05);
+        rx("enabled").set_bool(true);
+        ch(1, "play").set_bool(true);
+        assert!(run(&mut engine, 0.5) > 0.05, "deck 1 plays");
+        // Send, idle: deck 1 plays on its channel and deck 2 adds nothing.
+        ch(1, "volume").set(0.0);
+        run(&mut engine, 0.1);
+        assert!(run(&mut engine, 0.5) < 1e-4, "nothing from the Remix deck");
+        // Insert: deck 1 is heard through channel 2, its own fader down.
+        rx("mode").set(1.0);
+        run(&mut engine, 0.1);
+        assert!(
+            run(&mut engine, 0.5) > 0.05,
+            "deck 1 through the Remix deck"
+        );
+        // ... and only there: channel 2's fader down silences it.
+        ch(1, "volume").set(1.0);
+        ch(2, "volume").set(0.0);
+        run(&mut engine, 0.1);
+        assert!(
+            run(&mut engine, 0.5) < 1e-4,
+            "deck 1's own channel is quiet"
+        );
+    }
+
+    #[test]
+    fn one_remix_deck_moves_with_its_settings() {
+        let (reg, mut engine, mut input) = setup();
+        let rx = |n: usize, k: &str| reg.get(&format!("[Remix{n}]"), k).unwrap();
+        rx(2, "enabled").set_bool(true);
+        rx(2, "mode").set(1.0);
+        rx(2, "isolate_low").set(-0.5);
+        run(&mut engine, 0.01);
+        load(&mut input, 3, short_track(120.0, 4.0));
+        run(&mut engine, 0.01);
+        assert!(reg.get("[Channel4]", "track_loaded").unwrap().get_bool());
+        rx(4, "enabled").set_bool(true);
+        run(&mut engine, 0.01);
+        assert!(!rx(2, "enabled").get_bool(), "deck 2 is a track deck again");
+        assert!(rx(4, "enabled").get_bool());
+        assert_eq!(rx(4, "mode").get(), 1.0);
+        assert_eq!(rx(4, "isolate_low").get(), -0.5);
+        assert_eq!(rx(4, "source").get(), 1.0, "it still listens to deck 1");
+        assert!(!reg.get("[Channel4]", "track_loaded").unwrap().get_bool());
+        // A Groove Box picked on it takes the deck back.
+        reg.get("[Groove4]", "enabled").unwrap().set_bool(true);
+        run(&mut engine, 0.01);
+        assert!(!rx(4, "enabled").get_bool());
+        // Unloading the Remix deck makes it an empty track deck.
+        rx(2, "enabled").set_bool(true);
+        run(&mut engine, 0.01);
+        reg.get("[Channel2]", "eject").unwrap().set_bool(true);
+        run(&mut engine, 0.01);
+        assert!(!rx(2, "enabled").get_bool());
     }
 
     #[test]

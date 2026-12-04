@@ -19,16 +19,19 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use opendj_controllers::edit;
-use opendj_controllers::format::{Action, Midi, OpenDjMapping, Row};
+use opendj_controllers::format::{Action, Light, LightSource, Midi, OpenDjMapping, Row};
 use opendj_controllers::learn::{self, Heard};
 use opendj_controllers::own::{self, OwnMapping};
 use opendj_controllers::quick;
+
+use crate::i18n::{t, tf};
+use opendj_controllers::routing::{self, DeckChoice};
 use opendj_controllers::{
     device_key, is_own_file, is_system_port, Controllers, Mapping, MappingChoice,
 };
 use slint::ComponentHandle;
 
-use crate::{settings, short_port_name, AppWindow, ControllerEditor, MapMode};
+use crate::{settings, short_port_name, AppWindow, ControllerEditor, MapMode, MappingEntry};
 
 /// How long a knob or fader is listened to before it's learned, if it
 /// doesn't send enough to tell sooner.
@@ -54,6 +57,8 @@ struct Step {
     name: String,
     /// The Quick map step it answered.
     walk_at: Option<usize>,
+    /// "" or [`learn::SHIFT_LAYER`]: acts only while SHIFT is held.
+    layer: String,
 }
 
 /// Quick map under way.
@@ -119,6 +124,8 @@ impl Mapper {
         let e = m.clone();
         g.on_undo(move || e.borrow_mut().undo());
         let e = m.clone();
+        g.on_export(move || e.borrow_mut().export());
+        let e = m.clone();
         g.on_keep_both(move || e.borrow_mut().keep_both());
         let e = m.clone();
         g.on_quick_map(move |port| e.borrow_mut().quick_map(&port));
@@ -135,6 +142,8 @@ impl Mapper {
         });
         let e = m.clone();
         g.on_choose_decks(move |n| e.borrow_mut().choose_decks(n.clamp(2, 4) as u8));
+        let e = m.clone();
+        g.on_remove(move |key| e.borrow_mut().remove(&key));
         let e = m.clone();
         g.on_skip(move || e.borrow_mut().next_step());
         m
@@ -218,18 +227,21 @@ impl Mapper {
         let ports = self.ports();
         let device = match ports.as_slice() {
             [] => None,
-            [(p, _)] => Some(short_port_name(p)),
-            _ => Some("controller"),
+            [(p, _)] => Some(short_port_name(p).to_string()),
+            _ => Some(t("controller")),
         };
         let unmapped = self.unmapped();
         let text = match (&device, &self.armed, unmapped.first()) {
-            (None, _, Some(p)) => format!(
+            (None, _, Some(p)) => tf(
                 "The {} has no mapping yet: the Mapping wizard makes one.",
-                short_port_name(p)
+                &[&short_port_name(p)],
             ),
-            (None, _, None) => "Plug in a controller to map its controls.".to_string(),
-            (Some(d), None, _) => format!("Click a control on screen, then move one on the {d}."),
-            (Some(d), Some(_), _) => format!("Now press or move a control on the {d}."),
+            (None, _, None) => t("Plug in a controller to map its controls."),
+            (Some(d), None, _) => tf("Click a control on screen, then move one on the {}.", &[d.as_str()]),
+            (Some(d), Some(_), _) => tf(
+                "Now press or move a control on the {}. Click it again on screen to remove its mapping.",
+                &[d.as_str()],
+            ),
         };
         g.set_status(text.into());
     }
@@ -255,6 +267,52 @@ impl Mapper {
         g.set_last("".into());
         g.set_replaced("".into());
         self.say_status();
+    }
+
+    /// Removes the mapping for `key` from every controller's own mapping.
+    fn remove(&mut self, key: &str) {
+        let Some(dir) = settings::own_mappings_dir() else {
+            return;
+        };
+        let mut changed = false;
+        for (_, file) in self.ports() {
+            let Some(mut mine) = self.own_for(&file) else {
+                continue;
+            };
+            let before_len = mine.mapping.rows.len();
+            mine.mapping.rows.retain(|r| match &r.action {
+                Action::Bind { control: c, .. } => c != key,
+                // An openDJscript row is listed as `script:` and its line.
+                Action::Script(line) => format!("{}{line}", learn::SCRIPT) != key,
+                _ => true,
+            });
+            // Its LED goes with it.
+            if mine.mapping.rows.len() < before_len {
+                if let Some(indicator) = learn::light_for_bind(key) {
+                    mine.mapping.lights.retain(|l| {
+                        !matches!(&l.source, LightSource::Bind { control: c, .. } if *c == indicator)
+                    });
+                }
+            }
+            if mine.mapping.rows.len() < before_len {
+                if own::save(&dir, &mine).is_ok() {
+                    if let Some(c) = &self.controllers {
+                        c.reload(&file);
+                    }
+                    changed = true;
+                }
+            }
+        }
+        if changed {
+            self.refresh_mapped();
+        }
+        // Deselect if this control was armed.
+        if self.armed.as_deref() == Some(key) {
+            self.armed = None;
+            if let Some(app) = self.app.upgrade() {
+                app.global::<MapMode>().set_armed("".into());
+            }
+        }
     }
 
     /// Called every frame.
@@ -379,7 +437,7 @@ impl Mapper {
                 .unwrap_or_else(|| opendj_controllers::view::message_text(status, number)),
         };
         let Some(mine) = self.own_for(&file) else {
-            g.set_status("Couldn't make a mapping of your own.".into());
+            g.set_status(t("Couldn't make a mapping of your own.").into());
             return;
         };
         if let Some(deck) = self.copies_deck() {
@@ -406,6 +464,11 @@ impl Mapper {
                 return;
             }
         }
+        let layer = if g.get_shift_layer() && control != learn::SHIFT_BUTTON {
+            learn::SHIFT_LAYER.to_string()
+        } else {
+            String::new()
+        };
         let step = Step {
             file,
             id: mine.id.clone(),
@@ -414,8 +477,30 @@ impl Mapper {
             control,
             name,
             walk_at: walking.as_ref().map(|(at, _, _)| *at),
+            layer,
         };
+        // SHIFT is asked for one control at a time.
+        g.set_shift_layer(false);
         self.apply(&step, false);
+        // A device set to play another deck moves every deck it maps along:
+        // what was learned for deck 1 then reaches deck 2, and deck 2's
+        // controls a deck further on. Say so, or the mapping looks broken.
+        if matches!(
+            routing::deck_choice(port),
+            DeckChoice::Follow | DeckChoice::Deck(2..)
+        ) {
+            let last = tf("{} now does {}.", &[&step.name, &describe(&step.control)]);
+            g.set_last(
+                format!(
+                    "{last} {}",
+                    tf(
+                        "But in Settings › Controllers the {} is set to play another deck, so its deck 1 controls can reach deck 2 and its deck 2 controls another deck. Set it to \"As mapped\" to use the decks as mapped.",
+                        &[&short_port_name(port)],
+                    )
+                )
+                .into(),
+            );
+        }
         if step.walk_at.is_some() {
             self.after_step(&step);
         }
@@ -439,23 +524,29 @@ impl Mapper {
             return;
         };
         mine.mapping = step.before.clone();
-        let was = learn::learn(
+        let was = learn::learn_on(
             &mut mine.mapping,
             base.as_ref(),
             &step.heard,
             &step.control,
             &step.name,
             keep,
+            &step.layer,
         );
         if let Err(e) = own::save(&dir, &mine) {
-            g.set_status(format!("Couldn't save the mapping: {e}").into());
+            g.set_status(tf("Couldn't save the mapping: {}", &[&e.to_string()]).into());
             return;
         }
         if let Some(c) = &self.controllers {
             c.reload(&step.file);
         }
         let what = describe(&step.control);
-        g.set_last(format!("{} now does {what}.", step.name).into());
+        let name = if step.layer.is_empty() {
+            step.name.clone()
+        } else {
+            format!("SHIFT + {}", step.name)
+        };
+        g.set_last(tf("{} now does {}.", &[&name, &what]).into());
         g.set_replaced(if keep { String::new() } else { was.join(", ") }.into());
         self.refresh_mapped();
     }
@@ -472,6 +563,55 @@ impl Mapper {
             file.to_string()
         };
         Mapping::load(&dir.join(file)).ok()
+    }
+
+    /// Copies the own mapping each controller runs to Downloads, named
+    /// after it, and shows the last one in Finder.
+    fn export(&mut self) {
+        let (Some(dir), Some(home), Some(app)) = (
+            settings::own_mappings_dir(),
+            opendj_engine::paths::home_dir(),
+            self.app.upgrade(),
+        ) else {
+            return;
+        };
+        let out = home.join("Downloads");
+        let mut done: Vec<std::path::PathBuf> = Vec::new();
+        for (_, file) in self.ports() {
+            let from = if is_own_file(&file) {
+                dir.join(&file)
+            } else {
+                match settings::controller_version(&file) {
+                    Some(id) => own::path(&dir, &id),
+                    None => continue,
+                }
+            };
+            let Some(m) = OwnMapping::read(&from) else {
+                continue;
+            };
+            let name: String = m
+                .name
+                .chars()
+                .map(|c| if c.is_alphanumeric() || " -_".contains(c) { c } else { '_' })
+                .collect();
+            let to = out.join(format!("{name}.opendj-mapping.json"));
+            if std::fs::copy(&from, &to).is_ok() {
+                done.push(to);
+            }
+        }
+        let g = app.global::<MapMode>();
+        match done.last() {
+            Some(last) => {
+                g.set_last(tf("Exported to Downloads: {}", &[&last
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default()]).into());
+                if cfg!(target_os = "macos") {
+                    let _ = std::process::Command::new("open").arg("-R").arg(last).spawn();
+                }
+            }
+            None => g.set_last(t("Nothing mapped to export yet.").into()),
+        }
     }
 
     /// The own mapping that changes for the controller running `file`:
@@ -515,7 +655,7 @@ impl Mapper {
                 }
             }
         }
-        g.set_last(format!("Undone: {}.", step.name).into());
+        g.set_last(tf("Undone: {}.", &[&step.name]).into());
         g.set_replaced("".into());
         g.set_can_undo(!self.steps.is_empty());
         self.refresh_mapped();
@@ -569,7 +709,7 @@ impl Mapper {
         }
         let ports = self.candidates();
         match ports.as_slice() {
-            [] => g.set_status("Plug in a controller to map it.".into()),
+            [] => g.set_status(t("Plug in a controller to map it.").into()),
             [one] => {
                 let one = one.clone();
                 self.start_walk(&one);
@@ -654,7 +794,7 @@ impl Mapper {
         let mine = match own::save_new(&dir, &name, "", mapping) {
             Ok(m) => m,
             Err(e) => {
-                g.set_status(format!("Couldn't save the mapping: {e}").into());
+                g.set_status(tf("Couldn't save the mapping: {}", &[&e.to_string()]).into());
                 return;
             }
         };
@@ -753,9 +893,31 @@ impl Mapper {
                     .iter()
                     .any(|r| (r.midi.status, r.midi.number) == (midi.status, midi.number));
                 if !used {
-                    let mut row = Row::bind(*midi, &format!("[Channel1],hotcue_{n}_activate"), &[]);
-                    row.name = format!("Pad {n} · deck 1");
+                    let control = format!("[Channel1],hotcue_{n}_activate");
+                    let pad_name = format!("Pad {n} · deck 1");
+                    let mut row = Row::bind(*midi, &control, &[]);
+                    row.name = pad_name.clone();
                     mine.mapping.rows.push(row);
+                    // LED: light up while hotcue N is set.
+                    let light_already = mine
+                        .mapping
+                        .lights
+                        .iter()
+                        .any(|l| (l.midi.status, l.midi.number) == (midi.status, midi.number));
+                    if !light_already {
+                        let mut light = Light::new(
+                            *midi,
+                            LightSource::Bind {
+                                control: format!("[Channel1],hotcue_{n}_enabled"),
+                                min: 0.5,
+                                max: 1.0,
+                                on: 0x7f,
+                                off: 0x00,
+                            },
+                        );
+                        light.name = pad_name;
+                        mine.mapping.lights.push(light);
+                    }
                 }
             }
             format!("Pads 1 to {} are hot cues.", pads.len() + 2)
@@ -834,6 +996,7 @@ impl Mapper {
     /// Reads which controls the controllers plugged in have bound.
     fn refresh_mapped(&mut self) {
         let mut bound = HashSet::new();
+        let mut entries: Vec<MappingEntry> = Vec::new();
         let own_dir = settings::own_mappings_dir();
         for (_, file) in self.ports() {
             let base = self.base(&file);
@@ -855,11 +1018,51 @@ impl Mapper {
                 (Some(_), None) => continue,
             };
             bound.extend(learn::bound_controls(&built));
+            // The sidebar's list: each control, named as the controller's
+            // picture names it, or by its MIDI message without one.
+            let layout = opendj_controllers::layout::Layout::for_file(&file);
+            for (&(status, number), inputs) in &built.inputs {
+                // A button's release (Note Off) is the same control as its
+                // press: list it once.
+                if status & 0xF0 == 0x80 && built.inputs.contains_key(&(0x90 | (status & 0x0F), number)) {
+                    continue;
+                }
+                for input in inputs {
+                    if input.options.has(opendj_controllers::mapping::Options::SCRIPT) {
+                        continue;
+                    }
+                    let control = match &input.action {
+                        // SHIFT's release row is the same line as its press.
+                        Some(line) if line == "set_var 'shift' 0" => continue,
+                        Some(line) => format!("{}{line}", learn::SCRIPT),
+                        None => format!("{},{}", input.group, input.key),
+                    };
+                    let mut hardware = layout
+                        .as_ref()
+                        .and_then(|l| l.find(status, number).map(|(p, _)| p.label.clone()))
+                        .unwrap_or_else(|| opendj_controllers::view::message_text(status, number));
+                    if input.layer.iter().any(|(n, _)| n == learn::SHIFT_LAYER) {
+                        hardware = format!("SHIFT + {hardware}");
+                    }
+                    entries.push(MappingEntry {
+                        hardware: hardware.into(),
+                        function: describe(&control).into(),
+                        key: control.clone().into(),
+                    });
+                }
+            }
         }
+        entries.sort_by(|a, b| a.function.cmp(&b.function));
+        // The same button doing the same thing is one line, however many
+        // times it turns up (in both of a device's ports, or twice in a file).
+        let mut seen = HashSet::new();
+        entries.retain(|e| seen.insert((e.hardware.clone(), e.key.clone())));
         *self.mapped.borrow_mut() = bound;
         self.tick += 1;
         if let Some(app) = self.app.upgrade() {
-            app.global::<MapMode>().set_tick(self.tick);
+            let g = app.global::<MapMode>();
+            g.set_tick(self.tick);
+            g.set_entries(std::rc::Rc::new(slint::VecModel::from(entries)).into());
         }
     }
 }
@@ -870,6 +1073,9 @@ impl Mapper {
 fn describe(control: &str) -> String {
     if let Some(line) = control.strip_prefix(learn::SCRIPT) {
         let words: Vec<&str> = line.split_whitespace().collect();
+        if control == learn::SHIFT_BUTTON {
+            return "SHIFT".into();
+        }
         return match words.as_slice() {
             ["deck", d, "set", "'pad_tab'", t] => {
                 let t: u8 = t.parse().unwrap_or(0);
@@ -882,8 +1088,8 @@ fn describe(control: &str) -> String {
     let (group, key) = control.split_once(',').unwrap_or(("", ""));
     let f = opendj_controllers::catalog::describe(group, key);
     if f.target.is_empty() {
-        f.name
+        t(&f.name)
     } else {
-        format!("{} · {}", f.name, f.target)
+        format!("{} · {}", t(&f.name), t(&f.target))
     }
 }

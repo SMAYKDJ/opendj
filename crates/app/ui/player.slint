@@ -83,7 +83,7 @@ component PlayerTransport inherits VerticalLayout {
         spacing: 4px;
         height: 26px;
         PlayButton { group: group; tint: tint; width: 42px; }
-        ControlButton { group: group; key: "cue_default"; text: "CUE"; momentary: true; tint: tint; outline-when-lit: true; font-size: 11px; width: 42px; }
+        ControlButton { group: group; key: "cue_default"; text: @tr("CUE"); momentary: true; tint: Theme.cue-lit; outline-when-lit: true; font-size: 11px; width: 42px; }
         SyncButton { group: group; tint: tint; menu-right-aligned: Math.mod(deck, 2) == 1; font-size: 11px; width: 42px; }
     }
 }
@@ -101,8 +101,8 @@ component PlayerChannel inherits HorizontalLayout {
     if !right: PlayerTransport { deck: deck; info: info; spin: spin; }
     if right: VerticalLayout {
         spacing: 4px;
-        Knob { group: group; key: "pregain"; size: 20px; }
-        ControlFader { group: group; key: "volume"; tint: Theme.deck-color(deck); ticks: 9; width: 32px; vertical-stretch: 1; }
+        Knob { group: group; key: "pregain"; size: 20px; look: 4; readout: 1; arc-color: Theme.accent; }
+        ControlFader { group: group; key: "volume"; tint: Theme.deck-color(deck); ticks: 9; width: 32px; look: 1; vertical-stretch: 1; }
     }
     // HIGH and MID over LOW and FILTER.
     VerticalLayout {
@@ -114,8 +114,8 @@ component PlayerChannel inherits HorizontalLayout {
     }
     if !right: VerticalLayout {
         spacing: 4px;
-        Knob { group: group; key: "pregain"; size: 20px; }
-        ControlFader { group: group; key: "volume"; tint: Theme.deck-color(deck); ticks: 9; width: 32px; vertical-stretch: 1; }
+        Knob { group: group; key: "pregain"; size: 20px; look: 4; readout: 1; arc-color: Theme.accent; }
+        ControlFader { group: group; key: "volume"; tint: Theme.deck-color(deck); ticks: 9; width: 32px; look: 1; vertical-stretch: 1; }
     }
     if right: PlayerTransport { deck: deck; info: info; spin: spin; }
 }
@@ -273,7 +273,7 @@ export component PlayerBar inherits Rectangle {
     property <int> hover-s: info.loaded ? floor(clamp(line-ta.mouse-x / line-ta.width, 0, 1) * info.duration) : 0;
     property <string> hover-time: floor(hover-s / 60) + ":" + (mod(hover-s, 60) < 10 ? "0" : "") + mod(hover-s, 60);
     // BPM to one decimal, without a trailing ".0".
-    property <string> bpm: info.bpm.is-float() ? "" + round(info.bpm.to-float() * 10) / 10 : "";
+    property <string> bpm: info.bpm.is-float() ? info.bpm : "";
     // Both sides of the transport are this wide, so it sits in the middle
     // of the window.
     property <length> side: clamp(root.width * 0.28, 340px, 480px);
@@ -319,7 +319,7 @@ export component PlayerBar inherits Rectangle {
                 min-width: 0px;
                 alignment: center;
                 spacing: 3px;
-                Text { text: info.loaded ? info.title : "Nothing playing"; color: Theme.text; font-size: 17px; font-weight: 700; overflow: elide; }
+                Text { text: info.loaded ? info.title : @tr("Nothing playing"); color: Theme.text; font-size: 17px; font-weight: 700; overflow: elide; }
                 HorizontalLayout {
                     alignment: start;
                     Text {
@@ -621,12 +621,12 @@ export component PlayerBar inherits Rectangle {
                                         vertical-alignment: center;
                                     }
                                 }
-                                SleepChoice { text: "15 minutes"; clicked => { SleepUi.set(1); } }
-                                SleepChoice { text: "30 minutes"; clicked => { SleepUi.set(2); } }
-                                SleepChoice { text: "45 minutes"; clicked => { SleepUi.set(3); } }
-                                SleepChoice { text: "1 hour"; clicked => { SleepUi.set(4); } }
-                                SleepChoice { text: "End of track"; clicked => { SleepUi.set(5); } }
-                                if SleepUi.on: SleepChoice { text: "Turn off timer"; clicked => { SleepUi.set(0); } }
+                                SleepChoice { text: @tr("15 minutes"); clicked => { SleepUi.set(1); } }
+                                SleepChoice { text: @tr("30 minutes"); clicked => { SleepUi.set(2); } }
+                                SleepChoice { text: @tr("45 minutes"); clicked => { SleepUi.set(3); } }
+                                SleepChoice { text: @tr("1 hour"); clicked => { SleepUi.set(4); } }
+                                SleepChoice { text: @tr("End of track"); clicked => { SleepUi.set(5); } }
+                                if SleepUi.on: SleepChoice { text: @tr("Turn off timer"); clicked => { SleepUi.set(0); } }
                             }
                         }
                     }
@@ -635,7 +635,7 @@ export component PlayerBar inherits Rectangle {
                 VerticalLayout {
                     alignment: center;
                     mini := BarButton {
-                        tip: "Mini player  (⇧⌘M)";
+                        tip: @tr("Mini player  (⇧⌘M)");
                         clicked => { mini-player(); }
                         Path {
                             width: 20px;
@@ -657,7 +657,7 @@ export component PlayerBar inherits Rectangle {
                         height: 36px;
                         border-radius: 9px;
                         property <bool> lit: NowPlayingUi.open;
-                        background: lit ? Theme.accent.with-alpha(0.18) : lyta.has-hover ? Theme.n-3a3a3d : transparent;
+                        background: lit ? Theme.accent.with-alpha(0.18) : lyta.has-hover ? Theme.n-38373d : transparent;
                         border-width: lit ? 1px : 0px;
                         border-color: Theme.accent;
                         // A small hand-held microphone.
@@ -685,7 +685,7 @@ export component PlayerBar inherits Rectangle {
                         width: 40px;
                         height: 36px;
                         border-radius: 9px;
-                        background: queue-shown ? Theme.accent.with-alpha(0.18) : qta.has-hover ? Theme.n-3a3a3d : transparent;
+                        background: queue-shown ? Theme.accent.with-alpha(0.18) : qta.has-hover ? Theme.n-38373d : transparent;
                         border-width: queue-shown ? 1px : 0px;
                         border-color: Theme.accent;
                         Path {
@@ -776,7 +776,7 @@ export component PlayerBar inherits Rectangle {
             width: drop-text.preferred-width + 20px;
             border-radius: 11px;
             background: Theme.accent;
-            drop-text := Text { text: "Play now"; color: #ffffff; font-size: 13px; font-weight: 700; }
+            drop-text := Text { text: @tr("Play now"); color: Theme.f-ffffff; font-size: 13px; font-weight: 700; }
         }
     }
 }
@@ -841,7 +841,7 @@ export component TopSearch inherits Rectangle {
     edit := LineEdit {
         width: parent.width;
         height: parent.height;
-        placeholder-text: "Search songs, artists, albums  (⌘F)";
+        placeholder-text: @tr("Search songs, artists, albums  (⌘F)");
         text <=> QuickSearch.text;
         edited(t) => {
             QuickSearch.note = "";
@@ -991,8 +991,8 @@ export component QuickResults inherits Rectangle {
                                     // Artists round, as other players show them.
                                     border-radius: r.kind == 1 ? 17px : 5px;
                                     clip: true;
-                                    background: @linear-gradient(135deg, Theme.accent 0%, Theme.accent.darker(0.6) 60%, #101012 100%);
-                                    if !r.has-cover: Text { text: r.initials; color: #ffffffe0; font-size: 12px; font-weight: 700; }
+                                    background: @linear-gradient(135deg, Theme.accent 0%, Theme.accent.darker(0.6) 60%, Theme.f-101012 100%);
+                                    if !r.has-cover: Text { text: r.initials; color: Theme.f-ffffffe0; font-size: 12px; font-weight: 700; }
                                     if r.has-cover: Image { width: parent.width; height: parent.height; source: r.cover; image-fit: cover; }
                                 }
                             }
@@ -1009,7 +1009,7 @@ export component QuickResults inherits Rectangle {
                 if QuickSearch.rows.length == 0: Text {
                     height: 40px;
                     x: 10px;
-                    text: "Nothing matches.";
+                    text: @tr("Nothing matches.");
                     color: Theme.text-dim;
                     font-size: 13px;
                     vertical-alignment: center;
@@ -1044,8 +1044,8 @@ export component QuickResults inherits Rectangle {
         }
         VerticalLayout {
             padding: 5px;
-            QuickChoice { text: "Play next"; clicked => { QuickSearch.act(root.menu-id, 2); } }
-            QuickChoice { text: "Add to queue"; clicked => { QuickSearch.act(root.menu-id, 1); } }
+            QuickChoice { text: @tr("Play next"); clicked => { QuickSearch.act(root.menu-id, 2); } }
+            QuickChoice { text: @tr("Add to queue"); clicked => { QuickSearch.act(root.menu-id, 1); } }
         }
     }
 }

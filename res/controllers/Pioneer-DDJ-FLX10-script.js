@@ -29,6 +29,10 @@
 //  The pads light in colours: hot cues in their colours, loops orange,
 //  rolls purple, stems in theirs.
 //
+//  The jog screens show BPM, time, key and tempo from MIDI. With the
+//  "Pioneer DDJ-FLX10 jog screens" HID mapping running too, they show the
+//  track's waveform instead, and that mapping draws everything on them.
+//
 //  The jog displays show the playhead going round, the cue point, BPM,
 //  time, the tempo, the key and its shift, and light MASTER, SYNC and
 //  MASTER TEMPO.
@@ -37,8 +41,7 @@
 //  The jogs count 5760 ticks a turn (jogTicksPerTurn), not the FLX4's 720.
 //
 //  Not mapped yet: MIX POINT, CUE/LOOP MEMORY, MASTER CUE, INPUT SELECT, the
-//  mic, SAMPLER CUE and VOL, FX PART SELECT, the PITCH colour FX, the pad
-//  PAGE buttons, the fader start messages and the jog's playing speed.
+//  mic, SAMPLER CUE and VOL, FX PART SELECT, the pad PAGE buttons, the fader start messages and the jog's playing speed.
 
 var PioneerDDJFLX10 = {};
 
@@ -243,6 +246,58 @@ PioneerDDJFLX10.init = function() {
     PioneerDDJFLX10.colorFxLights();
     PioneerDDJFLX10.jogDisplays = PioneerDDJFLX10.decks.map(function() { return [-1, -1, -1, -1, -1, -1, -1, -1]; });
     PioneerDDJFLX10.jogDisplayTimer = engine.beginTimer(40, PioneerDDJFLX10.jogDisplayUpdate);
+
+    // openDJ: the jog screens' waveforms come over USB HID, from the
+    // "Pioneer DDJ-FLX10 jog screens" mapping; it says when it runs.
+    engine.makeConnection(PioneerDDJFLX10.screens, "running", PioneerDDJFLX10.screensRunning).trigger();
+};
+
+//
+// Jog screens over HID (openDJ)
+//
+
+// The HID mapping sets `running` while it drives the screens; this script
+// then puts the screens in HID mode with these SysEx messages, keeps them
+// there, and bumps `gate` so the HID mapping sends everything again. The
+// messages are those a DJ app sends to show waveforms, as found by the
+// people who worked out the FLX10's screens for Mixxx (Veezuhz, Loui1979).
+PioneerDDJFLX10.screens = "[DDJFLX10Screens]";
+PioneerDDJFLX10.screenSysex = (function() {
+    const head = [0xF0, 0x00, 0x40, 0x05, 0x00, 0x00, 0x04, 0x01, 0x00];
+    const msg = function(body) { return head.concat(body, [0xF7]); };
+    return {
+        session: [0xF0, 0x00, 0x20, 0x7F, 0x01, 0x02, 0x01, 0x01, 0x22, 0x0F, 0x0C, 0x06, 0x08,
+            0x04, 0x0A, 0x02, 0x02, 0x05, 0x00, 0x00, 0x0E, 0x0A, 0x0E, 0x03, 0x04, 0xF7],
+        enter: msg([0x03, 0x01]),
+        keepalive: msg([0x50, 0x31]),
+        deck: function(i) { return msg([0x11 + i, 0x00, 0x00, 0x02, 0x0E, 0x0E, 0x05]); },
+        globalB: msg([0x0B, 0x31, 0x00, 0x00, 0x00, 0x00, 0x00]),
+        globalC: msg([0x0C, 0x00, 0x00, 0x02, 0x0E, 0x0E, 0x05, 0x00, 0x01]),
+    };
+})();
+PioneerDDJFLX10.screenKeepalive = 0;
+
+PioneerDDJFLX10.screensRunning = function(value) {
+    const sysex = PioneerDDJFLX10.screenSysex;
+    const send = function(bytes) { midi.sendSysexMsg(bytes, bytes.length); };
+    if (PioneerDDJFLX10.screenKeepalive) {
+        engine.stopTimer(PioneerDDJFLX10.screenKeepalive);
+        PioneerDDJFLX10.screenKeepalive = 0;
+    }
+    if (value > 0) {
+        send(sysex.session);
+        send(sysex.enter);
+        for (let i = 0; i < 4; ++i) {
+            send(sysex.deck(i));
+        }
+        send(sysex.globalB);
+        send(sysex.globalC);
+        PioneerDDJFLX10.screenKeepalive = engine.beginTimer(340, function() { send(sysex.keepalive); });
+        engine.setValue(PioneerDDJFLX10.screens, "gate", engine.getValue(PioneerDDJFLX10.screens, "gate") + 1);
+    } else {
+        // Back to the MIDI displays: send all of them again.
+        PioneerDDJFLX10.jogDisplays = PioneerDDJFLX10.decks.map(function() { return [-1, -1, -1, -1, -1, -1, -1, -1]; });
+    }
 };
 
 //
@@ -283,6 +338,11 @@ PioneerDDJFLX10.degrees = function(seconds) {
 
 // The playhead marker, the cue point, BPM and time, sent when they change.
 PioneerDDJFLX10.jogDisplayUpdate = function() {
+    // While the HID mapping draws the screens it shows these too, and the
+    // two fight over the same places on the screen.
+    if (PioneerDDJFLX10.screenKeepalive) {
+        return;
+    }
     PioneerDDJFLX10.decks.forEach(function(group, i) {
         const loaded = engine.getValue(group, "track_loaded");
         const duration = engine.getValue(group, "duration");
@@ -472,10 +532,33 @@ PioneerDDJFLX10.beatFxChannelSelect = function(_channel, control, value) {
 };
 
 // DECK 1/3 and 2/4: the FLX10 says which deck a side now plays with note 0x3C
-// on that deck's channel ("control on").
+// on that deck's channel ("control on"). The app follows: the side's deck
+// number lights in 4-Deck (`[Controller],deck3` and `deck4`), and choosing
+// deck 3 or 4 from another layout opens 4-Deck, where those decks show.
+PioneerDDJFLX10.fourDeckLayout = 2;
 PioneerDDJFLX10.deckSelected = function(channel, _control, value) {
-    if (value === 0x7F) {
-        PioneerDDJFLX10.noteSide(channel);
+    if (value !== 0x7F) {
+        return;
+    }
+    PioneerDDJFLX10.noteSide(channel);
+    const upper = channel >= 2;
+    if (upper && engine.getValue("[Skin]", "layout") !== PioneerDDJFLX10.fourDeckLayout) {
+        engine.setValue("[Skin]", "layout", PioneerDDJFLX10.fourDeckLayout);
+    }
+    engine.setValue("[Controller]", channel % 2 === 0 ? "deck3" : "deck4", upper ? 1 : 0);
+};
+
+// BROWSE press: the FLX10 sends it as LOAD for the deck the side plays
+// (notes 0x46 to 0x49). As in rekordbox, it opens the folder or playlist
+// picked in the folders pane, and loads the track picked in the list.
+PioneerDDJFLX10.browsePressed = function(_channel, _control, value, _status, group) {
+    if (!value) {
+        return;
+    }
+    if (engine.getValue("[Library]", "focused_widget") < 2.5) {
+        engine.setValue("[Library]", "GoToItem", 1);
+    } else {
+        engine.setValue(group, "LoadSelectedTrack", 1);
     }
 };
 
@@ -485,12 +568,13 @@ PioneerDDJFLX10.deckSelected = function(channel, _control, value) {
 
 // SOUND COLOR FX: each picks the Color FX the COLOR knobs play; pressing
 // the lit one goes back to the filter. Numbers as in the engine's COLOR_FX
-// (1 Filter, 2 Space, 3 Dub Echo, 4 Noise, 5 Crush).
-PioneerDDJFLX10.colorFxButtons = {0x00: 2, 0x01: 3, 0x02: 5, 0x04: 4, 0x05: 1};
+// (1 Filter, 2 Space, 3 Dub Echo, 4 Noise, 5 Crush, 6 Pitch). With SHIFT
+// the buttons send 8 higher and do the same.
+PioneerDDJFLX10.colorFxButtons = {0x00: 2, 0x01: 3, 0x02: 5, 0x03: 6, 0x04: 4, 0x05: 1};
 
 PioneerDDJFLX10.colorFxPressed = function(_channel, control, value) {
     if (!value) { return; }
-    const preset = PioneerDDJFLX10.colorFxButtons[control];
+    const preset = PioneerDDJFLX10.colorFxButtons[control >= 0x08 ? control - 0x08 : control];
     const current = engine.getValue("[QuickEffectRack1_[Channel1]]", "loaded_chain_preset");
     const next = current === preset ? 1 : preset;
     PioneerDDJFLX10.decks.forEach(function(group) {
@@ -559,6 +643,18 @@ PioneerDDJFLX10.beatJump = function(beats) {
 PioneerDDJFLX10.beatJumpBack = PioneerDDJFLX10.beatJump(-4);
 PioneerDDJFLX10.beatJumpForward = PioneerDDJFLX10.beatJump(4);
 
+// 4 BEAT JUMP < > held: the FLX10 sends notes of their own (0x70, 0x71)
+// once the press turns long, and their release; the deck searches back or
+// forward at this speed while they're held, as in rekordbox.
+PioneerDDJFLX10.searchSpeed = 4;
+PioneerDDJFLX10.search = function(direction) {
+    return function(_channel, _control, value, _status, group) {
+        engine.setValue(group, "rateSearch", value ? direction * PioneerDDJFLX10.searchSpeed : 0);
+    };
+};
+PioneerDDJFLX10.searchBack = PioneerDDJFLX10.search(-1);
+PioneerDDJFLX10.searchForward = PioneerDDJFLX10.search(1);
+
 // SLIP.
 PioneerDDJFLX10.toggleSlip = function(_channel, _control, value, _status, group) {
     if (value) {
@@ -570,8 +666,35 @@ PioneerDDJFLX10.toggleSlip = function(_channel, _control, value, _status, group)
 // Loop IN/OUT ADJUST
 //
 
+// LOOP IN・1/2X and LOOP OUT・2X: while a loop plays they halve and double
+// it, as their labels say; otherwise they set the loop's start and end.
+// The FLX10 may also send 1/2X and 2X as notes of their own (0x12, 0x13),
+// as rekordbox's mapping lists; those always halve and double.
+PioneerDDJFLX10.loopInPressed = function(channel, control, value, status, group) {
+    PioneerDDJFLX10.loopOrSize(group, value, "loop_in", "loop_halve");
+};
+PioneerDDJFLX10.loopOutPressed = function(channel, control, value, status, group) {
+    PioneerDDJFLX10.loopOrSize(group, value, "loop_out", "loop_double");
+};
+// Which of the two a press started, so its release goes to the same one.
+PioneerDDJFLX10.loopHeld = {};
+PioneerDDJFLX10.loopOrSize = function(group, value, point, size) {
+    const id = group + point;
+    if (value) {
+        PioneerDDJFLX10.loopHeld[id] = engine.getValue(group, "loop_enabled") > 0 ? size : point;
+    }
+    const key = PioneerDDJFLX10.loopHeld[id] || point;
+    engine.setValue(group, key, value ? 1 : 0);
+};
+PioneerDDJFLX10.loopHalvePressed = function(_channel, _control, value, _status, group) {
+    engine.setValue(group, "loop_halve", value ? 1 : 0);
+};
+PioneerDDJFLX10.loopDoublePressed = function(_channel, _control, value, _status, group) {
+    engine.setValue(group, "loop_double", value ? 1 : 0);
+};
+
 PioneerDDJFLX10.toggleLoopAdjustIn = function(channel, _control, value, _status, group) {
-    if (value === 0 || engine.getValue(group, "loop_enabled" === 0)) {
+    if (value === 0 || engine.getValue(group, "loop_enabled") === 0) {
         return;
     }
     PioneerDDJFLX10.loopAdjustIn[channel] = !PioneerDDJFLX10.loopAdjustIn[channel];
@@ -579,7 +702,7 @@ PioneerDDJFLX10.toggleLoopAdjustIn = function(channel, _control, value, _status,
 };
 
 PioneerDDJFLX10.toggleLoopAdjustOut = function(channel, _control, value, _status, group) {
-    if (value === 0 || engine.getValue(group, "loop_enabled" === 0)) {
+    if (value === 0 || engine.getValue(group, "loop_enabled") === 0) {
         return;
     }
     PioneerDDJFLX10.loopAdjustOut[channel] = !PioneerDDJFLX10.loopAdjustOut[channel];
@@ -1364,6 +1487,9 @@ PioneerDDJFLX10.pitchPadShiftPressed = function(_channel, control, value, _statu
 
 PioneerDDJFLX10.shutdown = function() {
     engine.stopTimer(PioneerDDJFLX10.jogDisplayTimer);
+    if (PioneerDDJFLX10.screenKeepalive) {
+        engine.stopTimer(PioneerDDJFLX10.screenKeepalive);
+    }
 
     PioneerDDJFLX10.decks.forEach(function(group, i) {
         const status = PioneerDDJFLX10.deckStatus(group);

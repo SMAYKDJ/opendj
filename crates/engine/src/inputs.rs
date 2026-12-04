@@ -1,5 +1,7 @@
 //! The microphone and auxiliary inputs, Mixxx's `[Microphone]` and
-//! `[Auxiliary1]` to `[Auxiliary8]`, and the instrument, `[Instrument1]`.
+//! `[Auxiliary1]` to `[Auxiliary8]`, the instrument, `[Instrument1]`, and
+//! the Session, `[Session1]`: openDJ Studio's clip launcher, which the app
+//! plugs in as a [`SessionSource`].
 //! The microphone and auxiliaries take
 //! audio from an input device (see [`crate::output`]), the instrument from an
 //! instrument plugin playing the notes it is sent (see
@@ -26,7 +28,7 @@ use crate::controls::alias;
 use crate::dsp::Isolator;
 use crate::effects::EffectRack;
 
-pub const NUM_INPUTS: usize = 10;
+pub const NUM_INPUTS: usize = 11;
 pub const MICROPHONE: usize = 0;
 pub const AUXILIARY: usize = 1;
 /// The instrument plugin, joining the music as the auxiliary inputs do.
@@ -42,6 +44,10 @@ pub const AUXILIARY_6: usize = 7;
 pub const AUXILIARY_7: usize = 8;
 pub const AUXILIARY_8: usize = 9;
 pub const NUM_AUXILIARIES: usize = 8;
+/// The Session (openDJ Studio's clips, see [`SessionSource`]): a channel of
+/// its own that joins the music, as a deck does. Last, so the others keep
+/// their numbers.
+pub const SESSION: usize = 10;
 /// The auxiliary inputs, in order.
 pub const AUXILIARIES: [usize; NUM_AUXILIARIES] = [
     AUXILIARY,
@@ -56,8 +62,20 @@ pub const AUXILIARIES: [usize; NUM_AUXILIARIES] = [
 
 /// `[ChannelN],live_input` for the Mixer: the deck plays the auxiliary
 /// channels, the Mixer's strips, summed (see [`Routing::Mixer`]). After the
-/// inputs' own values, 1 + each input.
-pub const MIXER: usize = NUM_INPUTS + 1;
+/// inputs' own values, 1 + each input, as it was before the Session came:
+/// saved decks and mappings keep it. No deck plays the Session yet.
+pub const MIXER: usize = 11;
+const _: () = assert!(MIXER == SESSION + 1);
+
+/// The Session's sound: openDJ Studio's engine, which the app runs on a
+/// real-time thread of its own (`opendj-studio-engine`), so a heavy set
+/// never makes the decks wait. Called on the audio thread once a buffer;
+/// it must not block, lock or allocate.
+pub trait SessionSource: Send {
+    /// Fills `out` with the buffer about to be heard: silence when the
+    /// Session has nothing ready.
+    fn render(&mut self, out: &mut [[f32; 2]]);
+}
 
 /// The device an auxiliary input's route names when the strip plays the
 /// Mixer deck's own Groove Box instead of an interface's channels.
@@ -98,6 +116,7 @@ pub const fn input_group(input: usize) -> &'static str {
         "[Auxiliary6]",
         "[Auxiliary7]",
         "[Auxiliary8]",
+        "[Session1]",
     ][input]
 }
 
@@ -132,6 +151,11 @@ const DUCK_HOLD: f32 = 0.5;
 /// Time constants of the music going down and coming back up, in seconds.
 const DUCK_ATTACK: f32 = 0.03;
 const DUCK_RELEASE: f32 = 0.6;
+/// Push-to-talk riding the music as a radio host rides the fader
+/// (`[Master],duck_dynamic`): down within this hold of the last word, and
+/// up this fast in the pauses, to halfway (in dB) between ducked and full.
+const RIDE_HOLD: f32 = 0.25;
+const RIDE_RELEASE: f32 = 0.12;
 
 /// The Instrument input's pads, `pad_1` to `pad_16`: the white keys from
 /// middle C up, moved by `octave`, for the Keyboard pad page and
@@ -234,6 +258,9 @@ struct InputControls {
     /// A strip's `peak_db`: its highest peak lately, in dBFS, read past
     /// full scale, for the readout over its meter.
     peak_db: Option<ControlHandle>,
+    /// The microphone's `talkover_hold`: talks over only while held (a
+    /// push-to-talk button), besides `talkover`, which stays on.
+    hold: Option<ControlHandle>,
 }
 
 impl InputControls {
@@ -277,6 +304,24 @@ impl InputControls {
                 reg.create(g, &format!("parameter{k}"), 0.0, 0.0, 1.0, Behavior::Linear);
             }
             reg.indicator(g, "num_parameters", INSTRUMENT_PARAMETERS as f64);
+            // The page of eight knobs the instrument deck shows, from 0: a
+            // keyboard's knobs turn the same ones (the app keeps the two in
+            // step).
+            let pages = INSTRUMENT_PARAMETERS.div_ceil(8) as f64;
+            reg.create(g, "knob_page", 0.0, 0.0, pages - 1.0, Behavior::Free);
+            // A controller asks the app for the next or previous preset of
+            // what plays (set to 1), a preset by its place in
+            // `[Instrument1],presets` (1 = first), or an instrument by its
+            // place in the instrument list (1 = first); the app does it and
+            // sets the control back to 0.
+            for key in [
+                "preset_next",
+                "preset_prev",
+                "preset_load",
+                "instrument_load",
+            ] {
+                reg.create(g, key, 0.0, 0.0, 1000.0, Behavior::Free);
+            }
             // Scale mode (see `crate::scale`): Auto by default.
             reg.create(g, "scale_mode", 1.0, 0.0, 2.0, Behavior::Free);
             reg.create(g, "scale_root", 0.0, 0.0, 11.0, Behavior::Free);
@@ -298,6 +343,21 @@ impl InputControls {
                 Behavior::Free,
             );
             reg.create(g, "chord_learn", 0.0, 0.0, 1.0, Behavior::Free);
+            // How chords strum (ms between notes, 0 for none), and what a
+            // key outside the scale does: Snap (0) or Mute (1).
+            let strum = crate::scale::MAX_STRUM_MS;
+            reg.create(g, "chord_strum", 0.0, 0.0, strum, Behavior::Linear);
+            reg.create(
+                g,
+                "chord_crescendo",
+                0.0,
+                -1.0,
+                1.0,
+                Behavior::CenteredOnDefault,
+            );
+            let from = (crate::scale::STRUM_FROM.len() - 1) as f64;
+            reg.create(g, "chord_strum_from", 0.0, 0.0, from, Behavior::Free);
+            reg.create(g, "scale_off", 0.0, 0.0, 1.0, Behavior::Free);
             // The arpeggiator (see `crate::arp`): off, Up, 1/16, half gate.
             use crate::arp::{DEFAULT_RATE, MODES, RATES};
             reg.create(g, "arp", 0.0, 0.0, 1.0, Behavior::Free);
@@ -321,6 +381,9 @@ impl InputControls {
             reg.create(g, "arp_gate", 0.5, 0.05, 1.0, Behavior::Linear);
             reg.create(g, "arp_octaves", 1.0, 1.0, 4.0, Behavior::Free);
             reg.create(g, "arp_hold", 0.0, 0.0, 1.0, Behavior::Free);
+            // Swing: where every other step lands between its neighbours,
+            // 0.5 straight to 0.75.
+            reg.create(g, "arp_swing", 0.5, 0.5, 0.75, Behavior::Linear);
         }
         // The Mixer deck's strip controls, for the auxiliary inputs (fed by
         // an interface's channels), the microphone and the instrument
@@ -373,6 +436,7 @@ impl InputControls {
             fx,
             mixer,
             peak_db,
+            hold: (input == MICROPHONE).then(|| reg.push(g, "talkover_hold")),
         }
     }
 }
@@ -390,13 +454,18 @@ pub(crate) struct Input {
     scale: Option<[ControlHandle; 5]>,
     /// Its chord mode, learned chord and learn switch.
     chord: Option<[ControlHandle; 3]>,
-    /// Its arpeggiator: on, mode, rate, gate, octaves and hold.
-    arp: Option<[ControlHandle; 6]>,
+    /// How its chords strum (time, crescendo, from which end) and whether
+    /// keys outside the scale are muted.
+    feel: Option<[ControlHandle; 4]>,
+    /// Its arpeggiator: on, mode, rate, gate, octaves, hold and swing.
+    arp: Option<[ControlHandle; 7]>,
     /// Its step sequencer (see [`crate::seq`]).
     seq: Option<crate::seq::Seq>,
     /// The master deck's key, for Auto.
     master_key: Option<crate::key::Key>,
     feed: Option<InputFeed>,
+    /// The Session's sound (see [`SessionSource`]); only for [`SESSION`].
+    source: Option<Box<dyn SessionSource>>,
     /// It plays the Mixer deck's Groove Box (see [`GROOVE_BOX`]) instead of
     /// a device.
     groove: bool,
@@ -429,6 +498,9 @@ pub(crate) struct Input {
     pub(crate) in_mixer: bool,
     /// On and connected: the microphone is talking over the music.
     pub(crate) live: bool,
+    /// The microphone's push-to-talk (`talkover_hold`) is held: the music
+    /// ducks at once, as with Manual ducking, voice or not.
+    pub(crate) held: bool,
 }
 
 impl Input {
@@ -456,6 +528,18 @@ impl Input {
                         .expect("the instrument's chord controls exist")
                 })
             }),
+            feel: (input == INSTRUMENT).then(|| {
+                [
+                    "chord_strum",
+                    "chord_crescendo",
+                    "chord_strum_from",
+                    "scale_off",
+                ]
+                .map(|k| {
+                    reg.get(input_group(input), k)
+                        .expect("the instrument's strum controls exist")
+                })
+            }),
             arp: (input == INSTRUMENT).then(|| {
                 [
                     "arp",
@@ -464,6 +548,7 @@ impl Input {
                     "arp_gate",
                     "arp_octaves",
                     "arp_hold",
+                    "arp_swing",
                 ]
                 .map(|k| {
                     reg.get(input_group(input), k)
@@ -482,6 +567,7 @@ impl Input {
                 Vec::new()
             },
             feed: None,
+            source: None,
             groove: false,
             groove_block: vec![[0.0; 2]; 4096],
             groove_got: 0,
@@ -500,6 +586,7 @@ impl Input {
             pfl: false,
             in_mixer: false,
             live: false,
+            held: false,
         }
     }
 
@@ -543,6 +630,16 @@ impl Input {
     /// The master deck's key now, which scale mode Auto plays in.
     pub(crate) fn set_master_key(&mut self, key: Option<crate::key::Key>) {
         self.master_key = key;
+    }
+
+    /// Plays the Session from `source` from now on, or nothing. Returns the
+    /// old source, to be dropped off the audio thread.
+    pub(crate) fn set_source(
+        &mut self,
+        source: Option<Box<dyn SessionSource>>,
+    ) -> Option<Box<dyn SessionSource>> {
+        self.c.configured.set_bool(source.is_some());
+        std::mem::replace(&mut self.source, source)
     }
 
     /// Plays from `feed` from now on, or from nothing. Returns the old feed,
@@ -591,7 +688,16 @@ impl Input {
                 learn.get() > 0.5,
             );
         }
-        if let Some([on, mode, rate, gate, octaves, hold]) = &self.arp {
+        if let Some([strum, crescendo, from, off]) = &self.feel {
+            let ms = strum.get().clamp(0.0, crate::scale::MAX_STRUM_MS);
+            fx.set_feel(crate::scale::Feel {
+                strum: (ms / 1000.0 * f64::from(fx.sample_rate())).round() as u32,
+                from: from.get().round() as u8,
+                crescendo: crescendo.get() as f32,
+                mute: off.get() > 0.5,
+            });
+        }
+        if let Some([on, mode, rate, gate, octaves, hold, swing]) = &self.arp {
             fx.set_arp(crate::arp::ArpSettings {
                 on: on.get() > 0.5,
                 mode: mode.get().round() as u8,
@@ -599,6 +705,7 @@ impl Input {
                 gate: gate.get(),
                 octaves: octaves.get().round() as u8,
                 hold: hold.get() > 0.5,
+                swing: swing.get(),
             });
         }
         if let Some(pads) = &mut self.pads {
@@ -637,6 +744,9 @@ impl Input {
             let playing = fx.finish_instrument(buf);
             self.c.configured.set_bool(fx.has_instrument());
             playing
+        } else if let Some(source) = &mut self.source {
+            source.render(buf);
+            true
         } else if self.groove {
             // Silent while no deck plays the Mixer to render it.
             let got = std::mem::take(&mut self.groove_got).min(frames);
@@ -653,7 +763,8 @@ impl Input {
         };
 
         self.raw[..frames].copy_from_slice(buf);
-        let on = self.c.on.get_bool();
+        self.held = self.c.hold.as_ref().is_some_and(|h| h.get_bool());
+        let on = self.c.on.get_bool() || self.held;
         let (on, live) = match routing {
             Routing::Main => (on && !self.c.mute.get_bool(), on),
             Routing::Deck | Routing::Off => (false, false),
@@ -855,6 +966,11 @@ pub(crate) struct Ducker {
     hold_len: f32,
     attack: f32,
     release: f32,
+    /// `[Master],duck_dynamic`: push-to-talk rides the music (see
+    /// [`RIDE_HOLD`]) instead of holding it down.
+    dynamic: ControlHandle,
+    ride_hold_len: f32,
+    ride_release: f32,
 }
 
 impl Ducker {
@@ -883,7 +999,35 @@ impl Ducker {
             hold_len: DUCK_HOLD * sr,
             attack: coef(DUCK_ATTACK),
             release: coef(DUCK_RELEASE),
+            dynamic: reg.toggle("[Master]", "duck_dynamic"),
+            ride_hold_len: RIDE_HOLD * sr,
+            ride_release: coef(RIDE_RELEASE),
         }
+    }
+
+    /// Whether push-to-talk rides the music, read once per buffer.
+    pub(crate) fn dynamic(&self) -> bool {
+        self.dynamic.get_bool()
+    }
+
+    /// The music's gain for one frame while push-to-talk is held and rides
+    /// it: down to `low` under the voice, up to halfway in the pauses.
+    #[inline]
+    pub(crate) fn ride(&mut self, low: f32, mic: [f32; 2]) -> f32 {
+        let loud = mic[0].abs().max(mic[1].abs()) > DUCK_THRESHOLD;
+        if loud {
+            self.hold = self.ride_hold_len;
+        } else {
+            self.hold = (self.hold - 1.0).max(0.0);
+        }
+        let target = if self.hold > 0.0 { low } else { low.max(1e-4).sqrt() };
+        let k = if target < self.gain {
+            self.attack
+        } else {
+            self.ride_release
+        };
+        self.gain += (target - self.gain) * k;
+        self.gain
     }
 
     /// The mode and how far down the music goes (as a gain), read once per

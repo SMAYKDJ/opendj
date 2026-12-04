@@ -35,12 +35,12 @@ use opendj_control::ControlRegistry;
 use opendj_controllers::routing::{self, DeckChoice};
 use opendj_controllers::{is_system_port, own, Controllers, MappingChoice, Port};
 use opendj_engine::inputs::{DEFAULT_DUCK_STRENGTH, DUCK_AUTO};
-use opendj_engine::GridMode;
 use opendj_engine::{
     analysis, beatthis, cache, channel_names, deck_group, deck_outputs_split, engine,
     input_devices, key, meter, separation, AudioSetup, InputRole, InputRoute, RecordFormat,
     Recorder, BUFFER_SIZES, DEFAULT_AUTO_GAIN_TARGET, NUM_DECKS, SAMPLE_RATES, XFADER_CUT_IN,
 };
+use opendj_engine::{DeviceScan, GridMode};
 use opendj_library::query;
 use opendj_plugins::source::DOWNLOAD_FOLDER;
 use opendj_plugins::{LibraryImport, Plugin, SettingKind};
@@ -105,8 +105,10 @@ const FOLDERS_TAB: usize = 2;
 const BROADCAST: i32 = 11;
 /// Settings › Broadcast's tabs.
 const BROADCAST_TABS: [&str; 2] = ["Stations", "Now playing"];
+/// Settings › APC Key 25: its top pad rows following the phrases.
+const APC: i32 = 12;
 /// The page list's names, by page number.
-const PAGE_NAMES: [&str; 12] = [
+const PAGE_NAMES: [&str; 13] = [
     "Audio",
     "Mixer",
     "Decks",
@@ -119,6 +121,7 @@ const PAGE_NAMES: [&str; 12] = [
     "Player",
     "Plugins",
     "Broadcast",
+    "APC Key 25",
 ];
 
 /// Bitrates offered for a broadcast, in kb/s.
@@ -345,6 +348,9 @@ pub fn apply_saved(registry: &ControlRegistry) {
         "pfl_on_load",
         f(settings::flag("pfl_on_load", true)),
     );
+    for id in ["bpm_match_on_load", "sync_on_play"] {
+        set("[Controls]", id, f(settings::flag(id, false)));
+    }
     // The levels as the DJ left them; the first time, the engine's own
     // starting levels stand (master 50%, phones 25%, cue only).
     for (key, id) in LEVEL_KEYS {
@@ -427,6 +433,15 @@ fn key_mixing() -> key::Mixing {
 
 /// How far tracks are shifted to match keys on load: 0 (off), 1 or 2
 /// semitones.
+/// Shows the automatic deck helpers in the deck options panel under each deck's key.
+fn show_deck_auto(app: &AppWindow) {
+    let g = app.global::<crate::DeckAuto>();
+    g.set_bpm(settings::flag("bpm_match_on_load", false));
+    g.set_key(key_match_range() > 0);
+    g.set_sync(settings::flag("sync_on_play", false));
+    g.set_pitch(settings::flag("keylock_default", true));
+}
+
 pub fn key_match_range() -> u8 {
     settings::number("key_match_on_load", 1.0).clamp(0.0, 2.0) as u8
 }
@@ -590,6 +605,8 @@ pub struct Prefs {
     plugins: Vec<Box<dyn Plugin>>,
     /// Whether each of `plugins` plays from a cache: the DJ's own server.
     plugin_plays: Vec<bool>,
+    /// openDJ's own services an add-on works behind ("tidal").
+    behind_services: Vec<&'static str>,
     /// The source open on Settings › Sources, by its place in the rail.
     open_source: Option<i32>,
     /// What the last Clear or Sign out on Settings › Sources did.
@@ -604,6 +621,14 @@ pub struct Prefs {
     /// Opens the inputs again with the saved audio settings, and tells
     /// each input's state (see [`opendj_engine::AudioEngine::input_status`]).
     inputs: InputHooks,
+    /// The device lists last shown (see [`opendj_engine::devices_generation`]):
+    /// when a scan changes them, Settings › Audio is filled again.
+    devices_shown: u64,
+    /// Refresh devices was pressed while a deck played and waits for a
+    /// second press (see `refresh_devices_item`).
+    refresh_pending: bool,
+    /// A device scan was under way when Settings › Audio was last filled.
+    devices_scanning: bool,
     /// The inputs table's rows last shown, and what each row's menus
     /// offered: the devices ("" for None), and the first channel of each
     /// choice and whether it is mono.
@@ -664,16 +689,26 @@ impl Prefs {
         let (chosen_tx, chosen_rx) = mpsc::channel();
         let (tested_tx, tested_rx) = mpsc::channel();
         let (backup_tx, backup_rx) = mpsc::channel();
+        // An add-on that works behind one of openDJ's own services (see
+        // `SearchSource::catalog`) shows as that service, not on its own.
+        let mut behind_services = Vec::new();
         let mut plugins: Vec<Box<dyn Plugin>> = crate::stores::configured()
             .into_iter()
             .filter(|p| !p.settings().is_empty())
+            .filter_map(|mut p| match p.source().and_then(|s| s.catalog()) {
+                Some(service) => {
+                    behind_services.push(service);
+                    None
+                }
+                None => Some(p),
+            })
             .collect();
         let plugin_plays = plugins
             .iter_mut()
             .map(|p| p.source().is_some_and(|s| s.plays()))
             .collect();
         let g = app.global::<Preferences>();
-        g.set_pages(strings(&PAGE_NAMES));
+        g.set_pages(strings(&PAGE_NAMES.map(crate::i18n::t)));
         g.set_audio_page(AUDIO);
         g.set_plugins_page(AUDIO_PLUGINS);
         g.set_broadcast_page(BROADCAST);
@@ -701,12 +736,16 @@ impl Prefs {
             ports: Vec::new(),
             plugins,
             plugin_plays,
+            behind_services,
             open_source: None,
             sources_note: String::new(),
             rail_names: crate::browser::all_source_names(),
             plugin_changed,
             audio_changed,
             inputs,
+            devices_shown: opendj_engine::devices_generation(),
+            devices_scanning: false,
+            refresh_pending: false,
             input_menus: Vec::new(),
             aux_added: 0,
             wizard: None,
@@ -730,9 +769,37 @@ impl Prefs {
         let p = prefs.clone();
         audio.on_set_buffer(move |i| p.borrow_mut().picked("buffer_frames", i.max(0) as usize));
         let p = prefs.clone();
-        g.on_toggled(move |id, on| p.borrow_mut().toggled(&id, on));
+        let weak = app.as_weak();
+        g.on_toggled(move |id, on| {
+            p.borrow_mut().toggled(&id, on);
+            if let Some(app) = weak.upgrade() {
+                show_deck_auto(&app);
+            }
+        });
+        // The deck options panel under each deck's key: the same settings.
+        show_deck_auto(app);
         let p = prefs.clone();
-        g.on_picked(move |id, i| p.borrow_mut().picked(&id, i.max(0) as usize));
+        app.global::<crate::DeckAuto>().on_toggle(move |id, on| {
+            let mut p = p.borrow_mut();
+            if id == "key_match_on_load" {
+                p.picked(&id, on as usize);
+            } else {
+                p.toggled(&id, on);
+            }
+            if let Some(app) = p.app.upgrade() {
+                show_deck_auto(&app);
+            }
+            // The settings page shows them too.
+            p.refresh();
+        });
+        let p = prefs.clone();
+        let weak = app.as_weak();
+        g.on_picked(move |id, i| {
+            p.borrow_mut().picked(&id, i.max(0) as usize);
+            if let Some(app) = weak.upgrade() {
+                show_deck_auto(&app);
+            }
+        });
         let p = prefs.clone();
         g.on_pressed(move |id| p.borrow_mut().pressed(&id));
         let p = prefs.clone();
@@ -906,6 +973,18 @@ impl Prefs {
         if self.audio_plugins.borrow_mut().poll() && g.get_open() && g.get_page() == AUDIO_PLUGINS {
             self.refresh();
         }
+        // A device scan finished: the output menus and table, and the
+        // inputs on Settings › Audio, show what it found.
+        let devices = opendj_engine::devices_generation();
+        let scanning = opendj_engine::devices_scanning();
+        if devices != self.devices_shown || scanning != self.devices_scanning {
+            self.devices_shown = devices;
+            self.devices_scanning = scanning;
+            app.global::<AudioSettings>().invoke_refresh();
+            if g.get_open() && g.get_page() == AUDIO {
+                self.refresh();
+            }
+        }
         // The controller list follows what is plugged in.
         if g.get_open() && g.get_page() == CONTROLLERS && g.get_query().is_empty() {
             let ports = self
@@ -1036,13 +1115,30 @@ impl Prefs {
     /// A page was opened or the search changed.
     fn shown(&mut self) {
         if let Some(app) = self.app.upgrade() {
+            // The devices as last scanned: no driver is loaded for this.
             app.global::<AudioSettings>().invoke_refresh();
+            // Devices plugged in since show up: Windows Audio's are looked
+            // at again, on a thread of its own, and the rows follow (see
+            // `poll`). ASIO drivers are left alone until Refresh devices:
+            // loading them takes seconds and can interrupt the sound.
+            let g = app.global::<Preferences>();
+            if g.get_open() && g.get_page() == AUDIO {
+                opendj_engine::rescan_devices(DeviceScan::System);
+            }
         }
+        self.refresh_pending = false;
         self.storage_pending = None;
         self.storage_note.clear();
         self.sources_note.clear();
         self.shortcut_note.clear();
         self.refresh();
+    }
+
+    /// Settings › APC Key 25's picture shows what was just picked.
+    fn show_apc(&self) {
+        if let Some(app) = self.app.upgrade() {
+            crate::apc_pads::show(&app);
+        }
     }
 
     /// Fills the rows again for what is shown.
@@ -1240,6 +1336,7 @@ impl Prefs {
                         )
                     });
                     items.extend(deck_output_items());
+                    items.push(self.refresh_devices_item());
                     items.extend([item("inputs", HEADING, "INPUTS", ""), self.inputs_item()]);
                 }
                 if shows(1) {
@@ -1312,6 +1409,17 @@ impl Prefs {
                         )
                     },
                     PrefItem {
+                        choices: strings(&["1", "2", "3", "4", "5"]),
+                        chosen: crate::analysis_queue::at_once() as i32 - 1,
+                        ..item(
+                            "analysis_at_once",
+                            SEGMENTED,
+                            "Tracks analysed at once",
+                            "More at once finishes a big list sooner but works the computer \
+                             harder. While a deck plays, one track at a time is analysed, gently.",
+                        )
+                    },
+                    PrefItem {
                         choices: strings(&["Standard", "Beat This!"]),
                         chosen: i32::from(settings::flag("neural_beats", true)),
                         ..item(
@@ -1374,7 +1482,7 @@ impl Prefs {
                                 "cue_mode",
                                 SEGMENTED,
                                 "CUE button",
-                                "Hold to preview plays while CUE is held, as on Pioneer players.",
+                                "Hold to preview plays while CUE is held, as on club players.",
                             )
                         },
                         switch(
@@ -1433,7 +1541,7 @@ impl Prefs {
                                 SEGMENTED,
                                 "Tempo fader direction",
                                 "Which way the tempo faders, on screen and on controllers, speed \
-                                 the deck up. Pioneer players slow down as the fader goes up.",
+                                 the deck up. Club players slow down as the fader goes up.",
                             )
                         },
                         switch(
@@ -1489,6 +1597,18 @@ impl Prefs {
                                  the shift they'd get.",
                             )
                         },
+                        switch(
+                            "bpm_match_on_load",
+                            "Match tempo on load",
+                            "A track loaded while another deck plays takes its tempo (or half or double it), without syncing.",
+                            settings::flag("bpm_match_on_load", false),
+                        ),
+                        switch(
+                            "sync_on_play",
+                            "Sync on play",
+                            "Pressing PLAY on a deck that isn't synced lines its beats up with the other deck once.",
+                            settings::flag("sync_on_play", false),
+                        ),
                     ]);
                 }
                 if shows(2) {
@@ -1556,6 +1676,7 @@ impl Prefs {
                 items
             }
             KEYBOARD => self.keyboard_page(),
+            APC => apc_items(),
             LAYOUTS => {
                 let mut items = Vec::new();
                 items.extend([PrefItem {
@@ -1568,6 +1689,29 @@ impl Prefs {
                         "Light is easier to read in daylight and at outdoor gigs; the \
                              waveforms stay on black in both. Match system follows your \
                              computer's light or dark setting.",
+                    )
+                }]);
+                items.extend([PrefItem {
+                    choices: strings(&crate::ui_scale::LABELS),
+                    chosen: crate::ui_scale::step() as i32,
+                    ..item(
+                        crate::ui_scale::KEY,
+                        SEGMENTED,
+                        "Interface scale",
+                        "Makes everything smaller to fit a small screen, or larger to \
+                         read from further away. A step too large for this screen \
+                         uses the largest that fits.",
+                    )
+                }]);
+                items.extend([PrefItem {
+                    choices: strings(&crate::list_text::LABELS),
+                    chosen: crate::list_text::size() as i32,
+                    ..item(
+                        crate::list_text::KEY,
+                        SEGMENTED,
+                        "List text",
+                        "Larger text in the track list, the lists and the side panel, \
+                         with taller rows to match.",
                     )
                 }]);
                 items.extend([
@@ -1590,8 +1734,8 @@ impl Prefs {
                             MENU,
                             "List waveforms",
                             "The small waveforms in the track list: shades of lilac, \
-                             or the full color of the deck waveforms (red lows, green \
-                             mids, blue highs).",
+                             or the full color of the deck waveforms (deep red lows, \
+                             amber mids, ice-blue highs).",
                         )
                     },
                 ]);
@@ -1959,6 +2103,38 @@ impl Prefs {
         }
     }
 
+    /// Refresh devices, under the outputs. On Windows it loads each ASIO
+    /// driver in turn, which stops a Windows Audio stream on the same
+    /// interface for a moment, so while a deck plays it asks first.
+    fn refresh_devices_item(&self) -> PrefItem {
+        let (action, detail) = if opendj_engine::devices_scanning() {
+            ("Refresh", "Looking for audio devices…")
+        } else if self.refresh_pending {
+            (
+                "Refresh anyway",
+                "A deck is playing, and loading ASIO drivers can stop the sound. Press again.",
+            )
+        } else if cfg!(windows) {
+            (
+                "Refresh",
+                "Finds devices plugged in later. Loading ASIO drivers can stop the sound.",
+            )
+        } else {
+            ("Refresh", "Finds devices plugged in after openDJ started.")
+        };
+        PrefItem {
+            action: action.into(),
+            ..item("audio_devices_refresh", BUTTON, "Refresh devices", detail)
+        }
+    }
+
+    /// Whether any deck is playing.
+    fn decks_playing(&self) -> bool {
+        (0..NUM_DECKS)
+            .filter_map(|d| self.registry.get(&deck_group(d), "play"))
+            .any(|c| c.get() > 0.5)
+    }
+
     /// How the audio keeps up, from the engine's `[App],audio_latency_*`
     /// controls: the share of each buffer it takes and the dropouts so far.
     fn audio_health(&self) -> String {
@@ -2176,6 +2352,14 @@ impl Prefs {
             )
         });
         items.push(switch(
+            settings::TRACKLIST_MD,
+            "Lista .md nas pastas da nuvem",
+            "Nas pastas do Google Drive, Dropbox ou iCloud, o openDJ escreve um _tracklist.md \
+             com título, artista, BPM, tom e duração de cada faixa, para abrir no Obsidian. \
+             O openDJ não lê esse arquivo; o índice dele é o .opendj-index.json.",
+            settings::flag(settings::TRACKLIST_MD, false),
+        ));
+        items.push(switch(
             settings::MOVE_FILES,
             "Move files",
             "Allow openDJ to move files between stage folders.",
@@ -2265,10 +2449,20 @@ impl Prefs {
                 crate::lrclib::ENABLED,
                 "Find lyrics online",
                 "Find in the Lyrics tab looks the track up on LRCLIB, a free lyrics \
-                 database, and saves what you pick as an .lrc file beside it.",
+                 database, and saves what you pick as an .lrc file beside it. Sends only \
+                 the track's names and length.",
                 crate::lrclib::enabled(),
             ),
         ];
+        if crate::lrclib::enabled() {
+            items.push(switch(
+                crate::lrclib::ON_ANALYZE,
+                "Find lyrics when analyzing",
+                "Analyze also saves the closest lyrics LRCLIB has for each track that has \
+                 none. Pick others with Find in the Lyrics tab.",
+                crate::lrclib::on_analyze(),
+            ));
+        }
         items.push(PrefItem {
             action: if self.cleanup_open { "open" } else { "closed" }.into(),
             ..item(CLEANUP_FOLD, HEADING, "CLEAN-UP", "")
@@ -2669,6 +2863,13 @@ impl Prefs {
     }
 
     fn toggled(&mut self, id: &str, on: bool) {
+        if id == crate::apc_pads::ON_KEY || id == crate::apc_pads::TRAIL_KEY {
+            settings::set(id, json!(on));
+            crate::apc_pads::apply();
+            self.show_apc();
+            self.refresh();
+            return;
+        }
         if crate::midi_clock::toggled(&self.registry, id, on) {
             self.refresh();
             return;
@@ -2759,6 +2960,9 @@ impl Prefs {
         if id == crate::scrobble::ENABLED || id == crate::lastfm::ENABLED {
             crate::scrobble::settings_changed();
         }
+        if id == settings::TRACKLIST_MD {
+            opendj_engine::folder_index::set_tracklist(on);
+        }
         if id == settings::MOVE_FILES && on {
             // The library update makes the moves that were waiting.
             (self.rescan)();
@@ -2779,6 +2983,8 @@ impl Prefs {
             "xfader_enabled" => self.set("[Mixer]", "crossfader_enabled", f(on)),
             "head_split" => self.set("[Master]", "headSplit", f(on)),
             "pfl_on_load" => self.set("[Controls]", "pfl_on_load", f(on)),
+            "bpm_match_on_load" => self.set("[Controls]", "bpm_match_on_load", f(on)),
+            "sync_on_play" => self.set("[Controls]", "sync_on_play", f(on)),
             "auto_gain" => self.set("[ReplayGain]", "ReplayGainEnabled", f(on)),
             "stems_on_load" => separation::set_on_load(on),
             crate::wave_look::GAIN_KEY => crate::wave_look::set_follows_gain(on),
@@ -2792,6 +2998,15 @@ impl Prefs {
 
     fn picked(&mut self, id: &str, index: usize) {
         if karaoke::picked(id, index) {
+            self.refresh();
+            return;
+        }
+        if let Some(d) = crate::apc_pads::COLOR_KEYS.iter().position(|k| *k == id) {
+            if index < crate::apc_pads::COLORS.len() {
+                settings::set(crate::apc_pads::COLOR_KEYS[d], json!(index));
+                crate::apc_pads::apply();
+                self.show_apc();
+            }
             self.refresh();
             return;
         }
@@ -3041,6 +3256,16 @@ impl Prefs {
                     crate::appearance::choose(&app, index);
                 }
             }
+            crate::list_text::KEY => {
+                if let Some(app) = self.app.upgrade() {
+                    crate::list_text::choose(&app, index);
+                }
+            }
+            crate::ui_scale::KEY => {
+                if let Some(app) = self.app.upgrade() {
+                    crate::ui_scale::choose(&app, index);
+                }
+            }
             crate::track_end::STYLE_KEY => crate::track_end::choose_style(index),
             "beat_counter" => {
                 settings::set("beat_counter", json!(index.min(2)));
@@ -3146,6 +3371,11 @@ impl Prefs {
                 };
                 settings::set("xfader_cut_in", json!(cut_in));
                 self.set("[Mixer Profile]", "xFaderCutIn", cut_in);
+            }
+            "analysis_at_once" => {
+                let n = index + 1;
+                settings::set(crate::analysis_queue::AT_ONCE, json!(n));
+                crate::analysis_queue::set_at_once(n);
             }
             "talkover_ducking" => {
                 settings::set("talkover_ducking", json!(index));
@@ -3301,6 +3531,17 @@ impl Prefs {
             return;
         }
         if self.broadcast_pressed(id) || self.backup_pressed(id) {
+            return;
+        }
+        if id == "audio_devices_refresh" {
+            // A first press while a deck plays only warns (see
+            // `refresh_devices_item`); a second one goes on.
+            let ask = cfg!(windows) && !self.refresh_pending && self.decks_playing();
+            self.refresh_pending = ask;
+            if !ask {
+                opendj_engine::rescan_devices(DeviceScan::All);
+            }
+            self.refresh();
             return;
         }
         if id == "controllers_refresh" {
@@ -3778,12 +4019,59 @@ fn record_source_item() -> PrefItem {
     }
 }
 
+/// Settings › APC Key 25: the phrase rows on or off, their colours and the
+/// trail. The picture above them is drawn by the page itself.
+fn apc_items() -> Vec<PrefItem> {
+    use crate::apc_pads;
+    let mut items = vec![switch(
+        apc_pads::ON_KEY,
+        "Frases nos pads",
+        "A 1ª fileira de pads acompanha a frase do deck 1, a 2ª a do deck 2. Cada fileira \
+         acende um pad por vez da direita para a esquerda (um pad a cada oitavo da frase) e \
+         apaga quando a próxima frase começa. Deck parado ou sem faixa: fileira apagada. \
+         Ligado, os pads dessas duas fileiras não acendem mais pelo mapeamento.",
+        apc_pads::on(),
+    )];
+    if !apc_pads::on() {
+        return items;
+    }
+    let names: Vec<&str> = apc_pads::COLORS.iter().map(|c| c.0).collect();
+    for d in 0..2 {
+        items.push(PrefItem {
+            choices: strings(&names),
+            chosen: apc_pads::color(d) as i32,
+            ..item(
+                apc_pads::COLOR_KEYS[d],
+                MENU,
+                if d == 0 {
+                    "Cor do deck 1"
+                } else {
+                    "Cor do deck 2"
+                },
+                if d == 0 {
+                    "A cor da 1ª fileira."
+                } else {
+                    "A cor da 2ª fileira."
+                },
+            )
+        });
+    }
+    items.push(switch(
+        apc_pads::TRAIL_KEY,
+        "Rastro",
+        "Os pads que já passaram ficam mais fracos e só o pad da agulha fica no brilho máximo. \
+         Desligado, todos os pads acesos ficam no brilho máximo.",
+        apc_pads::trail(),
+    ));
+    items
+}
+
 fn item(id: &str, kind: i32, title: &str, detail: &str) -> PrefItem {
     PrefItem {
         id: id.into(),
         kind,
-        title: title.into(),
-        detail: detail.into(),
+        title: crate::i18n::t(title).into(),
+        detail: crate::i18n::t(detail).into(),
         ..Default::default()
     }
 }

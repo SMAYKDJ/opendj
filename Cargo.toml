@@ -1,10 +1,10 @@
 [workspace]
 resolver = "2"
-members = ["crates/control", "crates/engine", "crates/controllers", "crates/waveform", "crates/library", "crates/export", "crates/plugins", "crates/plugin-host", "crates/plugin-host/test-plugin", "crates/plugin-host/test-vst3", "crates/separation", "crates/stem-bench", "crates/phrase-bench", "crates/script", "crates/remote", "crates/osc", "crates/broadcast", "crates/app", "crates/karaoke-render", "crates/tablet"]
+members = ["crates/control", "crates/engine", "crates/controllers", "crates/waveform", "crates/library", "crates/export", "crates/plugins", "crates/plugin-host", "crates/plugin-host/test-plugin", "crates/plugin-host/test-vst3", "crates/separation", "crates/stem-bench", "crates/phrase-bench", "crates/script", "crates/remote", "crates/osc", "crates/broadcast", "crates/live", "crates/app", "crates/karaoke-render", "crates/tablet", "crates/studio", "crates/studio-engine"]
 exclude = ["third_party"]
 
 [workspace.package]
-version = "0.8.0"
+version = "0.9.5"
 edition = "2021"
 license = "GPL-2.0-or-later"
 
@@ -80,6 +80,10 @@ opt-level = 2
 [profile.fast.package.opendj-separation]
 opt-level = 2
 
+# The tablet app draws its waveforms on the CPU every frame.
+[profile.fast.package.opendj-tablet]
+opt-level = 2
+
 # femtovg (Slint's renderer) with a fix for its pipeline cache, which threw
 # away pipelines each flush and rebuilt them every frame. See
 # third_party/femtovg/OPENDJ.md.
@@ -88,3 +92,19 @@ femtovg = { path = "third_party/femtovg" }
 # Key lock's time-stretcher with split computation; see
 # third_party/signalsmith-stretch/OPENDJ.md.
 signalsmith-stretch = { path = "third_party/signalsmith-stretch" }
+
+# Release profile for development, testing, and daily builds:
+# Uses multi-core parallel compilation for fast builds.
+[profile.release]
+opt-level = 3
+strip = true
+
+# Commercial distribution profile with maximum anti-reverse engineering:
+# To use for official commercial release: cargo build --profile commercial -p opendj
+[profile.commercial]
+inherits = "release"
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"

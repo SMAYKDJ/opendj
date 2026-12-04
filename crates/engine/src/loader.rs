@@ -139,6 +139,7 @@ pub fn analyse_file(track: &Track, fresh: bool) -> Result<Track, String> {
         genre: track.genre.clone(),
         mode: track.info.grid_mode(),
     };
+    crate::progress::report(0.02);
     let cached = if fresh { None } else { cache::load(path) };
     let mut audio = None;
     let mut analysis = match cached {
@@ -155,6 +156,7 @@ pub fn analyse_file(track: &Track, fresh: bool) -> Result<Track, String> {
             }
         }
     };
+    crate::progress::report(0.75);
     let mut changed = audio.is_some();
     // Beats kept from an analysis in another grid mode are fitted again.
     if analysis.grid_mode != hint.mode
@@ -169,6 +171,7 @@ pub fn analyse_file(track: &Track, fresh: bool) -> Result<Track, String> {
             Some(a) => a,
             None => decode(path)?,
         };
+        crate::progress::report(0.8);
         match beatthis::refine(&mut analysis, &decoded, hint) {
             Ok(()) => {
                 changed = true;
@@ -177,6 +180,7 @@ pub fn analyse_file(track: &Track, fresh: bool) -> Result<Track, String> {
             Err(e) => eprintln!("no beats from Beat This!: {e}"),
         }
     }
+    crate::progress::report(0.95);
     if changed {
         cache::store(path, &analysis);
     }
@@ -486,7 +490,14 @@ fn edit_grid(
             after
         }
     };
-    t.set_grid(grid);
+    if grid.is_empty() {
+        // Cleared: no grid and no tempo, until Undo or Reset.
+        t.grid = grid;
+        t.bpm = 0.0;
+        t.first_beat = 0.0;
+    } else {
+        t.set_grid(grid);
+    }
     t.info.fixed_grid = true;
     t.info.grid_from = "user".into();
     t.info.grid_unsure = false;
@@ -528,15 +539,34 @@ fn separate_on_load(
 /// all decoded, so a deck switches to them with nothing missing (taking
 /// over from stems separated on load). Stops if `keep_going` turns false.
 pub(crate) fn load_stems(
-    audio: &Audio,
+    audio: &Arc<Audio>,
     source: &StemSource,
     keep_going: impl Fn() -> bool,
 ) -> Result<(), String> {
-    let stems = stems::Decode::open(source)?.run(&keep_going)?;
+    // High-quality stems this deck already has, or has had filled as
+    // they were separated: what is missing (if anything, after a separation
+    // that fell back to the Demucs command) comes from the cache.
+    let filling = audio.stems().and_then(|s| {
+        if s.quality == stems::Quality::High {
+            Some(s.clone())
+        } else {
+            s.upgrade().cloned()
+        }
+    });
+    if filling.as_ref().is_some_and(|s| s.is_complete()) {
+        return Ok(());
+    }
+    let stems = stems::Decode::open(source)?
+        .with_original(audio.clone())
+        .run(&keep_going)?;
     // Better stems take over from the ones Spleeter made on load.
-    let given = match audio.stems() {
-        Some(s) => s.set_upgrade(stems),
-        None => audio.set_stems(stems),
+    let given = match (filling, audio.stems()) {
+        (Some(f), _) => {
+            f.fill_missing(&stems);
+            true
+        }
+        (None, Some(s)) => s.set_upgrade(stems),
+        (None, None) => audio.set_stems(stems),
     };
     if keep_going() && !given {
         return Err("the stems don't match the track".into());
@@ -981,7 +1011,6 @@ mod tests {
     fn plays_before_analysis_then_reloads_from_cache() {
         let dir = std::env::temp_dir().join(format!("opendj-loader-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        cache::TEST_DIR.set(dir.join("cache")).unwrap();
         let path = dir.join("beats.wav");
         let audio = synth::render_with(124.0, 0.25, 40.0, 9);
         let samples: Vec<i16> = audio
@@ -1047,9 +1076,9 @@ mod tests {
         let overview = cache::overview(path).unwrap();
         assert_eq!(overview, analysed.waveform.overview(cache::OVERVIEW_SLICES));
         assert!(overview.iter().any(|s| s[0] > 100));
-        std::fs::remove_dir_all(dir.join("cache/overviews")).unwrap();
+        std::fs::remove_dir_all(cache::test_dir().join("overviews")).unwrap();
         assert_eq!(cache::overview(path).unwrap(), overview);
-        assert!(dir.join("cache/overviews").is_dir());
+        assert!(cache::test_dir().join("overviews").is_dir());
 
         // Analysed on request: past the cache, a grid from an earlier
         // analysis is replaced, and one the DJ edited stays.
