@@ -18,7 +18,7 @@ shows them all), placed on the layout of the reference print `ref.png`
   panel's 300 px). `meta.json` says where each sits.
 - `gen_slint.py`: writes `crates/app/ui/panel_art.slint` from `meta.json`.
 
-The keys' lettering (SOUCE … MENU, LOAD A / B, the LEVEL title) is set in
+The keys' lettering (GRID … MENU, LOAD A / B, the LEVEL title) is set in
 the panel itself, in openDJ's type. EQ / ISO is left off.
 
 To rebuild:

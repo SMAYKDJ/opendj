@@ -573,7 +573,7 @@ component Channel inherits Rectangle {
 }
 
 // The whole panel. Its callbacks are the library keys that need the main
-// window (the browser and its side panel). The first key (SOUCE) shows or
+// window (the browser and its side panel). The first key, GRID, shows or
 // hides the grid editor.
 export component PanelMixer inherits Rectangle {
     callback browse();
@@ -606,18 +606,21 @@ export component PanelMixer inherits Rectangle {
             height: PanelArt.plate.h;
         }
         // The library keys, lettered in openDJ's type.
-        for name[i] in ["SOUCE", "BROWSE", "TAG LIST", "PLAY LIST", "BUSCAR", "MENU"]: PanelKey {
+        for name[i] in ["GRID", "BROWSE", "TAG LIST", "PLAY LIST", "BUSCAR", "MENU"]: PanelKey {
             name: i == 0 ? @tr("Show or hide grid editor") : name;
             map-key: i == 0 ? "[Library],ToggleGridEditor" : "";
             x: PanelArt.top-keys[i].x; y: PanelArt.top-keys[i].y;
             width: PanelArt.top-keys[i].w; height: PanelArt.top-keys[i].h;
+            // Sized to sit inside the key's face (PLAY LIST, the longest,
+            // is about 35 px of the key's 40).
             Text {
-                x: -6px;
-                width: parent.width + 12px;
+                x: 3px;
+                width: parent.width - 6px;
                 text: name;
                 color: #e8e8ee;
-                font-size: 9px;
-                font-weight: 700;
+                font-size: 7px;
+                font-weight: 600;
+                overflow: clip;
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }

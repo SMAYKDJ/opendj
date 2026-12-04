@@ -138,7 +138,7 @@ finos); Home volta ao padrão; Espaço ou Enter apertam.
 
 | Controle | O que faz de verdade |
 |---|---|
-| SOUCE (1º botão) | Abre e fecha o editor de grid (mapeável) |
+| GRID | Abre e fecha o editor de grid (mapeável) |
 | BROWSE | Põe o foco na lista de músicas |
 | TAG LIST / PLAY LIST | Abrem as abas Shortlist e Playlist da lateral |
 | BUSCAR | Põe o cursor na busca |
