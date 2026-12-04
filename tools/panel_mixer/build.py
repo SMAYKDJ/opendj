@@ -3,8 +3,9 @@
 Splits it into a static plate (the panel surface, print and every control in
 its resting or "off" state) and sprites for the parts that move or light up:
 knob pointers and caps that rotate, fader caps that slide, lights that turn
-on. Every printed label is the print's own; LOAD A and LOAD B are added
-over the arrow keys in the same lettering.
+on. The faceplate takes openDJ's panel colour; EQ / ISO is taken off both
+channels; LOAD A and LOAD B are added over the arrow keys in the print's
+lettering. Every other label is the print's own.
 
 Everything is cut at the drawing's size, then scaled by K for the app
 (the mixer is 300 px wide; assets at 2x = 600 px).
@@ -29,6 +30,42 @@ yy, xx = np.mgrid[0:H, 0:W]
 
 def luma(a):
     return a[..., 0] * 0.299 + a[..., 1] * 0.587 + a[..., 2] * 0.114
+
+
+# ---------------------------------------------------------------- plate colour
+# The faceplate (where the print's lettering sits) takes openDJ's own panel
+# colour (Theme.panel, #1a1a1c). Its tone is flattened to that colour and the
+# print's grain, lettering, ticks and shadows ride on it unchanged. The
+# panels set into it (Beat FX, LEVEL, the fader wells, the BROWSER dish) and
+# the controls keep the print's colours. Done on the print itself, so every
+# image cut from it below matches.
+PLATE = np.array([0x1a, 0x1a, 0x1c], np.float32)
+
+
+def faceplate_mask():
+    keep = np.zeros((H, W), np.uint8)
+    rects = [(303, 98, 600, 242), (295, 252, 600, 832), (103, 1027, 264, 1308), (635, 1027, 797, 1308),
+             (288, 947, 406, 1012), (494, 947, 613, 1012), (131, 956, 233, 1008), (664, 956, 765, 1008),
+             (150, 243, 204, 265), (682, 243, 736, 265)]
+    rects += [(x - 2, 32, x + 120, 88) for x in (40, 178, 316, 453, 589, 726)]
+    for x0, y0, x1, y1 in rects:
+        cv2.rectangle(keep, (x0, y0), (x1, y1), 1, -1)
+    for cx, cy, r in [(177, 178, 32), (710, 178, 32), (177, 361, 47), (177, 522, 47), (177, 688, 47),
+                      (711, 361, 47), (711, 522, 47), (711, 688, 47), (183, 853, 50), (716, 853, 50),
+                      (448, 1156, 99), (261.5, 358.5, 15), (261.5, 519, 15), (261.5, 679, 15),
+                      (632, 358.5, 15), (631.5, 519, 15), (633, 679, 15)]:
+        cv2.circle(keep, (int(round(cx)), int(round(cy))), r, 1, -1)
+    face = 1.0 - cv2.GaussianBlur(keep.astype(np.float32), (0, 0), 1.2)
+    return np.clip(face, 0, 1), keep > 0
+
+
+_face, _kept = faceplate_mask()
+_L = luma(ref)
+_bright = cv2.dilate((_L > 40).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+_known = (~_kept & ~_bright).astype(np.float32)
+_bg = cv2.GaussianBlur(ref * _known[..., None], (0, 0), 24) / np.maximum(cv2.GaussianBlur(_known, (0, 0), 24)[..., None], 1e-3)
+ref = ref + (PLATE - _bg) * _face[..., None]
+plate = ref.copy()
 
 
 def inpaint(img, mask, r=4):
@@ -336,6 +373,13 @@ def set_text(img, text, size, anchor_x, cy, align, wght=600, wdth=100, color=(23
     sub = img[Y0:Y0 + h, X0:X0 + w]
     img[Y0:Y0 + h, X0:X0 + w] = sub * (1 - m[..., None]) + np.array(color, np.float32) * m[..., None]
 
+
+# EQ / ISO: taken off both channels, the faceplate laid where it was.
+for (x0, x1) in [(66, 117), (771, 826)]:
+    m = np.zeros((H, W), bool)
+    m[338:706, x0:x1] = True
+    bright = cv2.dilate((luma(ref) > 70).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
+    plate = fill_bg(plate, m, 40, bright & ~m)
 
 # LOAD A and LOAD B over the arrow keys, in the print's lettering (Roboto
 # matched to its BROWSER label: cap height 17 px).

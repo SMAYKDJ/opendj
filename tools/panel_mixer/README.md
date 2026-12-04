@@ -1,12 +1,15 @@
 # PanelMixer artwork
 
 The 2-Deck mixer (`crates/app/ui/panel_mixer.slint`) shows `ref.png`, the
-reference print of the panel (882 × 1332), exactly as printed. `build.py`
-cuts it into what the Slint panel shows:
+reference print of the panel (882 × 1332), with three changes: the
+faceplate takes openDJ's panel colour (`Theme.panel`, #1a1a1c; the print's
+grain, lettering and shadows ride on it), EQ / ISO is taken off both
+channels, and LOAD A / LOAD B are set over the arrow keys. `build.py` cuts
+it into what the Slint panel shows:
 
 - `plate.png`: the panel with every control at rest and unlit: knob
   pointers and fader caps taken off, the kill lights, ON, A / B and the
-  meter cells turned off. Every printed label stays as printed.
+  meter cells turned off.
 - One image per part that moves or lights up, cut to exactly where it sits
   on the plate: knob pointers and caps (turned about the knob's centre),
   fader caps (slid along the travel), the lights and keys lit, the lit

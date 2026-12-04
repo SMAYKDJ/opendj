@@ -130,8 +130,9 @@ faixa.
   dois sentidos) ou em dois botões.
 
 **Mixer** (2-Deck): um painel de dois canais (A e B) de 300 px de largura,
-idêntico ao print de referência (`tools/panel_mixer/ref.png`): a arte é a
-do próprio print, separada em placa e peças que se mexem ou acendem
+feito do print de referência (`tools/panel_mixer/ref.png`), com a chapa na
+cor de painel do openDJ e sem a serigrafia EQ/ISO: a arte é a do próprio
+print, separada em placa e peças que se mexem ou acendem
 (ponteiros, caps, luzes); veja `tools/panel_mixer/README.md`. Tudo funciona
 com mouse, toque e teclado: Tab chega ao controle; as setas giram ou movem
 (Shift para passos finos); Home volta ao padrão; Espaço ou Enter apertam.
