@@ -152,7 +152,7 @@ com mouse, toque e teclado: Tab chega ao controle; as setas giram ou movem
 | Seletor do meio | Escolhe o efeito do Beat FX; cada posição impressa carrega um efeito real: DELAY = Tape Echo, ECHO = Echo, PING PONG = Echo Out, SPIRAL = Spiral, REVERB = Reverb, TRANS = Gate, FLANGER = Flanger, PITCH = Phaser, ROLL = Roll, VINYL BRAKE = Brake, HELIX = Rev Roll |
 | LEVEL (medidor) | Saída master real, L e R; o 15 da escala é o máximo (0 dBFS) |
 | A / B | CUE do fone de cada canal; dá para ligar os dois juntos |
-| ◀ / ▶ | Carregam a música selecionada no deck A ou B; respeitam "Proteger decks tocando" |
+| LOAD A ◀ / LOAD B ▶ | Carregam a música selecionada no deck A ou B; respeitam "Proteger decks tocando" |
 | BROWSER | Girar percorre a coluna ativa; apertar abre ou entra |
 | Faders | Volume de cada canal |
 

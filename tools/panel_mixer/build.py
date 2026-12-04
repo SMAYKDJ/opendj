@@ -3,7 +3,8 @@
 Splits it into a static plate (the panel surface, print and every control in
 its resting or "off" state) and sprites for the parts that move or light up:
 knob pointers and caps that rotate, fader caps that slide, lights that turn
-on. Nothing printed is changed: every label is the print's own.
+on. Every printed label is the print's own; LOAD A and LOAD B are added
+over the arrow keys in the same lettering.
 
 Everything is cut at the drawing's size, then scaled by K for the app
 (the mixer is 300 px wide; assets at 2x = 600 px).
@@ -335,6 +336,11 @@ def set_text(img, text, size, anchor_x, cy, align, wght=600, wdth=100, color=(23
     sub = img[Y0:Y0 + h, X0:X0 + w]
     img[Y0:Y0 + h, X0:X0 + w] = sub * (1 - m[..., None]) + np.array(color, np.float32) * m[..., None]
 
+
+# LOAD A and LOAD B over the arrow keys, in the print's lettering (Roboto
+# matched to its BROWSER label: cap height 17 px).
+set_text(plate, "LOAD A", 23.9, 347, 926, "center", wght=600, wdth=100)
+set_text(plate, "LOAD B", 23.9, 553.5, 926, "center", wght=600, wdth=100)
 
 out = Image.fromarray(np.clip(plate, 0, 255).astype(np.uint8), "RGB")
 # out.save("plate_full.png")  # the plate at the drawing's size, to look at
