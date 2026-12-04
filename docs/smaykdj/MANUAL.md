@@ -146,6 +146,7 @@ finos); Home volta ao padrão; Espaço ou Enter apertam.
 | LEVEL | Ganho do canal |
 | CLIP | Acende quando o canal passa do volume máximo |
 | HI / MID / LOW | EQ do canal |
+| Luzes azuis | Corte de cada banda: acesa = banda tocando; clicar corta (a luz apaga), clicar de novo volta; mapeáveis na controladora |
 | COLOR | Color FX do canal (botão direito escolhe qual) |
 | CUE (laranja) | Liga e desliga o COLOR; aceso enquanto ligado |
 | Seletor do meio | Escolhe o efeito do Beat FX; cada posição impressa carrega um efeito real: DELAY = Tape Echo, ECHO = Echo, PING PONG = Echo Out, SPIRAL = Spiral, REVERB = Reverb, TRANS = Gate, FLANGER = Flanger, PITCH = Phaser, ROLL = Roll, VINYL BRAKE = Brake, HELIX = Rev Roll |
@@ -154,9 +155,6 @@ finos); Home volta ao padrão; Espaço ou Enter apertam.
 | LOAD A ◀ / LOAD B ▶ | Carregam a música selecionada no deck A ou B; respeitam "Proteger decks tocando" |
 | BROWSER | Girar percorre a coluna ativa; apertar abre ou entra |
 | Faders | Volume de cada canal |
-
-O corte de banda (kill) do EQ continua no Map MIDI; o painel não tem luzes
-para ele.
 
 O liga/desliga, a quantidade e a rota do Beat FX continuam na faixa de
 efeitos, ao lado dos efeitos do Deck 2. Crossfader, volume e mix do fone

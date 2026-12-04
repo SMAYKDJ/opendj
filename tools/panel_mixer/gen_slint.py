@@ -55,6 +55,16 @@ o.append("    out property <float> fx-drawn: -65.4;")
 o.append(f"    out property <[length]> key-label-y: [{px(60 * K)}];")
 o.append(f"    out property <[PanelBox]> load-labels: [{box(287, 915, 407, 937)}, {box(493, 915, 614, 937)}];")
 o.append(f"    out property <PanelBox> level-title: {box(380, 278, 508, 302)};")
+# The EQ kill lights (blue, from the reference print): each lit and unlit.
+import os
+kl = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "kill_leds.json")))
+for side in "ab":
+    for state in ("on", "off"):
+        items = []
+        for band in ("hi", "mid", "low"):
+            d = kl[f"kill_{band}_{side}"]
+            items.append(f'{{ img: @image-url("panel/kill_{band}_{side}_{state}.png"), x: {px(d["x"])}, y: {px(d["y"])}, w: {px(d["w"])}, h: {px(d["h"])}, cx: {px(d["x"] + d["w"] / 2)}, cy: {px(d["y"] + d["h"] / 2)} }}')
+        o.append(f"    out property <[Sprite]> kill-{state}-{side}: [{', '.join(items)}];")
 o.append("}")
 open(sys.argv[2], "w").write("\n".join(o) + "\n")
 print("ok")

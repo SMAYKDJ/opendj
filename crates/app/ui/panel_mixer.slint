@@ -504,8 +504,8 @@ component LightKey inherits Rectangle {
     MapMark { key: root.map-key; }
 }
 
-// One channel's controls: LEVEL and CLIP, HI / MID / LOW, COLOR and its
-// CUE key.
+// One channel's controls: LEVEL and CLIP, HI / MID / LOW with their cut
+// lights, COLOR and its CUE key.
 component Channel inherits Rectangle {
     in property <int> deck;
     property <bool> b: deck == 1;
@@ -535,7 +535,28 @@ component Channel inherits Rectangle {
         accessible-label: "CLIP " + root.letter;
         accessible-value: root.clipping ? "on" : "off";
     }
-    // HI, MID, LOW: parameter3, 2, 1.
+    // HI, MID, LOW: parameter3, 2, 1. Each blue light beside them is that
+    // band's cut (button_parameter3, 2, 1): lit while the band plays; a
+    // press cuts it and the light goes out, another brings it back. Mappable
+    // like any control.
+    for band[i] in ["HI", "MID", "LOW"]: Rectangle {
+        property <Sprite> off: root.b ? PanelArt.kill-off-b[i] : PanelArt.kill-off-a[i];
+        property <Sprite> on: root.b ? PanelArt.kill-on-b[i] : PanelArt.kill-on-a[i];
+        property <string> kill: ["button_parameter3", "button_parameter2", "button_parameter1"][i];
+        property <int> kill-index: Controls.resolve(root.eq, kill);
+        property <bool> killed: Controls.value(kill-index, Controls.tick) > 0;
+        Image { source: off.img; x: off.x; y: off.y; width: off.w; height: off.h; }
+        PanelKey {
+            name: @tr("Cut") + " " + band + " " + root.letter;
+            map-key: root.eq + "," + kill;
+            toggle: true;
+            lit: !killed;
+            corner: self.width / 2;
+            lit-source: on.img; img-x: on.x; img-y: on.y; img-w: on.w; img-h: on.h;
+            x: on.cx - 6px; y: on.cy - 6px; width: 12px; height: 12px;
+            clicked => { Controls.set-value(kill-index, killed ? 0 : 1); }
+        }
+    }
     for band[i] in ["HI", "MID", "LOW"]: KnobSprite {
         property <Sprite> art: root.b ? [PanelArt.knob-eq-hi-b, PanelArt.knob-eq-mid-b, PanelArt.knob-eq-low-b][i] : [PanelArt.knob-eq-hi-a, PanelArt.knob-eq-mid-a, PanelArt.knob-eq-low-a][i];
         group: root.eq; key: ["parameter3", "parameter2", "parameter1"][i]; name: band + " " + root.letter;

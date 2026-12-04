@@ -6,7 +6,7 @@ para o mais antigo. As datas seguem o horário de Belém (UTC−3).
 ## Próxima versão
 
 ### Adicionado
-- **Mixer novo no 2-Deck, montado com as peças separadas do design:** cada knob, escala, legenda, LED, botão e parte do fader é a sua própria imagem, no layout do print de referência, sobre a chapa na cor de painel do openDJ; GRID, BROWSE, TAG LIST, PLAY LIST, BUSCAR e MENU; LEVEL e CLIP, HI/MID/LOW, COLOR com o botão CUE laranja em cada canal; seletor do Beat FX, medidor master L/R em LEDs e CUE A/B no meio; LOAD A ◀ / LOAD B ▶, roda BROWSER e faders. Funciona com mouse, toque e teclado.
+- **Mixer novo no 2-Deck, montado com as peças separadas do design:** cada knob, escala, legenda, LED, botão e parte do fader é a sua própria imagem, no layout do print de referência, sobre a chapa na cor de painel do openDJ; GRID, BROWSE, TAG LIST, PLAY LIST, BUSCAR e MENU; LEVEL e CLIP, HI/MID/LOW com as luzes azuis de corte, COLOR com o botão CUE laranja em cada canal; seletor do Beat FX, medidor master L/R em LEDs e CUE A/B no meio; LOAD A ◀ / LOAD B ▶, roda BROWSER e faders. Funciona com mouse, toque e teclado.
 - **Mover arquivos arrastando para uma pasta (aba Folders):** selecione faixas na lista e solte numa pasta da árvore; os arquivos mudam de lugar em qualquer disco (Drive, HD, SSD, pendrive), com análise e cues junto e Desfazer.
 - **Progresso por faixa na análise:** cada faixa sendo analisada tem a sua barra enchendo com a % em cima, de forma independente; cada vaga pega a próxima faixa assim que termina.
 - **Mixer com knobs estilo Pioneer DJM** e nomes impressos em branco (HIGH, MID, LOW, FILTER, GAIN).

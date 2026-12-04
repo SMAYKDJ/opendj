@@ -19,7 +19,9 @@ shows them all), placed on the layout of the reference print `ref.png`
 - `gen_slint.py`: writes `crates/app/ui/panel_art.slint` from `meta.json`.
 
 The keys' lettering (GRID … MENU, LOAD A / B, the LEVEL title) is set in
-the panel itself, in openDJ's type. EQ / ISO is left off.
+the panel itself, in openDJ's type. EQ / ISO is left off. The blue EQ cut lights (lit and unlit) come from the
+reference print (`kill_leds.json` says where; the images are in the
+panel folder).
 
 To rebuild:
 
