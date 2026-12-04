@@ -1,38 +1,32 @@
 # PanelMixer artwork
 
-The 2-Deck mixer (`crates/app/ui/panel_mixer.slint`) shows `ref.png`, the
-reference print of the panel (882 × 1332), with three changes: the
-faceplate takes openDJ's panel colour (`Theme.panel`, #1a1a1c; the print's
-grain, lettering and shadows ride on it), EQ / ISO is taken off both
-channels, and LOAD A / LOAD B are set over the arrow keys. `build.py` cuts
-it into what the Slint panel shows:
+The 2-Deck mixer (`crates/app/ui/panel_mixer.slint`) is put together from
+the design's own pieces (`pieces/`, one PNG per part: knobs, scales,
+legends, key bodies, LEDs, fader rails, ticks and caps…; `pieces-sheet.png`
+shows them all), placed on the layout of the reference print `ref.png`
+(882 × 1332).
 
-- `plate.png`: the panel with every control at rest and unlit: knob
-  pointers and fader caps taken off, the kill lights, ON, A / B and the
-  meter cells turned off.
-- One image per part that moves or lights up, cut to exactly where it sits
-  on the plate: knob pointers and caps (turned about the knob's centre),
-  fader caps (slid along the travel), the lights and keys lit, the lit
-  meter columns, CLIP lit.
+- `layout.py`: where each piece goes, in the print's coordinates, how it is
+  fitted (by width or height), and whether its place is refined against the
+  print.
+- `match.py`: finds each refinable piece's exact scale and place on the
+  print (masked template match) and writes `placed.json`.
+- `assemble.py`: lays every piece that never moves on `plate.png` (openDJ's
+  panel colour, #1a1a1c) and writes each piece that moves or lights (knobs,
+  fader caps, CLIP, CUE keys and their lettering, A / B, the meter LEDs) as
+  its own image, scaled once from the piece to its final size (2x the
+  panel's 300 px). `meta.json` says where each sits.
+- `gen_slint.py`: writes `crates/app/ui/panel_art.slint` from `meta.json`.
 
-The print shows the lit state only; the unlit lights, keys and meter cells
-on the plate are made from it (darkened, glow taken off).
+The keys' lettering (SOUCE … MENU, LOAD A / B, the LEVEL title) is set in
+the panel itself, in openDJ's type. EQ / ISO is left off.
 
-Everything is made at 2x the panel's 300 px width. `meta.json` lists each
-image's place, the knobs' centres, the faders' travel, the meter cells and
-the Beat FX slots; `gen_slint.py` writes them into
-`crates/app/ui/panel_art.slint`, which `panel_mixer.slint` reads.
-
-To rebuild after changing the print or the script:
+To rebuild:
 
 ```sh
 cd tools/panel_mixer
 pip install opencv-python-headless pillow numpy
-python3 build.py ../../crates/app/ui/panel
+python3 match.py
+python3 assemble.py ../../crates/app/ui/panel
 python3 gen_slint.py meta.json ../../crates/app/ui/panel_art.slint
-python3 compose.py ref check.png   # prints how close it is to ref.png
-python3 compose.py off moved.png   # knobs turned, lights off, to look at
 ```
-
-The control positions in `build.py` and `gen_slint.py` are measured on this
-print; a different print needs them measured again.

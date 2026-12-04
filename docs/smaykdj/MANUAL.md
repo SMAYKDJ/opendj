@@ -130,12 +130,11 @@ faixa.
   dois sentidos) ou em dois botões.
 
 **Mixer** (2-Deck): um painel de dois canais (A e B) de 300 px de largura,
-feito do print de referência (`tools/panel_mixer/ref.png`), com a chapa na
-cor de painel do openDJ e sem a serigrafia EQ/ISO: a arte é a do próprio
-print, separada em placa e peças que se mexem ou acendem
-(ponteiros, caps, luzes); veja `tools/panel_mixer/README.md`. Tudo funciona
-com mouse, toque e teclado: Tab chega ao controle; as setas giram ou movem
-(Shift para passos finos); Home volta ao padrão; Espaço ou Enter apertam.
+montado com as peças separadas do design (knobs, escalas, legendas, LEDs,
+faders…) no layout do print de referência, sobre a chapa na cor de painel do
+openDJ; veja `tools/panel_mixer/README.md`. Tudo funciona com mouse, toque e
+teclado: Tab chega ao controle; as setas giram ou movem (Shift para passos
+finos); Home volta ao padrão; Espaço ou Enter apertam.
 
 | Controle | O que faz de verdade |
 |---|---|
@@ -147,15 +146,17 @@ com mouse, toque e teclado: Tab chega ao controle; as setas giram ou movem
 | LEVEL | Ganho do canal |
 | CLIP | Acende quando o canal passa do volume máximo |
 | HI / MID / LOW | EQ do canal |
-| Luzes azuis | Acesas = banda tocando; clicar corta a banda (kill) |
-| FILTER \| FX | Color FX do canal (botão direito escolhe qual) |
-| ON | Liga e desliga o FILTER \| FX |
+| COLOR | Color FX do canal (botão direito escolhe qual) |
+| CUE (laranja) | Liga e desliga o COLOR; aceso enquanto ligado |
 | Seletor do meio | Escolhe o efeito do Beat FX; cada posição impressa carrega um efeito real: DELAY = Tape Echo, ECHO = Echo, PING PONG = Echo Out, SPIRAL = Spiral, REVERB = Reverb, TRANS = Gate, FLANGER = Flanger, PITCH = Phaser, ROLL = Roll, VINYL BRAKE = Brake, HELIX = Rev Roll |
-| LEVEL (medidor) | Saída master real, L e R; o 15 da escala é o máximo (0 dBFS) |
-| A / B | CUE do fone de cada canal; dá para ligar os dois juntos |
+| LEVEL (medidor) | Saída master real, L e R, em LEDs; o 15 da escala é o máximo (0 dBFS) |
+| A / B | CUE do fone de cada canal (a letra acende); dá para ligar os dois |
 | LOAD A ◀ / LOAD B ▶ | Carregam a música selecionada no deck A ou B; respeitam "Proteger decks tocando" |
 | BROWSER | Girar percorre a coluna ativa; apertar abre ou entra |
 | Faders | Volume de cada canal |
+
+O corte de banda (kill) do EQ continua no Map MIDI; o painel não tem luzes
+para ele.
 
 O liga/desliga, a quantidade e a rota do Beat FX continuam na faixa de
 efeitos, ao lado dos efeitos do Deck 2. Crossfader, volume e mix do fone
