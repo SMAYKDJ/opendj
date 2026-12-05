@@ -23,6 +23,7 @@ import { MapMark } from "mapmark.slint";
 import { GridEditorUi } from "grid_editor.slint";
 import { ColorFxMenu, MixerMode } from "mixer.slint";
 import { PanelArt, Sprite, PanelBox } from "panel_art.slint";
+import { LibraryEdit } from "library.slint";
 
 global Panel {
     out property <color> focus: #8cc0ff;
@@ -382,17 +383,48 @@ component BrowserWheel inherits Rectangle {
     property <float> drag-acc;
     property <length> last-y;
     property <bool> dragged;
+    // Observa giros vindos da controladora via LibraryEdit.browse-moves.
+    // Cada vez que browse-moves muda, gira a roda e acende o flash azul.
+    property <int> ext-moves: LibraryEdit.browse-moves;
+    property <int> seen-ext-moves;
+    property <bool> flashing;
+    changed ext-moves => {
+        // A diferença entre ext-moves e seen-ext-moves é o número de passos.
+        // O CdjSelector usa o mesmo padrão com turning.
+        if ext-moves != seen-ext-moves {
+            turn += (ext-moves - seen-ext-moves) * 20deg;
+            seen-ext-moves = ext-moves;
+            flashing = true;
+        }
+    }
     function move(by: int) {
         Controls.set-value(move-index, Controls.value(move-index, Controls.tick) + by);
         turn += by * 20deg;
+        flashing = true;
     }
     function go() {
         Controls.set-value(go-index, Controls.value(go-index, Controls.tick) + 1);
+    }
+    // Timer apaga o flash azul após 300ms de inatividade.
+    Timer {
+        interval: 300ms;
+        running: root.flashing;
+        triggered => { root.flashing = false; }
     }
     x: PanelArt.browser-box.x;
     y: PanelArt.browser-box.y;
     width: PanelArt.browser-box.w;
     height: PanelArt.browser-box.h;
+    // Aro de flash azul — aparece enquanto a roda está sendo girada.
+    if root.flashing: Rectangle {
+        border-radius: self.width / 2;
+        border-width: 2.5px;
+        border-color: #2070ff;
+        background: #2070ff18;
+        width: parent.width;
+        height: parent.height;
+        animate opacity { duration: 150ms; }
+    }
     Image {
         source: root.art.img;
         x: root.art.x - root.x;
@@ -401,6 +433,7 @@ component BrowserWheel inherits Rectangle {
         height: root.art.h;
         transform-rotation: root.turn;
         transform-origin: { x: root.art.cx - root.art.x, y: root.art.cy - root.art.y };
+        animate transform-rotation { duration: 80ms; }
     }
     if touch.pressed: Rectangle {
         border-radius: self.width / 2;
@@ -741,8 +774,9 @@ export component PanelMixer inherits Rectangle {
     callback search();
     callback menu();
     background: #1a1a1c;
-    // 300 px da placa + 4 px gap + 34 px coluna Beat Divide canal B + 4 px margem
-    width: 342px;
+    // Strip A (34px) em x=0, gap=11.5px até knob EQ A (x=45.5px).
+    // Strip B em x=265px, gap=7.5px após knob EQ B (direita x≈257.5px). Width=265+34+4.
+    width: 303px;
     property <int> pfl-a: Controls.resolve("[Channel1]", "pfl");
     property <int> pfl-b: Controls.resolve("[Channel2]", "pfl");
     property <bool> cue-a: Controls.value(pfl-a, Controls.tick) > 0;
@@ -812,7 +846,7 @@ export component PanelMixer inherits Rectangle {
         BeatDivideStrip {
             group: "[Channel1]";
             accent: #c87820;
-            x: 7px;
+            x: 0px;
             y: 77px;
         }
 
@@ -821,7 +855,7 @@ export component PanelMixer inherits Rectangle {
         BeatDivideStrip {
             group: "[Channel2]";
             accent: #c87820;
-            x: 304px;
+            x: 265px;
             y: 77px;
         }
 
