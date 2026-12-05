@@ -3491,9 +3491,9 @@ export component TempoPanelMenu inherits Rectangle {
     }
 }
 
-// Régua de tempo estilo CDJ-900 Nexus: escala com marcas nas duas laterais,
-// handle retangular largo, linha central em destaque, key lock via clique
-// direito, e menu de range/reset/keylock no pill do % no topo.
+// Régua de tempo estilo Traktor: trilha fina central, marcas laterais com
+// labels numéricos (−range, −range/2, 0, +range/2, +range), handle retangular
+// compacto. Key lock via clique direito no fader; menu no pill do % no topo.
 component Pitch inherits VerticalLayout {
     in property <string> group;
     in property <DeckInfo> info;
@@ -3504,6 +3504,10 @@ component Pitch inherits VerticalLayout {
     property <bool> keylocked: Controls.value(keylock-index, Controls.tick) > 0;
     property <int> rate-index: Controls.resolve(group, "rate");
     property <float> rate-pos: Controls.parameter(rate-index, Controls.tick);
+    // Range numérico atual (ex: 0.08 para 8%) para calcular os labels.
+    property <float> rate-range: Controls.value(Controls.resolve(group, "rateRange"), Controls.tick);
+    // Range como inteiro percentual (ex: 8 para 8%).
+    property <int> range-pct: round(rate-range * 100);
 
     width: 80px;
     spacing: 3px;
@@ -3514,76 +3518,111 @@ component Pitch inherits VerticalLayout {
         TempoPanelMenu { group: group; info: info; tint: tint; mirrored: mirrored; }
     }
 
-    // Corpo: escala CDJ dos dois lados + fader central.
+    // Corpo: escala estilo Traktor + fader central.
     Rectangle {
         vertical-stretch: 1;
 
-        // ── Escala lateral estilo CDJ-900 ──────────────────────────────
-        // Esquerda: marcas e labels (ou direita se espelhado).
-        // As marcas representam posições relativas no travel do fader.
-        // 9 ticks = de topo (rápido) ao centro (0%) ao fundo (lento).
-        // Labels CDJ: de cima para baixo — +, 0, −
-        // Linha do 0% mais longa e mais brilhante.
+        // ── Escala lateral estilo Traktor ──────────────────────────────
+        // 9 ticks: major nos múltiplos de 2 (i=0,2,4,6,8) = 5 marcas principais.
+        // minor nos ímpares (i=1,3,5,7) — mais curtas e tênues.
+        // As marcas ficam do mesmo lado que o label de % (lado oposto ao fader).
 
-        // Trilha da escala — lado esquerdo (ou direito se mirrored).
+        // Marcas da escala — lado esquerdo (ou direito se mirrored).
         for i in [0, 1, 2, 3, 4, 5, 6, 7, 8]: Rectangle {
             property <float> frac: i / 8.0;
             property <bool> center: i == 4;
-            property <bool> major: i == 0 || i == 4 || i == 8;
+            // major = pares: 5 marcas principais (topo, 1/4, centro, 3/4, fundo)
+            property <bool> major: mod(i, 2) == 0;
             x: mirrored
-                ? (parent.width / 2 + 20px) + (major ? 0px : 4px)
-                : (major ? 0px : 4px);
+                ? (parent.width / 2 + 10px) + (major ? 0px : 3px)
+                : (major ? 0px : 3px);
             y: 8px + frac * (parent.height - 16px) - 0.5px;
-            width: major ? 10px : 6px;
+            width: major ? 8px : 4px;
             height: 1px;
-            background: center ? tint.with-alpha(0.9)
-                : major ? Theme.text-dim.with-alpha(0.7)
-                : Theme.text-dim.with-alpha(0.35);
+            background: center ? tint.with-alpha(0.95)
+                : major ? Theme.text-dim.with-alpha(0.65)
+                : Theme.text-dim.with-alpha(0.25);
         }
 
-        // Labels: +, 0, − no lado oposto às marcas.
+        // Labels numéricos para as 5 marcas major.
+        // Normal: labels à direita do fader (lado direito da régua).
+        // Mirrored: labels à esquerda do fader (lado esquerdo da régua).
+        // Posição x das labels no lado oposto às marcas:
+        //   normal: marcas à esquerda, labels à direita do fader
+        //   mirrored: marcas à direita, labels à esquerda do fader
+
+        // i=0 → topo → "+{range}%"
         Text {
-            x: mirrored ? 2px : parent.width - 14px;
+            x: mirrored ? parent.width / 2 + 10px : 0px;
             y: 2px;
-            text: "+";
-            color: Theme.text-dim;
-            font-size: 9px;
-            font-weight: 600;
+            text: "+" + range-pct;
+            color: Theme.text-dim.with-alpha(0.6);
+            font-size: 8px;
+            font-family: "Inter Tabular";
+            width: parent.width / 2 - 12px;
             horizontal-alignment: mirrored ? left : right;
         }
+        // i=2 → 25% → "+{range/2}%"
         Text {
-            x: mirrored ? 2px : parent.width - 16px;
+            x: mirrored ? parent.width / 2 + 10px : 0px;
+            y: 8px + 0.25 * (parent.height - 16px) - 5px;
+            text: "+" + (range-pct / 2);
+            color: Theme.text-dim.with-alpha(0.45);
+            font-size: 8px;
+            font-family: "Inter Tabular";
+            width: parent.width / 2 - 12px;
+            horizontal-alignment: mirrored ? left : right;
+        }
+        // i=4 → centro → "0"
+        Text {
+            x: mirrored ? parent.width / 2 + 10px : 0px;
             y: (parent.height - self.height) / 2 - 1px;
             text: "0";
-            color: tint;
-            font-size: 9px;
+            color: tint.with-alpha(0.9);
+            font-size: 8px;
             font-weight: 700;
+            font-family: "Inter Tabular";
+            width: parent.width / 2 - 12px;
             horizontal-alignment: mirrored ? left : right;
         }
+        // i=6 → 75% → "−{range/2}%"
         Text {
-            x: mirrored ? 2px : parent.width - 14px;
-            y: parent.height - 14px;
-            text: "−";
-            color: Theme.text-dim;
-            font-size: 9px;
-            font-weight: 600;
+            x: mirrored ? parent.width / 2 + 10px : 0px;
+            y: 8px + 0.75 * (parent.height - 16px) - 5px;
+            text: "-" + (range-pct / 2);
+            color: Theme.text-dim.with-alpha(0.45);
+            font-size: 8px;
+            font-family: "Inter Tabular";
+            width: parent.width / 2 - 12px;
+            horizontal-alignment: mirrored ? left : right;
+        }
+        // i=8 → fundo → "−{range}%"
+        Text {
+            x: mirrored ? parent.width / 2 + 10px : 0px;
+            y: parent.height - 12px;
+            text: "-" + range-pct;
+            color: Theme.text-dim.with-alpha(0.6);
+            font-size: 8px;
+            font-family: "Inter Tabular";
+            width: parent.width / 2 - 12px;
             horizontal-alignment: mirrored ? left : right;
         }
 
-        // Linha central de referência (0%) — tenue, cheia largura do track.
+        // Linha central de referência (0%) — tenue, largura do track.
         Rectangle {
-            x: (parent.width - 44px) / 2;
+            x: (parent.width - 20px) / 2;
             y: (parent.height - 1px) / 2;
-            width: 44px;
+            width: 20px;
             height: 1px;
-            background: tint.with-alpha(0.25);
+            background: tint.with-alpha(0.2);
         }
 
-        // ── Fader CDJ-900 ──────────────────────────────────────────────
+        // ── Fader estilo Traktor ────────────────────────────────────────
+        // Trilha fina (20px) com handle retangular compacto, look: 1.
         ControlFader {
             x: (parent.width - self.width) / 2;
             y: -8px;
-            width: 44px;
+            width: 20px;
             height: parent.height + 16px;
             group: group;
             key: "rate";
