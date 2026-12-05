@@ -1739,7 +1739,11 @@ export component AppWindow inherits Window {
     // 2-Deck: the mixer runs the full height of the decks and the room
     // under them (their effects or the grid editor). Zero when the FX bar
     // is hidden so the decks fill the full row without a gap at the bottom.
-    property <length> under-decks: !fx-bar-shown ? 0px : GridEditorUi.shown ? 100px : 72px;
+    // Uses primitives instead of fx-bar-shown to avoid a binding loop
+    // (deck-rows → deck-room → fx-short → fx-folded → fx-bar-shown → under-decks).
+    // fx-folded is never true in 2-Deck (layout == 0) because fx-short
+    // requires layout != 0, so the two expressions are equivalent there.
+    property <length> under-decks: !(fx-bar-visible || GridEditorUi.shown) || prep ? 0px : GridEditorUi.shown ? 100px : 72px;
     // At least as tall as the mixer panel drawn at its width (300 × 453).
     property <length> deck-rows: layout == 0 ? max(453px, LiteUi.deck-height + 1px + LiteUi.bar-height + 1px + under-decks)
         : lite ? lite-row + (PadsUi.visible ? 1px + LiteUi.bar-height : 0px)
