@@ -662,14 +662,12 @@ export global FilesUi {
     pure callback in-collection(row: int) -> bool;
     // The track at a row of the list is a file on disk.
     pure callback has-file(row: int) -> bool;
-    // Makes the mixed set at a row of the list into an MP3 for Mixcloud,
-    // its tracklist as chapters (File › Export › Mixcloud…).
-    callback export-mixcloud(row: int);
-    // Signs in to Mixcloud if need be and uploads the mixed set at a row,
-    // with its tracklist, as a private show.
-    callback upload-mixcloud(row: int);
     // Opens the mixed set at a row in the Mixed Set Editor.
     callback open-mixed-set(row: int);
+    // Makes the mixed set at a row of the list into an MP3 for Mixcloud.
+    callback export-mixcloud(row: int);
+    // Signs in to Mixcloud if need be and uploads the mixed set at a row.
+    callback upload-mixcloud(row: int);
     in property <bool> mixcloud-signed-in;
     callback mixcloud-sign-out();
     // What making it is doing, under the Mixed Sets folders.
@@ -1280,10 +1278,9 @@ export global StoreUi {
     // can't shows "Coming soon".
     in property <bool> streaming;
     in property <bool> stores;
-    // Whether a rail source is a streaming service: Spotify, TIDAL, Apple
-    // Music, SoundCloud, Mixcloud.
+    // No streaming services are built in; always false.
     pure public function stream(source: int) -> bool {
-        return source == 2 || source == 3 || source == 4 || source == 8 || source == 11;
+        return false;
     }
     // The text in the list's search box, so the app can fill it in.
     in-out property <string> search-text;
@@ -1295,13 +1292,12 @@ export global StoreUi {
     callback set-inbox-mode(mode: int);
     // "Find in stores" on a track's menu.
     callback find(row: int);
-    // The add-on source that downloads Spotify playlists and tracks
-    // ("Add to Downloads", "Download Track"), by name; empty when none is installed.
+    // An add-on source that downloads playlists and tracks, by name; empty when none.
     in property <string> downloads-to;
-    // A Spotify playlist in the tree, by its row: its page, or downloading it.
+    // A playlist in the tree, by its row: its page, or downloading it.
     callback open-playlist(index: int);
     callback download-playlist(index: int);
-    // The Spotify tracks in rows first to last.
+    // The tracks in rows first to last.
     callback download-tracks(first: int, last: int);
 }
 
@@ -1491,7 +1487,6 @@ component MatchMenu inherits PopupWindow {
     // How many rows the menu's actions take (the picked ones).
     in property <int> count: 1;
     // SoundCloud tracks and Mixcloud shows play on the service's own page.
-    property <string> plays-on: StoreUi.source == 8 ? "SoundCloud" : StoreUi.source == 11 ? "Mixcloud" : "";
     callback play();
     width: 320px;
     close-policy: close-on-click-outside;
@@ -1499,14 +1494,6 @@ component MatchMenu inherits PopupWindow {
     VerticalLayout {
         padding: 8px;
         spacing: 4px;
-        if plays-on != "": MenuLine {
-            text: "Play on " + plays-on;
-            clicked => {
-                root.close();
-                root.play();
-            }
-        }
-        if plays-on != "": MenuSeparator {}
         // Tracks the collection hasn't got: on the Wanted list, or (with a
         // download source installed) downloaded. A store's cart joins here
         // later.
@@ -2061,24 +2048,6 @@ component TrackMenu inherits PopupWindow {
                     root.close();
                 }
             }
-            if StoreUi.source == 10 && one: MenuLine {
-                icon: "link";
-                text: @tr("Upload to Mixcloud");
-                entered => { panel = 0; }
-                clicked => {
-                    FilesUi.upload-mixcloud(track-row);
-                    root.close();
-                }
-            }
-            if StoreUi.source == 10 && FilesUi.mixcloud-signed-in: MenuLine {
-                icon: "minus";
-                text: @tr("Sign Out of Mixcloud");
-                entered => { panel = 0; }
-                clicked => {
-                    FilesUi.mixcloud-sign-out();
-                    root.close();
-                }
-            }
             if StoreUi.source == 9: MenuLine {
                 icon: "play";
                 text: @tr("Play Album");
@@ -2218,15 +2187,6 @@ component TrackMenu inherits PopupWindow {
                 clicked => {
                     root.close();
                     root.change-match();
-                }
-            }
-            if StoreUi.source == 2 && StoreUi.downloads-to != "": MenuLine {
-                icon: "download";
-                text: count > 1 ? "Download " + count + " Tracks" : "Download Track";
-                entered => { panel = 0; }
-                clicked => {
-                    StoreUi.download-tracks(track-row, track-last);
-                    root.close();
                 }
             }
             if StoreUi.stores: MenuLine {
@@ -2480,51 +2440,24 @@ component SourceIcon inherits Rectangle {
     // with their colour.
     width: 30px;
     height: 30px;
-    border-radius: kind == 2 ? 15px : 7px;
-    clip: kind == 3 || kind == 4 || kind == 6 || kind == 8;
+    border-radius: 7px;
     background: kind == 0 ? transparent
         : kind == 1 ? Theme.f-b59aff1f
         : kind == 9 ? Theme.f-f3bd671f
         : kind == 10 ? Theme.f-ff686f1f
         : kind == 12 ? Theme.f-62d6cd1f
-        : kind == 11 ? Theme.f-314359
-        : kind == 2 ? transparent
-        : kind == 3 ? Theme.n-000000
-        : kind == 5 || kind == 6 ? transparent
         : kind == 7 ? Theme.n-000000
-        : kind == 8 ? Theme.f-ff5500
-        : @linear-gradient(180deg, Theme.f-fc5c7d 0%, Theme.f-fa2d48 100%);
-    border-width: kind == 3 || kind == 7 ? 1px : 0px;
+        : transparent;
+    border-width: kind == 7 ? 1px : 0px;
     border-color: Theme.border;
     // Collection: openDJ's own logo.
     if kind == 0: Image { width: 30px; height: 30px; source: @image-url("icons/opendj.svg"); }
     // Files: an open folder, in lilac.
     if kind == 1: Image { width: 22px; height: 22px; source: @image-url("icons/rail-files.svg"); }
-    // Spotify: its own logo, unaltered as its brand rules ask.
-    if kind == 2: Image { width: 30px; height: 30px; source: @image-url("icons/spotify.png"); }
-    // TIDAL: its own logo.
-    if kind == 3: Image { width: 30px; height: 30px; source: @image-url("icons/tidal.png"); }
-    // Apple Music: its own logo, cropped to the button.
-    if kind == 4: Image { width: 30px; height: 30px; source: @image-url("icons/applemusic.png"); }
-    // Bandcamp: its logo.
-    if kind == 5: Image { width: 30px; height: 30px; source: @image-url("icons/bandcamp.png"); }
-    // Beatport: its own logo.
-    if kind == 6: Image { width: 30px; height: 30px; source: @image-url("icons/beatport.png"); }
     // OneLibrary: its white logo on black.
     if kind == 7: Image { width: 22px; height: 22px; source: @image-url("icons/onelibrary.svg"); }
-    // SoundCloud: its own logo.
-    if kind == 8: Image { width: 30px; height: 30px; source: @image-url("icons/soundcloud.png"); }
     // Albums: a record, in amber.
     if kind == 9: Image { width: 22px; height: 22px; source: @image-url("icons/rail-albums.svg"); }
-    // Mixcloud: a cloud on its navy.
-    if kind == 11: Path {
-        width: 30px;
-        height: 30px;
-        viewbox-width: 30;
-        viewbox-height: 30;
-        fill: Theme.n-ffffff;
-        commands: "M 9.5 20 A 3.5 3.5 0 0 1 9.2 13 A 6 6 0 0 1 20.6 11.8 A 4.1 4.1 0 0 1 21 20 Z";
-    }
     // Mixed sets, where recordings go too: a record button, in red.
     if kind == 10: Image { width: 22px; height: 22px; source: @image-url("icons/rail-recordings.svg"); }
     // Jam: a grid of pads, in teal.

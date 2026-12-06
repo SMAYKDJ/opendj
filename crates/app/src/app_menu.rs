@@ -26,7 +26,6 @@ pub enum Action {
     ExportUsb,
     ExportSpotify,
     ExportRekordboxXml,
-    ExportMixcloud,
     ExportStemFiles,
     RecordMix,
     MiniPlayer,
@@ -95,7 +94,6 @@ impl Action {
         Action::ExportM3u,
         Action::ExportUsb,
         Action::ExportSpotify,
-        Action::ExportMixcloud,
         Action::ExportRekordboxXml,
         Action::ExportStemFiles,
         Action::RecordMix,
@@ -247,12 +245,6 @@ pub const MENUS: &[Menu] = &[
                     Entry::Item {
                         action: Action::ExportStemFiles,
                         title: "Stem Files…",
-                        key: None,
-                    },
-                    Entry::Separator,
-                    Entry::Item {
-                        action: Action::ExportMixcloud,
-                        title: "Mixcloud…",
                         key: None,
                     },
                 ],
@@ -620,7 +612,6 @@ pub fn run(app: &AppWindow, action: Action) {
             .global::<LibraryEdit>()
             .invoke_export_stem_files(app.get_current_folder()),
         // The mixed set picked in Recordings.
-        Action::ExportMixcloud => crate::export_mixcloud(app),
         // [Recording],toggle_recording, as the REC button and controllers.
         Action::MiniPlayer => app.invoke_mini_player(),
         Action::KaraokeScreen => {
@@ -649,13 +640,13 @@ pub fn run(app: &AppWindow, action: Action) {
             }
         }
         Action::UserGuide => {
-            crate::spotify::open_in_browser(USER_GUIDE);
+            crate::open_in_browser(USER_GUIDE);
         }
         Action::ReportProblem => {
-            crate::spotify::open_in_browser(&crate::diagnostics::bug_report_url());
+            crate::open_in_browser(&crate::diagnostics::bug_report_url());
         }
         Action::SuggestFeature => {
-            crate::spotify::open_in_browser(&crate::diagnostics::issue_url("feature_request.yml"));
+            crate::open_in_browser(&crate::diagnostics::issue_url("feature_request.yml"));
         }
         Action::ShowLogs => {
             if let Some(dir) = crate::diagnostics::logs_dir() {
@@ -773,7 +764,6 @@ pub fn set_exports(e: Exports) {
     set_item(Action::ExportM3u, None, e.m3u);
     set_item(Action::ExportUsb, None, e.usb);
     set_item(Action::ExportSpotify, None, e.spotify);
-    set_item(Action::ExportMixcloud, None, e.mixcloud);
     set_item(Action::ExportRekordboxXml, None, e.rekordbox);
     set_item(Action::ExportStemFiles, None, e.stems);
 }

@@ -63,7 +63,7 @@ mod rekordbox_xml;
 mod sets;
 mod side_tabs;
 mod sidelist;
-mod spotify_export;
+// mod spotify_export; // STREAMING REMOVED
 mod staging;
 mod stem_files;
 mod stream_play;
@@ -184,10 +184,8 @@ enum Contents {
     Lists,
 }
 
-/// Whether the streaming services that are built (Spotify, TIDAL) can be
-/// browsed.
-/// The others in the rail say "Coming soon".
-pub const STREAMING_ENABLED: bool = true;
+/// Streaming services removed.
+pub const STREAMING_ENABLED: bool = false;
 
 /// Whether the stores (Bandcamp, the other stores) and the purchase inbox
 /// can be used. While false, their source says "Coming soon".
@@ -201,16 +199,16 @@ const MATCH_CANDIDATES: usize = 8;
 pub const SOURCE_NAMES: [&str; 13] = [
     "Collection",
     "Files",
-    "Spotify",
-    "TIDAL",
-    "Apple Music",
-    "Bandcamp",
-    "Beatport",
+    "",
+    "",
+    "",
+    "",
+    "",
     "OneLibrary",
-    "SoundCloud",
+    "",
     "Albums",
     "Recordings",
-    "Mixcloud",
+    "",
     "Jam",
 ];
 
@@ -1418,13 +1416,8 @@ impl Browser {
                     source,
                     name,
                     id,
-                    service: match source {
-                        TIDAL => crate::tidal::start(),
-                        MIXCLOUD => crate::mixcloud::start(),
-                        SOUNDCLOUD => crate::soundcloud::start(),
-                        APPLE_MUSIC => crate::apple_music::start(),
-                        _ => Service::spotify(),
-                    },
+                    // STREAMING REMOVED: tidal/mixcloud/soundcloud/apple_music start calls removed
+                    service: Service::spotify(),
                     state: StreamState::default(),
                     user: String::new(),
                     status: String::new(),
@@ -1841,42 +1834,8 @@ impl Browser {
                 }
             }))
         });
-        let w = with.clone();
-        app.on_spotify_connect(move |id| {
-            let id = id.to_string();
-            w(Box::new(move |b| {
-                let Some(st) = b.shown_stream_mut() else {
-                    return;
-                };
-                st.status = format!("Opening {} in your browser…", st.name);
-                // SoundCloud's and Apple Music's forms send more after the
-                // client ID (or Team ID); only that stays in the box.
-                st.service.client_id = id.split_whitespace().next().unwrap_or_default().into();
-                st.service.send(Request::Connect(id.clone()));
-                b.show_stream();
-            }))
-        });
-        let w = with.clone();
-        app.on_spotify_disconnect(move || {
-            w(Box::new(|b| {
-                if let Some(st) = b.shown_stream_mut() {
-                    st.service.send(Request::Disconnect);
-                }
-            }))
-        });
-        // Sign out on Settings › Sources: the service named, shown or not.
-        let w = with.clone();
-        app.on_stream_sign_out(move |source| {
-            w(Box::new(move |b| {
-                if let Some(st) = b.streams.iter().find(|s| s.source == source) {
-                    st.service.send(Request::Disconnect);
-                }
-            }))
-        });
-        let w = with.clone();
-        app.on_spotify_copy(move || w(Box::new(|b| b.copy_stream_playlist())));
-        let w = with.clone();
-        app.on_spotify_refresh(move || w(Box::new(|b| b.refresh_stream())));
+        // STREAMING REMOVED: on_spotify_connect, on_spotify_disconnect, on_stream_sign_out,
+        // on_spotify_copy, on_spotify_refresh callbacks removed.
         {
             let ui = app.global::<StreamMatch>();
             let w = with.clone();
@@ -2316,7 +2275,7 @@ impl Browser {
         Self::install_albums(&edit, &with);
         Self::install_album_covers(&app.global::<crate::AlbumsUi>(), &with);
         Self::install_usb_export(app, &edit, &with);
-        Self::install_spotify_export(&edit, &with);
+        // Self::install_spotify_export(&edit, &with); // STREAMING REMOVED
         Self::install_playlist_files(&edit, &with);
         Self::install_stem_files(&edit, &with);
         Self::install_rekordbox_xml(&edit, &with);
@@ -3249,13 +3208,8 @@ impl Browser {
 
     /// Shows the shown service's sign-in, name and status in the sidebar.
     fn show_stream(&self) {
-        let (Some(app), Some(st)) = (self.app.upgrade(), self.shown_stream()) else {
-            return;
-        };
-        app.set_spotify_connected(st.state.connected);
-        app.set_spotify_user(st.user.as_str().into());
-        app.set_spotify_status(st.status.as_str().into());
-        app.set_spotify_client_id(st.service.client_id.as_str().into());
+        // STREAMING REMOVED: set_spotify_connected/user/status/client_id calls removed
+        let _ = (self.app.upgrade(), self.shown_stream());
     }
 
     /// The streaming playlist selected in the tree, if a service is shown.

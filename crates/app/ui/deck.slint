@@ -3801,6 +3801,8 @@ component JogSection inherits VerticalLayout {
             spin: spin;
             width: min(parent.width, parent.height);
             height: self.width;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
         }
         // Vinyl and Slip are in the jog's right-click panel; while Slip is
         // on, its word stays in the corner (blinking while the track is held

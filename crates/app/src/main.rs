@@ -25,7 +25,7 @@ use opendj_engine::{
     AVAILABLE_EFFECTS, COLOR_FX, EFFECTS_PER_UNIT, NUM_DECKS, WAVEFORM_RATE,
 };
 use opendj_library::Library;
-use opendj_plugins::source::{QueryKind, SourceQuery};
+
 use opendj_waveform::{
     steady_grid, wgpu, Extras, Frame, GpuTrack, GridSection, Mode, Palette, PhraseKind, TempoLabel,
     WaveformRenderer, WaveformView, GRID_SECTIONS, MAX_TEMPOS,
@@ -39,7 +39,6 @@ mod analysis_queue;
 mod apc_pads;
 mod app_menu;
 mod appearance;
-mod apple_music;
 mod art;
 mod audio_plugins;
 mod automix;
@@ -115,8 +114,9 @@ mod single_instance;
 mod sleep_timer;
 mod smooth;
 mod sound_scan;
-mod soundcloud;
+mod apple_music;
 mod sources;
+mod soundcloud;
 mod spotify;
 mod stem_levels;
 mod step_lanes;
@@ -1077,86 +1077,6 @@ fn run(graphics: Rc<graphics::Choice>) -> Result<(), Box<dyn std::error::Error>>
     }
     let sources = sources::Sources::install(&app, library_path.clone());
     browser.borrow_mut().play_sites = sources.borrow().playing_sites();
-    // An add-on that browses TIDAL's catalog signs in for the TIDAL source,
-    // so one sign-in lists, searches and plays.
-    if let Some(catalog) = sources.borrow().catalog("tidal") {
-        browser.borrow_mut().use_catalog("tidal", catalog);
-    }
-    {
-        // Spotify's "Open in Browser" and "Add to Downloads", the latter
-        // when an add-on source searches Spotify links.
-        const SPOTIFY_SITE: &str = "open.spotify.com";
-        let ui = app.global::<StoreUi>();
-        let to = sources
-            .borrow()
-            .takes_links(SPOTIFY_SITE)
-            .unwrap_or_default();
-        ui.set_downloads_to(to.into());
-        let b = browser.clone();
-        ui.on_open_playlist(move |i| {
-            if let Some(link) = b.borrow().spotify_playlist_link(i as usize) {
-                spotify::open_in_browser(&link);
-            }
-        });
-        // "Download Track": a track search for each.
-        let queue_tracks = {
-            let (b, s) = (browser.clone(), sources.clone());
-            move |tracks: Vec<String>| {
-                let n = tracks.len();
-                for text in tracks {
-                    s.borrow_mut().add_download(
-                        SPOTIFY_SITE,
-                        SourceQuery {
-                            text,
-                            kind: QueryKind::Track,
-                            ..Default::default()
-                        },
-                    );
-                }
-                if n > 0 {
-                    let what = if n == 1 {
-                        "the track".to_string()
-                    } else {
-                        format!("{n} tracks")
-                    };
-                    b.borrow_mut()
-                        .wanted_note(format!("Downloading {what} in {to}."));
-                }
-            }
-        };
-        let queue = Rc::new(queue_tracks);
-        let (b, s, q) = (browser.clone(), sources.clone(), queue.clone());
-        ui.on_download_playlist(move |i| {
-            let names = b.borrow_mut().list_download_names(i as usize);
-            if names.is_empty() {
-                return;
-            }
-            // A playlist search with the songs openDJ read, so the source
-            // needs no Spotify sign-in of its own, and downloads go into a
-            // folder named after the list.
-            let Some(name) = b.borrow().list_name(i as usize) else {
-                return q(names);
-            };
-            s.borrow_mut().add_download(
-                SPOTIFY_SITE,
-                SourceQuery {
-                    text: name,
-                    kind: QueryKind::Playlist,
-                    songs: names,
-                    ..Default::default()
-                },
-            );
-            b.borrow_mut()
-                .wanted_note(format!("Downloading the playlist in {to}."));
-        });
-        let (b, q) = (browser.clone(), queue.clone());
-        ui.on_download_tracks(move |first, last| {
-            let names = b
-                .borrow()
-                .download_names(first.max(0) as usize, last.max(0) as usize);
-            q(names);
-        });
-    }
     let sampler = sampler::Sampler::install(&app, engine.clone(), browser.clone(), &registry);
     let automix = Rc::new(RefCell::new(automix::AutoMix::new(&registry)));
     {
@@ -1735,9 +1655,9 @@ fn run(graphics: Rc<graphics::Choice>) -> Result<(), Box<dyn std::error::Error>>
                 return;
             };
             if let Some(package) = &release.package {
-                spotify::open_in_browser(&package.url);
+                open_in_browser(&package.url);
             } else if release.asset.is_none() {
-                spotify::open_in_browser(&release.url);
+                open_in_browser(&release.url);
             } else if installing.borrow().is_none() {
                 if let Some(app) = weak.upgrade() {
                     app.set_update_status("Starting…".into());
@@ -3827,12 +3747,16 @@ fn loop_label(beats: f64) -> SharedString {
     .into()
 }
 
-/// File › Export › Mixcloud…: makes the mixed set picked in the list into a
-/// Mixcloud MP3 with its tracklist (see `browser::mix_export`). Says so if
-/// no mixed set is picked. For any menu that offers it.
-pub(crate) fn export_mixcloud(app: &AppWindow) {
-    app.global::<FilesUi>()
-        .invoke_export_mixcloud(app.get_current_track());
+/// Opens `url` in the system's default web browser.
+pub(crate) fn open_in_browser(url: &str) -> bool {
+    if cfg!(windows) {
+        return std::process::Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", url])
+            .spawn()
+            .is_ok();
+    }
+    let opener = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+    std::process::Command::new(opener).arg(url).spawn().is_ok()
 }
 
 /// Path commands for the instrument's scope in a 128 by 32 box: its
