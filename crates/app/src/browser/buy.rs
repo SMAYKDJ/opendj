@@ -360,7 +360,7 @@ pub(super) fn open_page(url: &str) {
     } else {
         None
     };
-    crate::spotify::open_in_browser(app_link.as_deref().unwrap_or(url));
+    crate::track_meta::open_in_browser(app_link.as_deref().unwrap_or(url));
 }
 
 #[cfg(test)]

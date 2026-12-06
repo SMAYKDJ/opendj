@@ -86,7 +86,7 @@ const UPDATE_CHECK: &str = "update_check";
 const USER_GUIDE: &str = "https://opendj.app/docs";
 
 impl Action {
-    const ALL: [Action; 36] = [
+    const ALL: [Action; 35] = [
         Action::Settings,
         Action::Quit,
         Action::Undo,

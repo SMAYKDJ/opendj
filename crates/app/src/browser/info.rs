@@ -962,7 +962,7 @@ impl Browser {
             })
         });
         ui.on_open_link(|url| {
-            crate::spotify::open_in_browser(&url);
+            crate::track_meta::open_in_browser(&url);
         });
         let w = with.clone();
         ui.on_suggest(move |id, typed| w(&|b| b.suggest_names(&id, &typed)));

@@ -15,7 +15,7 @@ use opendj_engine::scan::read_track;
 
 use super::{open_in_browser, Browser, NUM_DECKS};
 use crate::sources::{FetchState, PlayUpdate, StreamPlay};
-use crate::spotify::StreamTrack;
+use crate::track_meta::StreamTrack;
 
 /// How long a failed fetch stays on its deck.
 const FAILED_SHOWN: Duration = Duration::from_secs(8);

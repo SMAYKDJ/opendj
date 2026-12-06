@@ -232,7 +232,7 @@ pub fn sign_in() {
                 return done("Last.fm didn't start the sign-in.".into());
             }
             set_status("Allow openDJ in the browser, then come back here.".into());
-            crate::spotify::open_in_browser(&format!(
+            crate::track_meta::open_in_browser(&format!(
                 "{AUTH}?api_key={}&token={token}",
                 account.key
             ));

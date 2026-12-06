@@ -5,7 +5,7 @@
 use opendj_library::ListEntry;
 
 use super::{Browser, Contents};
-use crate::spotify::{self, Request, Wanted};
+use crate::track_meta::{self as spotify, Request, Wanted};
 use crate::LibraryEdit;
 
 impl Browser {

@@ -249,7 +249,7 @@ impl Browser {
                     let st = self.shown_stream_mut()?;
                     if st.state.loading.insert(key.clone()) {
                         st.service
-                            .send(crate::spotify::Request::Tracks(key.clone()));
+                            .send(crate::track_meta::Request::Tracks(key.clone()));
                     }
                     if want_later {
                         st.wanted_later.insert(key);
@@ -445,7 +445,7 @@ impl Browser {
             if st.state.playlists.iter().any(|p| p.key == key)
                 && st.state.loading.insert(key.clone())
             {
-                st.service.send(crate::spotify::Request::Tracks(key));
+                st.service.send(crate::track_meta::Request::Tracks(key));
             }
         }
     }
@@ -488,7 +488,7 @@ impl Browser {
         } else {
             let st = &mut self.streams[stream];
             if st.state.loading.insert(key.clone()) {
-                st.service.send(crate::spotify::Request::Tracks(key));
+                st.service.send(crate::track_meta::Request::Tracks(key));
             }
             self.wanted_note("Adding its tracks to Wanted once it loads…".into());
         }
@@ -531,7 +531,7 @@ impl Browser {
     /// "Open Page" on a row of the Wanted list.
     fn open_wanted(&mut self, row: usize) {
         if let Some(StoreRow::Wanted(w)) = self.store.rows.get(row) {
-            crate::spotify::open_in_browser(&w.page_url);
+            crate::track_meta::open_in_browser(&w.page_url);
         }
     }
 }

@@ -12,7 +12,7 @@ use opendj_library::ListEntry;
 
 use super::columns::InList;
 use super::{Browser, Contents, Manual};
-use crate::spotify::{Request, StreamTrack};
+use crate::track_meta::{Request, StreamTrack};
 
 /// An entry of the imported list shown: a collection track (an index into
 /// `library`) or a streamed track (an index into [`Placeholders::tracks`]).

@@ -499,7 +499,7 @@ impl Tour {
                 }
             }
             Some((_, Action::Open(url))) => {
-                crate::spotify::open_in_browser(url);
+                crate::track_meta::open_in_browser(url);
             }
             None => {}
         }

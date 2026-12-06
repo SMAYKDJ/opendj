@@ -72,56 +72,7 @@ impl Prefs {
         // Everything else in one section: the streaming services, the DJ's
         // own servers, free music (the stores come later) and add-ons.
         items.push(item("", HEADING, "EXTERNAL", ""));
-        if crate::browser::STREAMING_ENABLED {
-            for &(source, name, id) in crate::browser::STREAMS.iter() {
-                let signed_in = crate::spotify::Saved::load(&format!("{id}.json"))
-                    .is_some_and(|s| !s.refresh_token.is_empty());
-                let addon = self.behind_services.contains(&id);
-                let (status, detail) = if addon {
-                    (1, "Through its add-on".to_string())
-                } else if signed_in {
-                    (1, "Signed in".to_string())
-                } else {
-                    (0, "Not signed in".to_string())
-                };
-                items.push(row(source, name, status, &detail, fold(source)));
-                if open(source) && addon {
-                    items.push(item(
-                        "",
-                        NOTE,
-                        "",
-                        &format!(
-                            "An add-on signs in to {name} for you: sign in from {name} in \
-                             the rail. Your playlists and search show there, and a \
-                             double-click, a drag onto a deck or Download fetches a track \
-                             into your Inbox."
-                        ),
-                    ));
-                } else if open(source) {
-                    items.push(item(
-                        "",
-                        NOTE,
-                        "",
-                        &format!(
-                            "Sign in from {name} in the rail. Its playlists show there, and \
-                             tracks also in your collection can be played. {name} is browse \
-                             only: nothing downloads and nothing is cached."
-                        ),
-                    ));
-                    if signed_in {
-                        items.push(PrefItem {
-                            action: "Sign out".into(),
-                            ..item(
-                                &format!("stream_sign_out:{source}"),
-                                BUTTON,
-                                &format!("Sign out of {name}"),
-                                "Your playlists there are forgotten here until you sign in again.",
-                            )
-                        });
-                    }
-                }
-            }
-        }
+        // Streaming services removed — STREAMS is empty.
 
         // Plugin sources, by kind: the DJ's own servers, built-in sources,
         // then add-ons.

@@ -14,7 +14,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use super::{searches, Browser, SEARCH_PAUSE};
 use crate::sources::Catalog;
-use crate::spotify::{self, Hit, Hits, Request, StreamTrack};
+use crate::track_meta::{self as spotify, Hit, Hits, Request, StreamTrack};
 use crate::{AppWindow, CatalogRow, CatalogSearch, StoreUi};
 
 /// How big a result's picture is fetched, in pixels (shown at 34).

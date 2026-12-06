@@ -3742,7 +3742,7 @@ impl Prefs {
             "now_playing_open" => {
                 let url = crate::now_playing::status();
                 if url.starts_with("http") {
-                    crate::spotify::open_in_browser(&url);
+                    crate::track_meta::open_in_browser(&url);
                 }
             }
             "show_recordings" => {
@@ -3759,10 +3759,10 @@ impl Prefs {
                     "Updating… new tracks appear in your collection as they are found.".into();
             }
             "report_bug" => {
-                crate::spotify::open_in_browser(&crate::diagnostics::issue_url("bug_report.yml"));
+                crate::track_meta::open_in_browser(&crate::diagnostics::issue_url("bug_report.yml"));
             }
             "suggest_feature" => {
-                crate::spotify::open_in_browser(&crate::diagnostics::issue_url(
+                crate::track_meta::open_in_browser(&crate::diagnostics::issue_url(
                     "feature_request.yml",
                 ));
             }

@@ -14,7 +14,7 @@ use std::sync::{Mutex, OnceLock};
 
 use serde_json::{json, Value};
 
-use crate::spotify::{Playlist, StreamTrack};
+use crate::track_meta::{Playlist, StreamTrack};
 
 /// Bumped when what is kept changes shape; older files are ignored.
 const FORMAT: u64 = 2;

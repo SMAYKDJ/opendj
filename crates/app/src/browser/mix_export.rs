@@ -1,8 +1,6 @@
 //! Mixed sets: recordings join the Mixed Sets source as soon as they stop;
 //! File › Export › Mixcloud… turns one into a 320 kbps MP3 whose ID3 tag
-//! carries the tracklist as chapters, with a `.tracklist.txt` beside it;
-//! "Upload to Mixcloud" signs in to the DJ's Mixcloud account (see
-//! [`crate::mixcloud_upload`]) and sends that MP3 with its tracklist.
+//! carries the tracklist as chapters, with a `.tracklist.txt` beside it.
 //!
 //! The tracklist comes from the `.cue` sheet the recorder writes next to
 //! the recording (each track from when it became audible). Recordings
@@ -18,8 +16,6 @@ use opendj_engine::scan::read_track;
 use slint::ComponentHandle;
 
 use super::{file_path, Browser, MIXED_SETS};
-use crate::mixcloud_upload::{self, UploadError};
-use crate::spotify::open_in_browser;
 use crate::{files, AppWindow, FilesUi};
 
 /// What the export thread says.
@@ -27,18 +23,9 @@ pub(super) enum Progress {
     Status(String),
     /// The MP3 is made.
     Made(PathBuf),
-    /// The show is on Mixcloud, at this address.
-    Uploaded(String),
     /// Signed in, or the sign-in turned out to be revoked.
     SignedIn(bool),
     Failed(String),
-}
-
-/// What to do with a mixed set.
-#[derive(Clone, Copy, PartialEq)]
-pub(super) enum Job {
-    Export,
-    Upload,
 }
 
 impl Browser {
@@ -46,21 +33,9 @@ impl Browser {
         ui: &FilesUi,
         with: &(impl Fn(&dyn Fn(&mut Browser)) + Clone + 'static),
     ) {
-        ui.set_mixcloud_signed_in(mixcloud_upload::signed_in());
         let w = with.clone();
-        ui.on_export_mixcloud(move |row| w(&|b| b.mix_job(row as usize, Job::Export)));
-        let w = with.clone();
-        ui.on_upload_mixcloud(move |row| w(&|b| b.mix_job(row as usize, Job::Upload)));
-        let w = with.clone();
-        ui.on_mixcloud_sign_out(move || {
-            w(&|b| {
-                mixcloud_upload::forget_token();
-                if let Some(app) = b.app.upgrade() {
-                    app.global::<FilesUi>().set_mixcloud_signed_in(false);
-                }
-                b.set_mix_status("Signed out of Mixcloud.");
-            })
-        });
+        ui.on_export_mixcloud(move |row| w(&|b| b.mix_job(row as usize)));
+
     }
 
     /// Adds the files of a recording that just stopped to the library, so
@@ -105,7 +80,7 @@ impl Browser {
         self.mixed_set_status(text);
     }
 
-    fn mix_job(&mut self, row: usize, job: Job) {
+    fn mix_job(&mut self, row: usize) {
         if self.mix_export.is_some() {
             return;
         }
@@ -125,21 +100,17 @@ impl Browser {
         }) else {
             return;
         };
-        self.mix_job_at(path, title, artist, job);
+        self.mix_job_at(path, title, artist);
     }
 
     /// Makes the recording at `path` into a Mixcloud MP3, or uploads it.
-    pub(super) fn mix_job_at(&mut self, path: PathBuf, title: String, artist: String, job: Job) {
+    pub(super) fn mix_job_at(&mut self, path: PathBuf, title: String, artist: String) {
         if self.mix_export.is_some() {
             return;
         }
         let (tx, rx) = channel();
         self.mix_export = Some(rx);
-        self.set_mix_status(match job {
-            Job::Export => "Making the Mixcloud MP3…",
-            Job::Upload if !mixcloud_upload::signed_in() => "Sign in to Mixcloud in your browser…",
-            Job::Upload => "Getting ready to upload…",
-        });
+        self.set_mix_status("Making the Mixcloud MP3…");
         std::thread::Builder::new()
             .name("mixcloud".into())
             .spawn(move || {
@@ -147,14 +118,11 @@ impl Browser {
                     let _ = tx.send(p);
                 };
                 let status = |s: String| send(Progress::Status(s));
-                match job {
-                    Job::Export => match export(&path, &title, &artist, &status) {
-                        Ok((mp3, _)) => send(Progress::Made(mp3)),
-                        Err(e) => send(Progress::Failed(format!(
-                            "Couldn't make the Mixcloud MP3: {e}"
-                        ))),
-                    },
-                    Job::Upload => upload(&path, &title, &artist, &send),
+                match export(&path, &title, &artist, &status) {
+                    Ok((mp3, _)) => send(Progress::Made(mp3)),
+                    Err(e) => send(Progress::Failed(format!(
+                        "Couldn't make the Mixcloud MP3: {e}"
+                    ))),
                 }
             })
             .expect("spawn mixcloud thread");
@@ -182,7 +150,6 @@ impl Browser {
                     self.mixed_set_status(&s);
                     ui.set_mix_status(s.into());
                 }
-                Progress::SignedIn(on) => ui.set_mixcloud_signed_in(on),
                 Progress::Made(mp3) => {
                     let name = mp3.file_name().unwrap_or_default().to_string_lossy();
                     let made = format!("Made {name}, with its tracklist.");
@@ -191,13 +158,7 @@ impl Browser {
                     files::reveal(&mp3);
                     self.add_recordings(&[mp3]);
                 }
-                Progress::Uploaded(url) => {
-                    ui.set_mix_status(
-                        "On Mixcloud, private for now: name it, add tags and a cover, then publish."
-                            .into(),
-                    );
-                    open_in_browser(&url);
-                }
+                Progress::SignedIn(_) => {}
                 Progress::Failed(e) => {
                     self.mixed_set_status(&e);
                     ui.set_mix_status(e.into());
@@ -210,77 +171,6 @@ impl Browser {
     }
 }
 
-/// Signs in if need be, makes the MP3 if it isn't there, and uploads it as
-/// a private show with the tracklist as its sections and description.
-fn upload(path: &Path, title: &str, artist: &str, send: &dyn Fn(Progress)) {
-    let status = |s: String| send(Progress::Status(s));
-    let mut token = match mixcloud_upload::saved_token() {
-        Some(t) => {
-            send(Progress::SignedIn(true));
-            t
-        }
-        None => match mixcloud_upload::sign_in() {
-            Ok(t) => {
-                send(Progress::SignedIn(true));
-                t
-            }
-            Err(e) => return send(Progress::Failed(e)),
-        },
-    };
-    let made = existing_mp3(path).map_or_else(
-        || export(path, title, artist, &status),
-        |mp3| tracklist(path).map(|t| (mp3, t.sections)),
-    );
-    let (mp3, sections) = match made {
-        Ok(m) => m,
-        Err(e) => {
-            return send(Progress::Failed(format!(
-                "Couldn't make the Mixcloud MP3: {e}"
-            )))
-        }
-    };
-    let show = Show {
-        name: show_name(path, title),
-        description: mixcloud::tracklist_text(&sections),
-        tags: Vec::new(),
-        unlisted: true,
-        sections,
-    };
-    // A revoked sign-in gets one more go.
-    for attempt in 0..2 {
-        let mut last = -1i64;
-        let result = mixcloud_upload::upload(&token, &show, &mp3, |share| {
-            let pct = (share * 100.0).min(99.0) as i64;
-            if pct != last {
-                last = pct;
-                status(format!("Uploading to Mixcloud… {pct}%"));
-            }
-        });
-        match result {
-            Ok(url) => return send(Progress::Uploaded(url)),
-            Err(UploadError::SignedOut) if attempt == 0 => {
-                mixcloud_upload::forget_token();
-                send(Progress::SignedIn(false));
-                status("Mixcloud signed you out. Sign in again in your browser…".into());
-                match mixcloud_upload::sign_in() {
-                    Ok(t) => {
-                        send(Progress::SignedIn(true));
-                        token = t;
-                    }
-                    Err(e) => return send(Progress::Failed(e)),
-                }
-            }
-            Err(UploadError::SignedOut) => {
-                return send(Progress::Failed(
-                    "Mixcloud didn't accept the sign-in.".into(),
-                ))
-            }
-            Err(UploadError::Other(e)) => {
-                return send(Progress::Failed(format!("Mixcloud upload failed: {e}")))
-            }
-        }
-    }
-}
 
 /// `dir/name` without its extension and a " (part N)" ending: the name
 /// the recorder's `.cue` and `.tracklist.txt` share.

@@ -1256,7 +1256,7 @@ impl Browser {
             if edited && source == o.audio {
                 self.mixed_set_status("Save the edited mix first to export it with your fixes; making the MP3 from the recording as it is…");
             }
-            self.mix_job_at(source, title, artist, super::mix_export::Job::Export);
+            self.mix_job_at(source, title, artist);
             return;
         }
         if chapters.is_empty() {

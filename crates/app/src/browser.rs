@@ -5,7 +5,7 @@
 //! library when there is none. The DJ's lists and folders, ratings,
 //! colors and play history are kept in the library database. With the Spotify source
 //! the tree lists the user's Spotify playlists, and their tracks play when the
-//! collection has them (see [`crate::spotify`]).
+//! collection has them (see [`crate::track_meta`]).
 
 use std::cell::{OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -86,7 +86,7 @@ use crate::cover_scan::CoverScan;
 use crate::files::{self, Found, Place};
 use crate::inbox::Inbox;
 use crate::settings::show_key;
-use crate::spotify::{self, open_in_browser, Event, Request, Service, StreamTrack};
+use crate::track_meta::{self as spotify, open_in_browser, Event, Request, Service, StreamTrack};
 use crate::stores::{self, Stores};
 use crate::tree_navigation::{self, Action, Direction, Row};
 use crate::waves::Waves;
@@ -238,13 +238,7 @@ fn default_hidden_sources() -> Vec<String> {
         .iter()
         .map(|n| n.to_string())
         .collect();
-    for &(_, name, id) in STREAMS.iter() {
-        let signed_in = crate::spotify::Saved::load(&format!("{id}.json"))
-            .is_some_and(|s| !s.refresh_token.is_empty());
-        if !signed_in && id != "spotify" {
-            hidden.push(name.to_string());
-        }
-    }
+    // STREAMS is empty; no streaming services to check.
     for (plugin, info) in crate::sources::source_plugins() {
         let config = crate::settings::plugin_config(plugin.manifest().id);
         if crate::sources::needs_setup(&plugin.settings(), &config) {
@@ -839,13 +833,7 @@ struct FilesState {
 /// The rail sources that are streaming services: their source, name, and
 /// id, which names how matches set by hand are saved for them and the file
 /// their sign-in is kept in (`<id>.json` in the config folder).
-pub(crate) const STREAMS: [(i32, &str, &str); 5] = [
-    (SPOTIFY, "Spotify", "spotify"),
-    (TIDAL, "TIDAL", "tidal"),
-    (APPLE_MUSIC, "Apple Music", "applemusic"),
-    (SOUNDCLOUD, "SoundCloud", "soundcloud"),
-    (MIXCLOUD, "Mixcloud", "mixcloud"),
-];
+pub(crate) const STREAMS: [(i32, &str, &str); 0] = [];
 
 /// Whether the service with this id searches its catalog from the search
 /// box (see [`spotify::SEARCH`]).
@@ -6443,6 +6431,46 @@ impl Browser {
     fn set_close_matches(&self, close: bool) {
         if let Some(app) = self.app.upgrade() {
             app.global::<LibraryEdit>().set_close_matches(close);
+        }
+    }
+
+    pub(super) fn exported(&mut self, list: i64, url: &str, added: usize, missing: &[String]) {
+        let mut text = format!("On Spotify: {added} tracks, in order");
+        if !missing.is_empty() {
+            let names: Vec<&str> = missing.iter().take(3).map(String::as_str).collect();
+            let more = missing.len().saturating_sub(names.len());
+            text = format!(
+                "{text}. Not on Spotify ({}): {}{}",
+                missing.len(),
+                names.join(", "),
+                if more > 0 {
+                    format!(" and {more} more")
+                } else {
+                    String::new()
+                }
+            );
+            eprintln!("Not found on Spotify: {}", missing.join("; "));
+        }
+        spotify::open_in_browser(url);
+        self.export_status(list, text);
+    }
+
+    pub(super) fn export_status(&mut self, list: i64, text: String) {
+        self.export_status = Some((list, text));
+        if self.current_list() == Some(list) {
+            self.refresh_rows();
+        }
+    }
+
+    pub(super) fn export_note(&self) -> Option<&str> {
+        let (list, text) = self.export_status.as_ref()?;
+        (self.current_list() == Some(*list)).then_some(text.as_str())
+    }
+
+    fn current_list(&self) -> Option<i64> {
+        match self.nodes.get(self.current_node)?.contents {
+            Contents::Playlist(id) => Some(id),
+            _ => None,
         }
     }
 
