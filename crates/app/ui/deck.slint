@@ -270,14 +270,20 @@ export component Jog inherits Rectangle {
         MoveTo { x: 50 + 40 * sin(spin); y: 50 - 40 * cos(spin); }
         LineTo { x: 50 + 49 * sin(spin); y: 50 - 49 * cos(spin); }
     }
-    Image {
-        source: @image-url("panel/jog.png");
+    Rectangle {
         width: parent.width * 0.74;
         height: self.width;
-        image-fit: contain;
+        border-radius: self.width / 2;
+        clip: true;
         drop-shadow-blur: 8px;
         drop-shadow-offset-y: 2px;
         drop-shadow-color: Theme.s-000000b0;
+        Image {
+            source: @image-url("panel/jog.png");
+            width: parent.width;
+            height: parent.height;
+            image-fit: contain;
+        }
     }
     // The small jogs carry the openDJ mark in light grey instead of text.
     if plain: Image {
