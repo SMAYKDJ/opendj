@@ -270,11 +270,11 @@ export component Jog inherits Rectangle {
         MoveTo { x: 50 + 40 * sin(spin); y: 50 - 40 * cos(spin); }
         LineTo { x: 50 + 49 * sin(spin); y: 50 - 49 * cos(spin); }
     }
-    Rectangle {
+    Image {
+        source: @image-url("panel/jog.png");
         width: parent.width * 0.74;
         height: self.width;
-        border-radius: self.width / 2;
-        background: @radial-gradient(circle, Theme.knob-matte-lo 0%, Theme.n-1c1c1e 100%);
+        image-fit: contain;
         drop-shadow-blur: 8px;
         drop-shadow-offset-y: 2px;
         drop-shadow-color: Theme.s-000000b0;
