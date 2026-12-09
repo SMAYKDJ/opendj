@@ -10,9 +10,10 @@ import { ListRow, PillCaret, SectionTitle, TitledList } from "pills.slint";
 import { MapMark } from "mapmark.slint";
 
 // Whether the bar shows, and the deck it was opened from (the one side
-// 4-Deck shows).
+// 4-Deck shows). It opens shown, under the decks as in the new look; Hide
+// Editor (or its key) swaps it for the FX bar.
 export global GridEditorUi {
-    in-out property <bool> shown;
+    in-out property <bool> shown: true;
     in-out property <string> group: "[Channel1]";
 }
 
