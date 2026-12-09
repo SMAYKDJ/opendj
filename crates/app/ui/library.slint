@@ -2854,12 +2854,12 @@ component BrowseMapPads inherits Rectangle {
 }
 
 component SourceRail inherits Rectangle {
-    // The column the browse knob moves in: a lilac bar along its top.
-    if BrowserFocus.pane == BrowserPane.sources: Rectangle {
+    // The standard divider along its top.
+    Rectangle {
         x: 0; y: 0; z: 100;
         width: parent.width;
-        height: 3px;
-        background: Theme.accent;
+        height: 1px;
+        background: Theme.border;
     }
     property <int> navigation-request: BrowserFocus.request;
     changed navigation-request => { focus-pending = true; }
@@ -3238,12 +3238,12 @@ component Padlock inherits Rectangle {
 }
 
 component FolderTree inherits Rectangle {
-    // The column the browse knob moves in: a lilac bar along its top.
-    if BrowserFocus.pane == BrowserPane.folders: Rectangle {
+    // The standard divider along its top.
+    Rectangle {
         x: 0; y: 0; z: 100;
         width: parent.width;
-        height: 3px;
-        background: Theme.accent;
+        height: 1px;
+        background: Theme.border;
     }
     property <int> navigation-request: BrowserFocus.request;
     changed navigation-request => { focus-pending = true; }
@@ -5464,12 +5464,12 @@ component NoteButton inherits Rectangle {
 }
 
 component TrackList inherits Rectangle {
-    // The column the browse knob moves in: a lilac bar along its top.
-    if BrowserFocus.pane == BrowserPane.content: Rectangle {
+    // The standard divider along its top.
+    Rectangle {
         x: 0; y: 0; z: 100;
         width: parent.width;
-        height: 3px;
-        background: Theme.accent;
+        height: 1px;
+        background: Theme.border;
     }
     property <int> navigation-request: BrowserFocus.request;
     changed navigation-request => { focus-pending = true; }
@@ -5808,9 +5808,14 @@ component TrackList inherits Rectangle {
         // room), Save and Filter on the right.
         search-row := Rectangle {
             height: 32px;
-            property <length> search-w: clamp(self.width * 0.4, 240px, 520px);
+            // Narrower when the left side needs the room, so the search never
+            // runs under the buttons on the right.
+            property <length> search-w: clamp(min(self.width * 0.4, self.width - left-need - buttons.preferred-width - 20px), 160px, 520px);
             property <length> centred: LibraryEdit.window-width / 2 - self.absolute-position.x - search-w / 2;
-            property <length> search-x: max(0px, min(centred, self.width - buttons.preferred-width - 10px - search-w));
+            // Never over the list's name, count and Combinam on the left:
+            // centred when there's room, moved right when there isn't.
+            property <length> left-need: left-row.preferred-width + 10px;
+            property <length> search-x: max(left-need, min(centred, self.width - buttons.preferred-width - 10px - search-w));
             // Clipped, so on a narrow panel nothing runs in under the
             // search box.
             Rectangle {
@@ -5818,7 +5823,7 @@ component TrackList inherits Rectangle {
                 width: max(0px, search-x - 10px);
                 height: parent.height;
                 clip: true;
-                HorizontalLayout {
+                left-row := HorizontalLayout {
                     width: parent.width;
                     height: parent.height;
                     spacing: 10px;
@@ -5873,7 +5878,7 @@ component TrackList inherits Rectangle {
                         sg-row := HorizontalLayout {
                             padding-left: 10px; padding-right: 10px;
                             Text {
-                                text: LibraryEdit.suggesting ? "✓ Combinam com o que toca" : "Combinam com o que toca";
+                                text: LibraryEdit.suggesting ? "✓ Combinam" : "Combinam";
                                 color: Theme.lilac-text; font-size: 12px; font-weight: 600;
                                 vertical-alignment: center;
                             }
