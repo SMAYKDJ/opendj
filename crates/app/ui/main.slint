@@ -2478,6 +2478,7 @@ export component AppWindow inherits Window {
                         }
                     }
                     if !external-mixer: PanelMixer {
+                        panel-h: deck-only-height-2d;
                         browse => {
                             library-expanded = false;
                             BrowserFocus.focus(BrowserPane.content);
