@@ -537,144 +537,6 @@ component LightKey inherits Rectangle {
     MapMark { key: root.map-key; }
 }
 
-// Beat Divide strip: 5 botões circulares estilo CDJ (anel laranja, label
-// no centro), linha vertical de conexão entre eles, título "BEAT DIVIDE"
-// no topo e "SLIP LOOP" retangular na base.
-// Mapeia beatloop_SIZE_activate; SLIP LOOP = slip_enabled.
-component BeatDivideStrip inherits Rectangle {
-    in property <string> group;
-    in property <color> accent: #c87820;
-
-    property <[string]> labels: ["3/4", "1/3", "1/2", "1/4", "1/8"];
-    property <[string]> loop-keys: [
-        "beatloop_0.75_activate",
-        "beatloop_0.333_activate",
-        "beatloop_0.5_activate",
-        "beatloop_0.25_activate",
-        "beatloop_0.125_activate",
-    ];
-    property <int> slip-index: Controls.resolve(group, "slip_enabled");
-    property <bool> slip-on: Controls.value(slip-index, Controls.tick) > 0;
-
-    // Botão: 26px ø, espaçamento 34px, 5 botões → altura total:
-    // 14px título + 5*26 + 4*8 (gaps) + 6px sep + 16px slip = 204px
-    property <length> btn-size: 26px;
-    property <length> btn-gap: 8px;
-    property <length> title-h: 14px;
-    property <length> slip-h: 16px;
-
-    width: 34px;
-    height: title-h + 5 * btn-size + 4 * btn-gap + 6px + slip-h;
-
-    // Título "BEAT DIVIDE"
-    Text {
-        x: 0px; y: 0px;
-        width: parent.width; height: title-h;
-        text: "BEAT DIVIDE";
-        color: accent.with-alpha(0.75);
-        font-size: 5px;
-        font-weight: 700;
-        letter-spacing: 0.3px;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-
-    // Linha vertical de conexão entre os botões
-    Rectangle {
-        x: (parent.width - 1px) / 2;
-        y: title-h + btn-size / 2;
-        width: 1px;
-        height: 4 * (btn-size + btn-gap) + btn-size / 2;
-        background: accent.with-alpha(0.25);
-    }
-
-    // 5 botões circulares
-    for lbl[i] in labels: Rectangle {
-        property <int> idx: Controls.resolve(group, loop-keys[i]);
-        property <bool> active: Controls.value(idx, Controls.tick) > 0;
-        property <length> cy: title-h + i * (btn-size + btn-gap) + btn-size / 2;
-        x: (parent.width - btn-size) / 2;
-        y: title-h + i * (btn-size + btn-gap);
-        width: btn-size;
-        height: btn-size;
-        border-radius: btn-size / 2;
-        // fundo escuro tipo cap de knob
-        background: active ? #2a1800 : #111114;
-        // anel externo laranja
-        border-width: active ? 2px : 1.5px;
-        border-color: active ? accent : accent.with-alpha(0.45);
-        // brilho interno sutil quando ativo
-        drop-shadow-color: active ? accent.with-alpha(0.5) : transparent;
-        drop-shadow-blur: active ? 6px : 0px;
-        drop-shadow-offset-y: 0px;
-        Text {
-            width: parent.width; height: parent.height;
-            text: lbl;
-            color: active ? accent : #d0c8b8;
-            font-size: active ? 8px : 7.5px;
-            font-weight: 700;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-        }
-        fs := FocusScope {
-            accessible-role: button;
-            accessible-label: "Beat loop " + lbl + " " + group;
-            accessible-checkable: true;
-            accessible-checked: active;
-            accessible-action-default => {
-                Controls.set-value(idx, Controls.value(idx, Controls.tick) > 0 ? 0 : 1);
-            }
-            key-pressed(e) => {
-                if e.text == " " || e.text == Key.Return {
-                    Controls.set-value(idx, Controls.value(idx, Controls.tick) > 0 ? 0 : 1);
-                    return accept;
-                }
-                reject
-            }
-            TouchArea {
-                mouse-cursor: pointer;
-                pointer-event(e) => { if e.kind == PointerEventKind.down { fs.focus(); } }
-                clicked => {
-                    Controls.set-value(idx, Controls.value(idx, Controls.tick) > 0 ? 0 : 1);
-                }
-            }
-        }
-    }
-
-    // Separador fino
-    Rectangle {
-        x: 4px;
-        y: title-h + 5 * (btn-size + btn-gap) - btn-gap + 2px;
-        width: parent.width - 8px; height: 1px;
-        background: accent.with-alpha(0.2);
-    }
-
-    // Botão SLIP LOOP
-    Rectangle {
-        property <length> sy: title-h + 5 * (btn-size + btn-gap) - btn-gap + 6px;
-        x: 0px;
-        y: sy;
-        width: parent.width; height: slip-h;
-        border-radius: 3px;
-        border-width: 1px;
-        border-color: slip-on ? #50b8ff : #50b8ff.with-alpha(0.3);
-        background: slip-on ? #50b8ff.with-alpha(0.15) : transparent;
-        Text {
-            width: parent.width; height: parent.height;
-            text: "SLIP LOOP";
-            color: slip-on ? #50b8ff : #50b8ff.with-alpha(0.5);
-            font-size: 5px;
-            font-weight: 700;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-        }
-        TouchArea {
-            mouse-cursor: pointer;
-            clicked => { Controls.set-value(slip-index, slip-on ? 0 : 1); }
-        }
-    }
-}
-
 // One channel's controls: LEVEL and CLIP, HI / MID / LOW with their cut
 // lights, COLOR and its CUE key.
 component Channel inherits Rectangle {
@@ -774,9 +636,7 @@ export component PanelMixer inherits Rectangle {
     callback search();
     callback menu();
     background: #1a1a1c;
-    // Strip A (34px) em x=0, gap=11.5px até knob EQ A (x=45.5px).
-    // Strip B em x=265px, gap=7.5px após knob EQ B (direita x≈257.5px). Width=265+34+4.
-    width: 303px;
+    width: 300px;
     property <int> pfl-a: Controls.resolve("[Channel1]", "pfl");
     property <int> pfl-b: Controls.resolve("[Channel2]", "pfl");
     property <bool> cue-a: Controls.value(pfl-a, Controls.tick) > 0;
@@ -839,25 +699,6 @@ export component PanelMixer inherits Rectangle {
         }
         Channel { deck: 0; }
         Channel { deck: 1; }
-
-        // Beat Divide canal A: à esquerda dos knobs EQ A (x=45.5px),
-        // espelhando o canal B que fica à direita dos knobs EQ B.
-        // 34px de largura + 4px de gap = ocupa x=7..41px, livre antes dos knobs.
-        BeatDivideStrip {
-            group: "[Channel1]";
-            accent: #c87820;
-            x: 0px;
-            y: 77px;
-        }
-
-        // Beat Divide canal B: à direita dos knobs EQ B (extremidade x≈258px),
-        // na faixa extra do mixer (305px+).
-        BeatDivideStrip {
-            group: "[Channel2]";
-            accent: #c87820;
-            x: 265px;
-            y: 77px;
-        }
 
         FxSelector { }
         MeterColumn { key: "VuMeterL"; leds: PanelArt.vu-l; accessible-label: "LEVEL L"; }
