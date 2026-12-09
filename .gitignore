@@ -1,2 +1,4 @@
 target/
 /dist
+# Logs de scripts/rodar-com-log.sh
+/logs

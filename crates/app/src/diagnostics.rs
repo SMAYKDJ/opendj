@@ -1,8 +1,9 @@
 //! Logs and crash reports, so there is something to attach to a bug report.
 //!
-//! When openDJ isn't started from a terminal (the macOS app, a desktop
-//! launcher), everything it prints goes to `logs/opendj.log` in the
-//! settings folder, and the previous run's log is kept as `opendj.1.log`.
+//! Everything openDJ prints goes to `logs/opendj.log` in the settings
+//! folder, each line with the time it was written, also when it's started
+//! from a terminal (there it still shows on the terminal too). The last five
+//! runs' logs are kept as `opendj.1.log` (the one before) to `opendj.5.log`.
 //! A panic on any thread also writes `logs/crash-<time>.txt` with the
 //! backtrace, and so, on Windows, does a crash outside Rust (a GPU or audio
 //! driver), with the module it happened in.
@@ -14,7 +15,12 @@ use std::path::{Path, PathBuf};
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 const REPOSITORY: &str = "https://github.com/openwave-studio/opendj";
 
+/// `logs` in the settings folder, or `OPENDJ_LOG_DIR` when it's set (to
+/// keep the logs somewhere else, as `scripts/rodar-com-log.sh` does).
 pub fn logs_dir() -> Option<PathBuf> {
+    if let Some(d) = std::env::var_os("OPENDJ_LOG_DIR").filter(|d| !d.is_empty()) {
+        return Some(PathBuf::from(d));
+    }
     crate::settings::config_dir().map(|d| d.join("logs"))
 }
 
@@ -24,10 +30,12 @@ pub fn install() {
         return;
     };
     let _ = std::fs::create_dir_all(&dir);
-    if !std::io::stderr().is_terminal() {
-        redirect_stderr(&dir);
-    }
-    eprintln!("openDJ {VERSION} on {}", platform());
+    redirect_stderr(&dir, std::io::stderr().is_terminal());
+    eprintln!(
+        "openDJ {VERSION} on {}, started {}",
+        platform(),
+        chrono::Local::now().format("%Y-%m-%d %H:%M:%S")
+    );
 
     #[cfg(windows)]
     native_crash::install(dir.clone());
@@ -201,31 +209,92 @@ mod native_crash {
     }
 }
 
-/// Keeps the last run's log and sends stderr to a new one.
-#[cfg(unix)]
-fn redirect_stderr(dir: &Path) {
-    use std::os::fd::AsRawFd;
-    let log = dir.join("opendj.log");
-    let _ = std::fs::rename(&log, dir.join("opendj.1.log"));
-    let Ok(file) = std::fs::File::create(&log) else {
-        return;
-    };
-    // SAFETY: dup2 onto stderr with a descriptor that is open; the file is
-    // leaked below so the descriptor stays valid for the whole run.
-    if unsafe { libc::dup2(file.as_raw_fd(), libc::STDERR_FILENO) } >= 0 {
-        std::mem::forget(file);
+/// How many earlier runs' logs are kept, `opendj.1.log` the latest.
+const KEPT_LOGS: u32 = 5;
+
+/// Moves `opendj.log` to `opendj.1.log`, that one to `opendj.2.log` and so
+/// on, dropping the oldest.
+fn rotate_logs(dir: &Path) {
+    for i in (1..KEPT_LOGS).rev() {
+        let _ = std::fs::rename(dir.join(format!("opendj.{i}.log")), dir.join(format!("opendj.{}.log", i + 1)));
     }
+    let _ = std::fs::rename(dir.join("opendj.log"), dir.join("opendj.1.log"));
 }
 
-/// Keeps the last run's log and sends stderr to a new one. Rust looks the
-/// stderr handle up on every write, so swapping it is enough.
+/// Sends stderr to a new log, each line with the time it was written. With
+/// `tee` (started from a terminal) every line still shows there too. A
+/// thread reads stderr through a pipe and writes both; Rust's stderr isn't
+/// buffered, so each line is in the log as soon as it's printed.
+#[cfg(unix)]
+fn redirect_stderr(dir: &Path, tee: bool) {
+    use std::io::{BufRead, BufReader};
+    use std::os::fd::{AsRawFd, FromRawFd};
+    rotate_logs(dir);
+    let Ok(mut file) = std::fs::File::create(dir.join("opendj.log")) else {
+        return;
+    };
+    let mut fds = [0 as libc::c_int; 2];
+    // SAFETY: pipe fills both descriptors when it succeeds.
+    if unsafe { libc::pipe(fds.as_mut_ptr()) } != 0 {
+        // No pipe: the log straight, without times, as before.
+        // SAFETY: dup2 onto stderr with an open descriptor; the file is
+        // leaked so it stays open for the whole run.
+        if !tee && unsafe { libc::dup2(file.as_raw_fd(), libc::STDERR_FILENO) } >= 0 {
+            std::mem::forget(file);
+        }
+        return;
+    }
+    // SAFETY: dup of the open stderr, so the terminal can still be written.
+    let terminal = if tee { unsafe { libc::dup(libc::STDERR_FILENO) } } else { -1 };
+    // SAFETY: both descriptors are open; the write end now is stderr.
+    if unsafe { libc::dup2(fds[1], libc::STDERR_FILENO) } < 0 {
+        // SAFETY: closing descriptors this function opened and nothing else holds.
+        unsafe {
+            libc::close(fds[0]);
+            libc::close(fds[1]);
+            if terminal >= 0 {
+                libc::close(terminal);
+            }
+        }
+        return;
+    }
+    // SAFETY: stderr now holds its own copy of the write end.
+    unsafe { libc::close(fds[1]) };
+    // SAFETY: the read end and the terminal copy are open, and each File
+    // below is their only owner from here.
+    let reader = unsafe { std::fs::File::from_raw_fd(fds[0]) };
+    let mut terminal = (terminal >= 0).then(|| unsafe { std::fs::File::from_raw_fd(terminal) });
+    let _ = std::thread::Builder::new().name("log".into()).spawn(move || {
+        let mut reader = BufReader::new(reader);
+        let mut line = Vec::new();
+        loop {
+            line.clear();
+            match reader.read_until(b'\n', &mut line) {
+                Ok(0) | Err(_) => break,
+                Ok(_) => {}
+            }
+            if let Some(t) = terminal.as_mut() {
+                let _ = t.write_all(&line);
+            }
+            let stamp = chrono::Local::now().format("%H:%M:%S%.3f ");
+            let _ = write!(file, "{stamp}");
+            let _ = file.write_all(&line);
+        }
+    });
+}
+
+/// Keeps the last runs' logs and sends stderr to a new one. Rust looks the
+/// stderr handle up on every write, so swapping it is enough. From a
+/// terminal (`tee`) stderr stays there, as before.
 #[cfg(windows)]
-fn redirect_stderr(dir: &Path) {
+fn redirect_stderr(dir: &Path, tee: bool) {
     use std::os::windows::io::IntoRawHandle;
     use windows_sys::Win32::System::Console::{SetStdHandle, STD_ERROR_HANDLE};
-    let log = dir.join("opendj.log");
-    let _ = std::fs::rename(&log, dir.join("opendj.1.log"));
-    let Ok(file) = std::fs::File::create(&log) else {
+    if tee {
+        return;
+    }
+    rotate_logs(dir);
+    let Ok(file) = std::fs::File::create(dir.join("opendj.log")) else {
         return;
     };
     // SAFETY: the handle is open and, taken out of the File, stays open for
@@ -236,7 +305,7 @@ fn redirect_stderr(dir: &Path) {
 }
 
 #[cfg(not(any(unix, windows)))]
-fn redirect_stderr(_dir: &Path) {}
+fn redirect_stderr(_dir: &Path, _tee: bool) {}
 
 /// "macOS aarch64", "Linux x86_64 (Ubuntu 24.04)" and so on.
 pub fn platform() -> String {
