@@ -19,3 +19,8 @@ Roboto Condensed, used for section titles, is from the Roboto project
 release v3.011), licensed under the SIL Open Font License (see
 `OFL-RobotoCondensed.txt`). The Medium and Bold static files are included
 unchanged.
+
+DSEG7 Classic, the seven-segment digits of the deck display, is by keshikan
+([keshikan/DSEG](https://github.com/keshikan/DSEG), release v0.46),
+licensed under the SIL Open Font License (see `OFL-DSEG.txt`). The Bold
+static file is included unchanged.

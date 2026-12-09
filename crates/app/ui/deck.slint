@@ -151,9 +151,8 @@ export component GridModePicker inherits HorizontalLayout {
     }
 }
 
-// The jog: a black platter with the progress ring on its rim,
-// a colored sticker that turns with the record, and a grey centre with the
-// rate, tempo, and elapsed and remaining time.
+// The jog: the CDJ-2000NXS platter, still, with the progress ring on its rim
+// (rate, tempo and times are on the deck display).
 // A switch row in the jog's right-click panel.
 component JogMenuSwitch inherits Rectangle {
     in property <string> group;
@@ -183,30 +182,34 @@ component JogMenuSwitch inherits Rectangle {
 export component Jog inherits Rectangle {
     in property <string> group;
     in property <DeckInfo> info;
-    // Rotation of the sticker, one turn per 1.8 s like a 33 rpm record.
+    // Rotation of the platter, one turn per 1.8 s like a 33 rpm record.
     in property <angle> spin;
     in property <color> tint;
-    // Just the platter, progress ring and sticker, with no text (the
+    // Just the platter and progress ring, with no text (the
     // Player layout's small jogs).
     in property <bool> plain: false;
+    // Pitch, BPM e tempo por cima do disco. Desligado: o visor do deck já
+    // mostra tudo, e os números cobririam o centro do jog do CDJ.
+    in property <bool> readout: false;
     // Sized by the deck: it fills the space above the transport buttons.
     width: 104px;
     height: 104px;
     property <float> scale: self.width / 104px;
-    // The last hot cue pressed colors the sticker; the deck color until then.
-    property <int> last-cue: Controls.value(Controls.resolve(group, "hotcue_focus"), Controls.tick);
-    property <color> sticker: last-cue >= 1 ? Theme.hotcues[last-cue - 1] : tint;
     property <length> centre: 74px * scale;
     property <int> jog-index: Controls.resolve(group, "jog_search");
     property <int> bend-index: Controls.resolve(group, "jog_bend");
-    // Dragging round the black rim bends the speed like a controller's jog
-    // rim: clockwise faster, counterclockwise slower, by how fast it turns.
-    property <bool> bending: false;
-    property <angle> bend-angle;
+    // Dragging the jog turns the platter with the hand, as on a CDJ: on the
+    // top it moves the track (one turn is 1.8 s, a 33 rpm record), on the
+    // rim it bends the speed like a controller's jog rim, clockwise faster.
+    // 0: not dragging, 1: rim (bend), 2: top (search).
+    property <int> drag: 0;
+    property <angle> drag-angle;
+    // Where the platter was left; it only turns when dragged or scrolled.
+    property <angle> turn: 0deg;
     // Scrolling over the jog nudges the track in fine steps: up runs it
     // forward, down back, playing or paused.
     rim := TouchArea {
-        mouse-cursor: bending ? MouseCursor.grabbing : MouseCursor.default;
+        mouse-cursor: drag != 0 ? MouseCursor.grabbing : info.loaded ? MouseCursor.grab : MouseCursor.default;
         pointer-event(e) => {
             if e.button == PointerEventButton.right && e.kind == PointerEventKind.down && !plain {
                 jog-menu.show();
@@ -219,84 +222,67 @@ export component Jog inherits Rectangle {
                 let dx = (self.mouse-x - root.width / 2) / 1px;
                 let dy = (self.mouse-y - root.height / 2) / 1px;
                 let r = sqrt(dx * dx + dy * dy) * 1px;
-                bending = info.loaded && r > centre / 2 && r <= root.width / 2;
-                bend-angle = atan2(dy, dx);
+                drag = !info.loaded || r > root.width / 2 ? 0 : r > centre / 2 ? 1 : 2;
+                drag-angle = atan2(dy, dx);
             } else if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel {
-                bending = false;
+                drag = 0;
             }
         }
         moved => {
-            if !bending {
+            if drag == 0 {
                 return;
             }
             let a = atan2((self.mouse-y - root.height / 2) / 1px, (self.mouse-x - root.width / 2) / 1px);
-            let d = a - bend-angle > 180deg ? a - bend-angle - 360deg
-                : a - bend-angle < -180deg ? a - bend-angle + 360deg
-                : a - bend-angle;
-            bend-angle = a;
-            // jog_bend counts rim ticks, 720 to a turn: two a degree.
-            Controls.set-value(bend-index, Controls.value(bend-index, Controls.tick) + d / 1deg * 2);
+            let d = a - drag-angle > 180deg ? a - drag-angle - 360deg
+                : a - drag-angle < -180deg ? a - drag-angle + 360deg
+                : a - drag-angle;
+            drag-angle = a;
+            turn += d;
+            if drag == 1 {
+                // jog_bend counts rim ticks, 720 to a turn: two a degree.
+                Controls.set-value(bend-index, Controls.value(bend-index, Controls.tick) + d / 1deg * 2);
+            } else {
+                // One jog_search unit is 10 ms of track: a turn (360°) is
+                // 1800 ms, so half a unit a degree.
+                Controls.set-value(jog-index, Controls.value(jog-index, Controls.tick) + d / 1deg * 0.5);
+            }
         }
         scroll-event(e) => {
             if !info.loaded || e.delta-y == 0 {
                 return reject;
             }
-            // One jog_search unit is 10 ms of track, so a pixel of scroll is 1 ms.
+            // One jog_search unit is 10 ms of track, so a pixel of scroll is
+            // 1 ms, and the platter turns as far (0.2° a millisecond).
             Controls.set-value(jog-index, Controls.value(jog-index, Controls.tick) + e.delta-y / 1px * 0.1);
+            turn += e.delta-y / 1px * 0.2deg;
             accept
         }
     }
-    // A thin track round a matte centre, as on the mixer's knobs: the
-    // progress lilac, the sticker a short tick across the track.
-    Arc { width: parent.width; height: parent.height; r: 45; from: 0deg; to: 359.9deg; stroke: Theme.n-3a3a3f; stroke-width: max(2px, 2px * scale); }
+    // O jog do CDJ-2000NXS (prancha do novo visual): o disco inteiro, que só
+    // gira quando arrastado, acompanhando a mão.
+    Image {
+        source: @image-url("panel/jog.png");
+        width: parent.width;
+        height: parent.height;
+        image-fit: contain;
+        transform-rotation: turn;
+    }
+    // O progresso da faixa num anel fino por cima da borda do disco.
     if (info.progress > 0.002 || info.end-flash-ring): Arc {
         width: parent.width;
         height: parent.height;
-        r: 45;
+        r: 49;
         from: 0deg;
         to: info.end-flash-ring ? 359.9deg : info.progress * 359.9deg;
         stroke: info.end-flash-ring ? tint : Theme.accent;
-        stroke-width: max(2.5px, 2.8px * scale);
+        stroke-width: max(2px, 2.2px * scale);
         stroke-line-cap: round;
-    }
-    if info.loaded: Path {
-        width: parent.width;
-        height: parent.height;
-        viewbox-width: 100;
-        viewbox-height: 100;
-        stroke: sticker;
-        stroke-width: max(2.5px, 3px * scale);
-        stroke-line-cap: round;
-        MoveTo { x: 50 + 40 * sin(spin); y: 50 - 40 * cos(spin); }
-        LineTo { x: 50 + 49 * sin(spin); y: 50 - 49 * cos(spin); }
-    }
-    Rectangle {
-        width: parent.width * 0.74;
-        height: self.width;
-        border-radius: self.width / 2;
-        clip: true;
-        drop-shadow-blur: 8px;
-        drop-shadow-offset-y: 2px;
-        drop-shadow-color: Theme.s-000000b0;
-        Image {
-            source: @image-url("panel/jog.png");
-            width: parent.width;
-            height: parent.height;
-            image-fit: contain;
-        }
-    }
-    // The small jogs carry the openDJ mark in light grey instead of text.
-    if plain: Image {
-        source: @image-url("icons/opendj-mark.svg");
-        colorize: Theme.n-a1a1a6;
-        width: centre * 0.62;
-        height: self.width / 1.6;
     }
     // Placed by hand rather than in a layout: their size follows the jog's,
     // and a layout would feed that back into the jog's own size. Everything
     // is centred; the app's font has digits all one width (SF on macOS,
     // Inter Tabular elsewhere), so the numbers don't jitter as they change.
-    if !plain: Text {
+    if readout && !plain: Text {
         y: parent.height / 2 - 30px * scale;
         height: 11px * scale;
         width: parent.width;
@@ -310,7 +296,7 @@ export component Jog inherits Rectangle {
     }
     // The tempo (the grid is edited from the waveform's pencil). A grid
     // whose tempo changes within the track shows a small dot beside it.
-    if !plain: Text {
+    if readout && !plain: Text {
         y: parent.height / 2 - 20px * scale;
         height: 20px * scale;
         width: parent.width;
@@ -321,7 +307,7 @@ export component Jog inherits Rectangle {
         horizontal-alignment: center;
         vertical-alignment: center;
     }
-    if !plain && info.grid-sections > 1: Rectangle {
+    if readout && !plain && info.grid-sections > 1: Rectangle {
         x: parent.width / 2 + 27px * scale;
         y: parent.height / 2 - 11px * scale;
         width: 4px * scale;
@@ -343,7 +329,7 @@ export component Jog inherits Rectangle {
     }
     // Elapsed over remaining, right-aligned to each other so the digits
     // line up, and centred in the jog as one block.
-    if !plain: VerticalLayout {
+    if readout && !plain: VerticalLayout {
         x: (parent.width - self.preferred-width) / 2;
         y: parent.height / 2 + 1px * scale;
         width: self.preferred-width;
@@ -653,6 +639,8 @@ component KeyBox inherits VerticalLayout {
     in property <color> tint;
     in property <bool> compact;
     in property <bool> slim;
+    // Master under the key; the deck display shows it in its BPM box instead.
+    in property <bool> show-master: true;
     property <bool> more;
     property <int> pitch-index: Controls.resolve(group, "pitch");
     property <int> up-index: Controls.resolve(group, "pitch_up");
@@ -706,7 +694,8 @@ component KeyBox inherits VerticalLayout {
         spacing: compact ? 3px : 4px;
         visible: info.loaded;
         property <length> side: compact || slim ? 14px : 19px;
-        MasterBadge { group: group; font-size: compact || slim ? 7px : 9px; height: parent.side; horizontal-stretch: 1; border-radius: 4px; }
+        if show-master: MasterBadge { group: group; font-size: compact || slim ? 7px : 9px; height: parent.side; horizontal-stretch: 1; border-radius: 4px; }
+        if !show-master: Rectangle { horizontal-stretch: 1; }
         DeckOptionsButton { size: parent.side; }
     }
     // Key shifts with the key each gives, matching, and how keys show.
@@ -793,48 +782,6 @@ export struct BeatCount {
 export global BeatCounter {
     in-out property <int> mode: 2;
     in-out property <[BeatCount]> decks;
-}
-
-// Four squares lit beat by beat, the downbeat in white, and under them four
-// bars filling up through each group of four bars; in the last bar before a
-// new phrase they all light in lilac. Beside them, unless compact, the
-// phrase.bar.beat count and the bars to the next phrase.
-component BeatBox inherits HorizontalLayout {
-    in property <BeatCount> count;
-    in property <color> tint;
-    in property <bool> compact: false;
-    property <length> cell: compact ? 8px : 11px;
-    spacing: 8px;
-    VerticalLayout {
-        alignment: center;
-        spacing: 3px;
-        HorizontalLayout {
-            spacing: 3px;
-            for i in 4: Rectangle {
-                width: cell;
-                height: cell;
-                border-radius: 2px;
-                background: i != count.beat ? Theme.n-2c2c2f
-                    : (i == 0 ? Theme.text : tint).with-alpha(count.playing ? 1 : 0.5);
-            }
-        }
-        HorizontalLayout {
-            spacing: 3px;
-            for i in 4: Rectangle {
-                width: cell;
-                height: 3px;
-                border-radius: 1px;
-                background: count.last-bar ? Theme.accent : i <= count.bar ? tint.with-alpha(0.75) : Theme.n-2c2c2f;
-            }
-        }
-    }
-    if !compact: VerticalLayout {
-        alignment: center;
-        spacing: 1px;
-        width: 86px;
-        Text { text: count.label; color: Theme.text; font-size: 13px; font-weight: 600; }
-        Text { text: count.countdown; color: count.next-color; font-size: 11px; font-weight: 600; overflow: elide; }
-    }
 }
 
 // The phase meter: a line from half a beat early (left) to half a beat
@@ -941,25 +888,6 @@ component BeatStrip inherits Rectangle {
         if mirrored && loaded: Text { min-width: 44px; horizontal-stretch: 0; text: count.phase == 2 ? count.phase-text : ""; color: tone; font-size: 10px; font-weight: 700; horizontal-alignment: right; vertical-alignment: center; }
         if mirrored && loaded: PhaseLine { count: count; tone: tone; }
     }
-}
-
-// Remaining time, then the key with its + and − shifts, on
-// the right of both decks.
-component TimeKey inherits HorizontalLayout {
-    in property <string> group;
-    in property <DeckInfo> info;
-    in property <color> tint;
-    // Off in the 4-Deck strips, which show the time beside the overview.
-    in property <bool> show-time: true;
-    // A shorter key box, for a header with the beat strip.
-    in property <bool> slim: false;
-    spacing: 12px;
-    if show-time: VerticalLayout {
-        alignment: center;
-        Text { text: info.loaded ? "-" + info.remaining-seconds : "-0:00"; color: info.end-flash-time ? Theme.danger : Theme.text; font-size: 23px; font-weight: 500; horizontal-alignment: right; }
-    }
-    if show-time: EdgeVLine { top: 6px; bottom: 6px; line-color: Theme.n-2c2c2f; }
-    KeyBox { group: group; info: info; tint: tint; compact: !show-time; slim: slim; }
 }
 
 // The Groove Box's kits and its library of grooves by genre, set once by
@@ -1499,276 +1427,420 @@ export component Header inherits Rectangle {
             HoverTip.shown = false;
         }
     }
-    // The header's fixed height. A deck that hides the header sets its own
-    // height from this, never from preferred-height: that follows the
-    // overview image's pixel size, so the header grew with each render.
-    out property <length> fixed-height: compact ? 92px : 108px;
+    // ─── Visor no estilo CDJ-2000NXS (protótipo openDJ) ─────────────────────
+    // Capa do lado de fora (esquerda no A, direita no B), depois o visor: PLAYER, SINGLE, tempo restante em
+    // M:S:F, TEMPO e BPM em cima; MEMORY/CUE, régua (overview) e loop embaixo.
+    // A altura fixa não segue a imagem do overview: ela cresceria a cada render.
+    // A faixa de batidas (ANTES · MASTER · DEPOIS), quando ligada, fica
+    // embaixo do visor e soma a sua altura.
+    out property <length> fixed-height: (compact ? 92px : 108px) + (beat-strip ? 17px : 0px);
     height: fixed-height;
-    // Cover, title, info and overview share one black box.
+
+    property <color> lcd-bg: #070707;
+    property <color> lcd-line: #2a2a2a;
+    property <color> lcd-text: #f2f2f2;
+    property <color> lcd-dim: #8a8a8a;
+    property <color> lcd-red: #e5322d;
+    property <color> lcd-orange: #ff7a00;
+
+    property <bool> quantize-on: Controls.value(Controls.resolve(group, "quantize"), Controls.tick) > 0;
+    property <bool> keylock-on: Controls.value(Controls.resolve(group, "keylock"), Controls.tick) > 0;
+    property <int> leader-index: Controls.resolve(group, "sync_leader");
+    property <float> leader-state: Controls.value(leader-index, Controls.tick);
+    // Lidera o sync; fixado (pinned) quando escolhido à mão.
+    property <bool> leader-on: leader-state > 0.5;
+    property <bool> leader-pinned: leader-state > 1.5;
+    property <bool> loop-on: Controls.value(Controls.resolve(group, "loop_enabled"), Controls.tick) > 0;
+    property <bool> track-mode: !groove && !looper && live == 0;
+
+    // Tempo restante em minutos e segundos, em segundos inteiros: o visor só
+    // muda uma vez por segundo, sem redesenhar a tela a cada quadro.
+    property <int> rem: info.loaded ? max(0, floor(info.duration * (1 - info.progress))) : 0;
+    property <int> rem-m: floor(rem / 60);
+    property <int> rem-s: mod(rem, 60);
+    // Tudo no visor segue a largura que o deck tem: desenhado para 660 px
+    // (420 no modo compacto) e encolhido proporcionalmente abaixo disso.
+    // A largura do header vem da coluna do deck, nunca do conteúdo: o visor
+    // fica numa caixa que só ocupa o header, sem laço entre tamanho e escala.
+    property <float> k: clamp(root.width / (compact ? 420px : 660px), 0.5, 1.0);
+    property <length> big: (compact ? 22px : 30px) * k;
+    property <length> small: max(8px, (compact ? 9px : 11px) * k);
+
     background: Theme.well;
 
-    HorizontalLayout {
-        padding: 6px;
-        spacing: compact ? 8px : 10px;
-        if compact: VerticalLayout {
-            alignment: start;
-            Rectangle {
-                width: 26px;
-                height: 26px;
-                border-radius: 4px;
-                background: number-lit ? tint : nta.pressed ? Theme.control-pressed : Theme.control;
-                border-width: 1px;
-                border-color: tint;
-                Text { text: deck + 1; color: number-lit ? Theme.f-000000 : Theme.text; font-size: 15px; font-weight: 700; }
-                nta := TouchArea { mouse-cursor: pointer; clicked => { number-clicked(); } }
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        HorizontalLayout {
+            padding: compact ? 4px : 6px;
+            spacing: (compact ? 6px : 8px) * k;
+
+            if compact: VerticalLayout {
+                alignment: start;
+                Rectangle {
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 4px;
+                    background: number-lit ? tint : nta.pressed ? Theme.control-pressed : Theme.control;
+                    border-width: 1px;
+                    border-color: tint;
+                    Text { text: deck + 1; color: number-lit ? Theme.f-000000 : Theme.text; font-size: 15px; font-weight: 700; }
+                    nta := TouchArea { mouse-cursor: pointer; clicked => { number-clicked(); } }
+                }
             }
-        }
-        if !mirrored: VerticalLayout {
-            alignment: start;
-            DeckCover { deck: deck; tint: tint; info: info; live: live; mirrored: mirrored; compact: compact; occupied: occupied; playing: playing; }
-        }
-        VerticalLayout {
-            spacing: 4px;
-            horizontal-stretch: 1;
-            // Title and artist on the left, time and key on the right, on both decks.
-            HorizontalLayout {
-                spacing: compact ? 8px : 12px;
-                height: compact ? 36px : beat-strip ? 38px : 44px;
+
+            // A capa fica do lado de fora: à esquerda no deck A, à direita no B.
+            if !mirrored: VerticalLayout {
+                alignment: start;
+                DeckCover { deck: deck; tint: tint; info: info; live: live; mirrored: mirrored; compact: compact; occupied: occupied; playing: playing; }
+            }
+
+            // O visor
+            Rectangle {
+                horizontal-stretch: 1;
+                background: lcd-bg;
+                border-width: 1px;
+                border-color: lcd-line;
+                border-radius: 3px;
+                clip: true;
+
                 VerticalLayout {
-                    horizontal-stretch: 1;
-                    alignment: center;
-                    spacing: 2px;
+                    padding: compact ? 3px : 4px;
+                    spacing: compact ? 2px : 3px;
+
+                    // ── Linha de cima ───────────────────────────────────────────
                     HorizontalLayout {
-                        spacing: 8px;
-                        Text { text: groove ? "Groove Box" : looper ? "Looper" : live > 0 ? live-name : info.loaded || info.fetching ? info.title : @tr("Empty deck"); color: Theme.text; font-size: compact ? 14px : 18px; font-weight: 500; overflow: elide; }
-                        // Loaded a track already played tonight: a lilac note for a few seconds.
-                        if played-note != "" && info.loaded && live == 0 && !groove && !looper: VerticalLayout {
+                        spacing: (compact ? 5px : 8px) * k;
+                        height: (compact ? 36px : 44px) * max(k, 0.8);
+
+                        // PLAYER n, numa caixa branca
+                        if !compact: Rectangle {
+                            width: 40px * k;
+                            border-width: 1px;
+                            border-color: lcd-text;
+                            border-radius: 2px;
+                            VerticalLayout {
+                                padding: 2px;
+                                spacing: 0px;
+                                Text { text: "PLAYER"; color: lcd-text; font-size: max(7px, 9px * k); font-weight: 700; horizontal-alignment: center; }
+                                Text { text: deck + 1; color: lcd-text; font-size: 22px * k; font-weight: 700; font-family: "Inter Tabular"; horizontal-alignment: center; vertical-alignment: center; vertical-stretch: 1; }
+                            }
+                        }
+
+                        // SINGLE e o número da faixa (o deck)
+                        if !compact: VerticalLayout {
+                            width: 34px * k;
+                            spacing: 0px;
+                            Text { text: "SINGLE"; color: lcd-text; font-size: max(7px, 9px * k); font-weight: 700; }
+                            Text { text: (deck < 9 ? "0" : "") + (deck + 1); color: lcd-text; font-size: 22px * k; font-family: "DSEG7 Classic"; font-weight: 700; vertical-stretch: 1; vertical-alignment: center; }
+                        }
+
+                        // QUANTIZE / REMAIN / A.CUE e o tempo restante grande
+                        VerticalLayout {
                             alignment: center;
+                            spacing: 1px;
                             Rectangle {
-                                height: note-text.preferred-height + 4px;
-                                width: note-text.preferred-width + 14px;
-                                border-radius: self.height / 2;
-                                background: Theme.lilac;
-                                note-text := Text { text: played-note; color: Theme.f-1a1424; font-size: compact ? 10px : 11px; font-weight: 700; }
+                                width: q-text.preferred-width + 6px;
+                                height: q-text.preferred-height + 2px;
+                                border-width: 1px;
+                                border-color: quantize-on ? lcd-red : lcd-line;
+                                q-text := Text { text: "QUANTIZE"; color: quantize-on ? lcd-red : lcd-line; font-size: small - 2px; font-weight: 700; }
+                            }
+                            Text { text: "REMAIN"; color: lcd-text; font-size: small - 1px; font-weight: 700; }
+                            Rectangle {
+                                width: a-text.preferred-width + 6px;
+                                height: a-text.preferred-height + 2px;
+                                background: info.loaded ? lcd-red : transparent;
+                                a-text := Text { text: "A.CUE"; color: info.loaded ? lcd-text : lcd-line; font-size: small - 2px; font-weight: 700; }
                             }
                         }
-                        if played-note != "": Rectangle { horizontal-stretch: 1; }
-                    }
-                    // High-quality stems being prepared: a pill that fills as it goes.
-                    if info.stem-preparing && info.loaded && live == 0 && !groove && !looper: HorizontalLayout {
-                        alignment: start;
-                        Rectangle {
-                            height: stem-text.preferred-height + 4px;
-                            width: stem-text.preferred-width + 14px;
-                            border-radius: self.height / 2;
-                            clip: true;
-                            background: Theme.lilac.with-alpha(0.18);
-                            Rectangle {
-                                x: 0;
-                                width: parent.width * max(0, info.stem-progress);
-                                background: Theme.lilac.with-alpha(0.45);
-                                animate width { duration: 400ms; }
-                            }
-                            stem-text := Text {
-                                text: info.stem-progress < 0 ? "STEMS · QUEUED" : "STEMS " + round(info.stem-progress * 100) + "%";
-                                color: Theme.lilac-text;
-                                font-size: compact ? 10px : 11px;
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 0px;
+                            property <brush> time-color: info.end-flash-time ? lcd-red : lcd-text;
+                            if track-mode: Text { text: (rem-m < 10 ? "0" : "") + rem-m; color: time-color; font-size: big; font-family: "DSEG7 Classic"; font-weight: 700; vertical-alignment: center; }
+                            if track-mode: Text { text: "M:"; color: time-color; font-size: small; font-weight: 700; vertical-alignment: bottom; }
+                            if track-mode: Text { text: (rem-s < 10 ? "0" : "") + rem-s; color: time-color; font-size: big; font-family: "DSEG7 Classic"; font-weight: 700; vertical-alignment: center; }
+                            if track-mode: Text { text: "S"; color: time-color; font-size: small; font-weight: 700; vertical-alignment: bottom; }
+                            // Groove Box, Looper e entradas ao vivo: o nome no lugar do tempo.
+                            if !track-mode: Text {
+                                text: groove ? "GROOVE BOX" : looper ? "LOOPER" : live-name;
+                                color: lcd-text;
+                                font-size: (compact ? 14px : 18px) * k;
                                 font-weight: 700;
-                            }
-                        }
-                    }
-                    // An instrument plugin: its format, as a chip.
-                    if live == 3 && InstrumentsUi.format() != "": HorizontalLayout {
-                        alignment: start;
-                        FormatChip { text: InstrumentsUi.format(); tint: tint; compact: compact; }
-                    }
-                    if put-back != "" && !info.fetching: HorizontalLayout {
-                        alignment: start;
-                        spacing: 6px;
-                        if !compact: Text {
-                            text: @tr("Drop a track here  ·");
-                            color: Theme.text-dim;
-                            font-size: 13px;
-                        }
-                        Rectangle {
-                            horizontal-stretch: 1;
-                            pbt := Text {
-                                width: parent.width;
-                                text: "↺ Put back " + put-back;
-                                color: pba.has-hover ? Theme.text : Theme.lilac-text;
-                                font-size: compact ? 11px : 13px;
-                                font-weight: 600;
+                                vertical-alignment: center;
                                 overflow: elide;
                             }
-                            pba := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { DeckActions.put-back(deck); }
+                        }
+
+                        Rectangle { horizontal-stretch: 1; }
+
+                        // Instrumento: qual teclado MIDI toca ele
+                        if live == 3: VerticalLayout {
+                            alignment: center;
+                            MidiFromButton { tint: tint; size: compact ? 22px : 28px; }
+                        }
+
+                        // TEMPO, MT quando o keylock está ligado, e o pitch
+                        if track-mode: VerticalLayout {
+                            alignment: center;
+                            spacing: 1px;
+                            HorizontalLayout {
+                                alignment: end;
+                                spacing: 6px;
+                                Text { text: "TEMPO"; color: lcd-text; font-size: small - 1px; font-weight: 700; }
+                                Rectangle {
+                                    width: mt-text.preferred-width + 6px;
+                                    background: keylock-on ? lcd-red : transparent;
+                                    border-width: 1px;
+                                    border-color: keylock-on ? lcd-red : lcd-line;
+                                    mt-text := Text { text: "MT"; color: keylock-on ? lcd-text : lcd-line; font-size: small - 2px; font-weight: 700; }
+                                }
+                            }
+                            Text {
+                                text: info.loaded ? info.rate : "0.00%";
+                                color: lcd-text;
+                                font-size: (compact ? 15px : 20px) * k;
+                                font-family: "DSEG7 Classic"; font-weight: 700;
+                                horizontal-alignment: right;
+                            }
+                        }
+
+                        // BPM laranja; MASTER aceso quando o deck é o líder do sync
+                        if track-mode: Rectangle {
+                            // Larga o bastante para o BPM inteiro (144.9, 174.0…)
+                            width: max((compact ? 50px : 62px) * k, bpm-text.preferred-width + 8px);
+                            border-width: 1px;
+                            border-color: lcd-orange;
+                            border-radius: 2px;
+                            VerticalLayout {
+                                spacing: 0px;
+                                bpm-text := Text {
+                                    vertical-stretch: 1;
+                                    text: info.loaded ? info.bpm : "--.-";
+                                    color: lcd-orange;
+                                    font-size: (compact ? 16px : 21px) * k;
+                                    font-family: "DSEG7 Classic"; font-weight: 700;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                                // Como o selo Master: um clique fixa este deck como master
+                                // do sync, outro solta.
+                                Rectangle {
+                                    height: compact ? 11px : 13px;
+                                    background: leader-on ? lcd-orange : mta.has-hover ? lcd-orange.with-alpha(0.2) : transparent;
+                                    Text { text: "MASTER"; color: leader-on ? #070707 : lcd-orange; font-size: small - 2px; font-weight: 700; }
+                                    mta := TouchArea {
+                                        enabled: info.loaded;
+                                        mouse-cursor: pointer;
+                                        clicked => { Controls.set-value(leader-index, leader-pinned ? 0 : 2); }
+                                    }
+                                }
                             }
                         }
                     }
-                    if live != 3 && (put-back == "" || info.fetching): Text {
-                        text: info.fetching ? (compact ? info.artist : info.artist + "   |   " + info.fetch-note) : groove ? GrooveUi.kits[groove-kit].name + " kit   |   " + round(groove-bpm * 10) / 10 + (groove-following ? " BPM, in time with the mix" : " BPM")
-                            : looper ? round(looper-bpm * 10) / 10 + (looper-following ? " BPM, in time with the mix" : " BPM, its own tempo")
-                            : live > 0 ? (InstrumentsUi.route(live) != "" ? InstrumentsUi.route(live) : "Live input")
-                            : info.loaded ? info.artist : compact ? "Drop a track here" : "Drop a track here or double-click one in the browser";
-                        color: Theme.text-dim;
-                        font-size: compact ? 11px : 13px;
-                        overflow: elide;
-                    }
-                }
-                if beat-counter && !beat-strip && info.loaded && BeatCounter.decks[deck].shown: BeatBox {
-                    count: BeatCounter.decks[deck];
-                    tint: tint;
-                    // A small window (2-Deck at 1280) keeps the cells and
-                    // gives the title the room.
-                    compact: compact || BeatCounter.mode == 1 || LibraryEdit.window-width < 1360px;
-                }
-                // An instrument: which keyboard plays it, picked here.
-                if live == 3: VerticalLayout {
-                    alignment: center;
-                    MidiFromButton { tint: tint; size: compact ? 22px : 28px; }
-                }
-                if (live > 0 && live != 3) || looper: VerticalLayout {
-                    alignment: center;
-                    LiveIcon { kind: looper ? 6 : InstrumentsUi.live-icon(live); tint: tint; size: compact ? 24px : 30px; }
-                }
-                if !groove && !looper && live == 0: TimeKey { group: group; info: info; tint: tint; show-time: !compact; slim: beat-strip; }
-            }
-            // Out to the header's edge on the side away from the cover.
-            EdgeLine { left: mirrored ? 6px : 0px; right: mirrored ? 0px : 6px; line-color: Theme.n-2c2c2f; }
-            // Overview waveform, rendered on the GPU. Click to jump; drag to
-            // move through the track, the deck gliding after the pointer and
-            // playing what it passes.
-            VerticalLayout {
-            vertical-stretch: 1;
-            spacing: 0px;
-            HorizontalLayout {
-            vertical-stretch: 1;
-            spacing: 8px;
-            ov := Rectangle {
-                horizontal-stretch: 1;
-                background: Theme.well;
-                // No border-radius here: a rounded clip renders into a cached
-                // layer, which would freeze the GPU-updated image.
-                clip: true;
-                Image { width: parent.width; height: parent.height; source: overview; image-fit: fill; }
-                // An instrument plugin, ready: its presets.
-                if live == 3 && instrument-ready: PresetBar {
-                    deck: deck;
-                    compact: compact;
-                    tint: tint;
-                    hint: compact ? "No preset" : "No preset: SAVE keeps this sound, ‹ › step through presets";
-                }
-                // A live input has no waveform either.
-                if live > 0 && !(live == 3 && instrument-ready): Text {
-                    x: 10px;
-                    width: parent.width - 20px;
-                    text: compact ? "Live through this channel" : "Playing live through this deck's channel: EQ, filter, effects and fader. Drop a track here to go back.";
-                    color: Theme.text-dim;
-                    font-size: 12px;
-                    vertical-alignment: center;
-                    overflow: elide;
-                }
-                // A Looper's first steps.
-                if looper: Text {
-                    x: 10px;
-                    width: parent.width - 20px;
-                    text: compact ? "Tap a layer to record from the next bar" : "Tap a layer to record from the next bar, or CAPTURE the bars just heard. Drop a track here to go back.";
-                    color: Theme.text-dim;
-                    font-size: 12px;
-                    vertical-alignment: center;
-                    overflow: elide;
-                }
-                // A Groove Box has no waveform: its presets, with a hint
-                // for the first steps.
-                if groove: PresetBar {
-                    deck: deck;
-                    compact: compact;
-                    tint: tint;
-                    hint: compact ? "Press PLAY" : "Press PLAY, then click a square to add or remove a hit. SAVE keeps the groove.";
-                }
-                // Automix's mix, shaded cyan: on the playing deck from where
-                // the mix starts to the end, on the waiting deck from its cue
-                // to where the mix is over.
-                if info.automix-to > info.automix-from: Rectangle {
-                    x: info.automix-from * parent.width;
-                    width: (info.automix-to - info.automix-from) * parent.width;
-                    height: parent.height;
-                    background: Theme.automix.with-alpha(0.18);
-                    Rectangle { x: 0; width: 1px; background: Theme.automix.with-alpha(0.8); }
-                    Rectangle { x: parent.width - 1px; width: 1px; background: Theme.automix.with-alpha(0.8); }
-                }
-                // The waveform, a dot at every minute and the phrase bar
-                // are all drawn into the image, stacked so none overlap.
-                // Only over a track: on top of the preset bar it would take
-                // the clicks meant for ‹ › and SAVE.
-                ota := TouchArea {
-                    enabled: info.loaded;
-                    mouse-cursor: info.loaded ? MouseCursor.ew-resize : MouseCursor.default;
-                    pointer-event(e) => {
-                        if e.kind == PointerEventKind.down {
-                            hide-tip();
-                        }
-                        if e.button != PointerEventButton.left && e.kind != PointerEventKind.cancel {
-                            return;
-                        }
-                        // A click jumps straight there; dragging holds the
-                        // deck silent under the pointer, and letting go
-                        // carries on from there, playing or paused.
-                        if e.kind == PointerEventKind.down {
-                            press-x = self.mouse-x;
-                            scrubbing = false;
-                            Controls.set-value(position-index, clamp(self.mouse-x / self.width, 0, 1));
-                        } else if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel {
-                            if scrubbing {
-                                Controls.set-value(hold-index, 0);
+
+                    // ── Linha de baixo ──────────────────────────────────────────
+                    HorizontalLayout {
+                        vertical-stretch: 1;
+                        spacing: (compact ? 5px : 8px) * k;
+
+                        // MEMORY e CUE
+                        if !compact: VerticalLayout {
+                            width: 40px * k;
+                            spacing: 3px;
+                            Rectangle {
+                                vertical-stretch: 1;
+                                border-width: 1px;
+                                border-color: lcd-red;
+                                Text { text: "MEMORY"; color: lcd-red; font-size: max(6px, 8px * k); font-weight: 700; }
                             }
-                            scrubbing = false;
-                        }
-                    }
-                    moved => {
-                        if self.pressed {
-                            if !scrubbing && abs(self.mouse-x - press-x) > 4px {
-                                scrubbing = true;
-                                Controls.set-value(hold-index, 1);
-                            }
-                            if scrubbing {
-                                Controls.set-value(position-index, clamp(self.mouse-x / self.width, 0, 1));
+                            Rectangle {
+                                vertical-stretch: 1;
+                                border-width: 1px;
+                                border-color: lcd-red;
+                                Text { text: "CUE"; color: lcd-red; font-size: max(6px, 8px * k); font-weight: 700; }
                             }
                         }
+
+                        // A régua: o overview (GPU) e, embaixo, a frase e o compasso
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 1px;
+                            ov := Rectangle {
+                                vertical-stretch: 1;
+                                background: lcd-bg;
+                                // Sem border-radius: um clip arredondado vira uma
+                                // camada em cache e congela a imagem da GPU.
+                                clip: true;
+                                Image { width: parent.width; height: parent.height; source: overview; image-fit: fill; }
+                                if live == 3 && instrument-ready: PresetBar {
+                                    deck: deck;
+                                    compact: compact;
+                                    tint: tint;
+                                    hint: compact ? "No preset" : "No preset: SAVE keeps this sound, ‹ › step through presets";
+                                }
+                                if live > 0 && !(live == 3 && instrument-ready): Text {
+                                    x: 6px;
+                                    width: parent.width - 12px;
+                                    text: compact ? "Live through this channel" : "Playing live through this deck's channel. Drop a track here to go back.";
+                                    color: lcd-dim;
+                                    font-size: 11px;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                                if looper: Text {
+                                    x: 6px;
+                                    width: parent.width - 12px;
+                                    text: compact ? "Tap a layer to record from the next bar" : "Tap a layer to record from the next bar, or CAPTURE the bars just heard.";
+                                    color: lcd-dim;
+                                    font-size: 11px;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                                if groove: PresetBar {
+                                    deck: deck;
+                                    compact: compact;
+                                    tint: tint;
+                                    hint: compact ? "Press PLAY" : "Press PLAY, then click a square to add or remove a hit. SAVE keeps the groove.";
+                                }
+                                // Deck vazio: devolve o que ele tinha antes de ser ejetado.
+                                if put-back != "" && !info.fetching: Rectangle {
+                                    x: 6px;
+                                    width: parent.width - 12px;
+                                    pbt := Text {
+                                        width: parent.width;
+                                        text: "↺ Put back " + put-back;
+                                        color: pba.has-hover ? lcd-text : Theme.lilac-text;
+                                        font-size: compact ? 11px : 12px;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    pba := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { DeckActions.put-back(deck); }
+                                    }
+                                }
+                                if info.automix-to > info.automix-from: Rectangle {
+                                    x: info.automix-from * parent.width;
+                                    width: (info.automix-to - info.automix-from) * parent.width;
+                                    height: parent.height;
+                                    background: Theme.automix.with-alpha(0.18);
+                                    Rectangle { x: 0; width: 1px; background: Theme.automix.with-alpha(0.8); }
+                                    Rectangle { x: parent.width - 1px; width: 1px; background: Theme.automix.with-alpha(0.8); }
+                                }
+                                // Clique pula; arrastar segura o deck sob o ponteiro.
+                                ota := TouchArea {
+                                    enabled: info.loaded;
+                                    mouse-cursor: info.loaded ? MouseCursor.ew-resize : MouseCursor.default;
+                                    pointer-event(e) => {
+                                        if e.kind == PointerEventKind.down {
+                                            hide-tip();
+                                        }
+                                        if e.button != PointerEventButton.left && e.kind != PointerEventKind.cancel {
+                                            return;
+                                        }
+                                        if e.kind == PointerEventKind.down {
+                                            press-x = self.mouse-x;
+                                            scrubbing = false;
+                                            Controls.set-value(position-index, clamp(self.mouse-x / self.width, 0, 1));
+                                        } else if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel {
+                                            if scrubbing {
+                                                Controls.set-value(hold-index, 0);
+                                            }
+                                            scrubbing = false;
+                                        }
+                                    }
+                                    moved => {
+                                        if self.pressed {
+                                            if !scrubbing && abs(self.mouse-x - press-x) > 4px {
+                                                scrubbing = true;
+                                                Controls.set-value(hold-index, 1);
+                                            }
+                                            if scrubbing {
+                                                Controls.set-value(position-index, clamp(self.mouse-x / self.width, 0, 1));
+                                            }
+                                        }
+                                    }
+                                }
+                                Timer {
+                                    interval: 600ms;
+                                    running: ota.has-hover && !ota.pressed && !tip-mine && phrase-tip.title != "";
+                                    triggered => {
+                                        tip-mine = true;
+                                        show-tip();
+                                    }
+                                }
+                            }
+                            // "1 → INTRO   4 BEAT": a frase e o compasso agora
+                            if track-mode && info.loaded && (BeatCounter.decks[deck].shown || info.stem-preparing): HorizontalLayout {
+                                height: compact ? 10px : 12px;
+                                spacing: 10px;
+                                // Stems em alta qualidade sendo preparados
+                                if info.stem-preparing: Text {
+                                    text: info.stem-progress < 0 ? "STEMS · QUEUED" : "STEMS " + round(info.stem-progress * 100) + "%";
+                                    color: Theme.lilac-text;
+                                    font-size: small - 2px;
+                                    font-weight: 700;
+                                }
+                                if BeatCounter.decks[deck].shown: Text {
+                                    text: BeatCounter.decks[deck].countdown != "" ? BeatCounter.decks[deck].countdown : BeatCounter.decks[deck].label;
+                                    color: BeatCounter.decks[deck].countdown != "" ? BeatCounter.decks[deck].next-color : lcd-text;
+                                    font-size: small - 2px;
+                                    font-weight: 700;
+                                    overflow: elide;
+                                    horizontal-stretch: 1;
+                                }
+                                if !BeatCounter.decks[deck].shown: Rectangle { horizontal-stretch: 1; }
+                                if BeatCounter.decks[deck].shown: Text {
+                                    text: (BeatCounter.decks[deck].beat + 1) + " BEAT";
+                                    color: lcd-text;
+                                    font-size: small - 2px;
+                                    font-weight: 700;
+                                }
+                            }
+                        }
+
+                        // O loop: tamanho na caixa laranja, LOOP aceso quando ligado
+                        if track-mode: VerticalLayout {
+                            width: (compact ? 40px : 54px) * k;
+                            spacing: 2px;
+                            Rectangle {
+                                vertical-stretch: 1;
+                                background: lcd-orange;
+                                border-radius: 2px;
+                                Text { text: info.loop-size; color: #070707; font-size: (compact ? 13px : 17px) * k; font-weight: 700; font-family: "Inter Tabular"; }
+                            }
+                            Rectangle {
+                                height: compact ? 11px : 13px;
+                                background: loop-on ? lcd-orange : transparent;
+                                border-width: 1px;
+                                border-color: lcd-orange;
+                                Text { text: "LOOP"; color: loop-on ? #070707 : lcd-orange; font-size: small - 2px; font-weight: 700; }
+                            }
+                        }
+
+                        // O tom, com os passos de semitom, o menu de tons e as
+                        // opções automáticas do deck
+                        if track-mode: KeyBox { group: group; info: info; tint: tint; compact: compact; slim: true; show-master: false; }
+                    }
+
+                    if beat-strip: BeatStrip {
+                        count: BeatCounter.decks[deck];
+                        tint: tint;
+                        mirrored: mirrored;
+                        loaded: info.loaded;
                     }
                 }
-                Timer {
-                    interval: 600ms;
-                    running: ota.has-hover && !ota.pressed && !tip-mine && phrase-tip.title != "";
-                    triggered => {
-                        tip-mine = true;
-                        show-tip();
-                    }
-                }
             }
-            if compact: Text {
-                text: info.loaded ? "-" + info.remaining-seconds : "-0:00";
-                color: info.end-flash-time ? Theme.danger : Theme.text;
-                font-size: 20px;
-                font-weight: 500;
-                vertical-alignment: center;
-                horizontal-alignment: right;
-                min-width: 64px;
+
+            if mirrored: VerticalLayout {
+                alignment: start;
+                DeckCover { deck: deck; tint: tint; info: info; live: live; mirrored: mirrored; compact: compact; occupied: occupied; playing: playing; }
             }
-            }
-            // Right under the phrase colours.
-            if beat-strip: BeatStrip {
-                count: BeatCounter.decks[deck];
-                tint: tint;
-                mirrored: mirrored;
-                loaded: info.loaded;
-            }
-            }
-        }
-        if mirrored: VerticalLayout {
-            alignment: start;
-            DeckCover { deck: deck; tint: tint; info: info; live: live; mirrored: mirrored; compact: compact; occupied: occupied; playing: playing; }
         }
     }
 }
@@ -2891,6 +2963,12 @@ export component Pads inherits HorizontalLayout {
     in property <int> deck;
     in property <string> group;
     in property <DeckInfo> info;
+    // Em loop, o OUT vira EXIT (como o RELOOP/EXIT do CDJ): sai do loop e
+    // a música segue. Apertar OUT durante o loop só mudaria o fim dele.
+    property <bool> looping: Controls.value(Controls.resolve(group, "loop_enabled"), Controls.tick) > 0;
+    property <int> reloop-index: Controls.resolve(group, "reloop_toggle");
+    // Deck B: a configuração da página (Quantize…) fica à direita do loop.
+    in property <bool> mirrored;
     // Which tab is open, and the panel each of the eight tabs shows: the
     // deck's `pad_slot_N`, which a controller's pads follow too.
     in-out property <int> tab: 0;
@@ -3193,8 +3271,14 @@ export component Pads inherits HorizontalLayout {
             // that many beats). Centred under the middle pads where they
             // have room, else as far left as the page's setting needs.
             property <length> loop-w: 40px + 40px + 84px + 2 * 6px;
+            // No 2-Deck, a configuração da página (Quantize nos Hot Cues) vai
+            // colada ao loop, do lado de fora: à esquerda do IN no deck A, à
+            // direita do loop no B. A vaga tem largura fixa, para o IN e o OUT
+            // não mudarem de lugar ao trocar de página.
+            property <length> set-w: 84px;
+            property <length> row-x: max(0px, (self.width - (set-w + 6px + loop-w)) / 2);
             if bar: HorizontalLayout {
-                x: (parent.width - parent.gw) / 2 + max(0px, min((parent.gw - parent.loop-w) / 2, parent.gw - setting.preferred-width - 8px - parent.loop-w));
+                x: parent.row-x + (root.mirrored ? 0px : parent.set-w + 6px);
                 y: 5px;
                 width: parent.loop-w;
                 height: 32px;
@@ -3202,16 +3286,24 @@ export component Pads inherits HorizontalLayout {
                 // A loop of any length: IN on the nearest beat lights grey while the
                 // waveform marks the loop out; OUT closes it, and it turns lilac.
                 ControlButton { group: group; key: "loop_in"; light-key: "loop_in_pending"; text: @tr("IN"); momentary: true; tint: Theme.n-d1d1d6; font-size: 11px; width: 40px; tour-id: group + ",loop_in"; }
-                ControlButton { group: group; key: "loop_out"; light-key: "loop_enabled"; text: @tr("OUT"); momentary: true; tint: Theme.lilac; font-size: 11px; width: 40px; tour-id: group + ",loop_out"; }
+                Rectangle {
+                    width: 40px;
+                    ControlButton { width: parent.width; height: parent.height; group: group; key: "loop_out"; light-key: "loop_enabled"; text: looping ? @tr("EXIT") : @tr("OUT"); momentary: true; tint: Theme.lilac; font-size: 11px; tour-id: group + ",loop_out"; }
+                    if looping: TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { Controls.set-value(reloop-index, 1); Controls.set-value(reloop-index, 0); }
+                    }
+                }
                 LoopStepper { group: group; info: info; width: 84px; }
             }
-            // The open page's setting, at the pads' right edge.
+            // The open page's setting: by the loop on 2-Deck (see above), at
+            // the pads' right edge elsewhere.
             HorizontalLayout {
-                x: (parent.width - parent.gw) / 2;
+                x: bar ? parent.row-x + (root.mirrored ? parent.loop-w + 6px : 0px) : (parent.width - parent.gw) / 2;
                 y: bar ? 5px : 4px;
-                width: parent.gw;
+                width: bar ? parent.set-w : parent.gw;
                 height: bar ? 32px : 24px;
-                alignment: end;
+                alignment: bar && root.mirrored ? start : end;
                 VerticalLayout {
                     alignment: center;
                     setting := HorizontalLayout {
@@ -3279,6 +3371,10 @@ export component Pads inherits HorizontalLayout {
 export component LoopSection inherits VerticalLayout {
     in property <string> group;
     in property <DeckInfo> info;
+    // Em loop, o OUT vira EXIT (como o RELOOP/EXIT do CDJ): sai do loop e
+    // a música segue. Apertar OUT durante o loop só mudaria o fim dele.
+    property <bool> looping: Controls.value(Controls.resolve(group, "loop_enabled"), Controls.tick) > 0;
+    property <int> reloop-index: Controls.resolve(group, "reloop_toggle");
     in property <color> tint;
     // Deck B: tips open towards the middle.
     in property <bool> mirrored;
@@ -3293,7 +3389,14 @@ export component LoopSection inherits VerticalLayout {
         // A loop of any length: IN on the nearest beat lights grey while the
         // waveform marks the loop out; OUT closes it, and it turns lilac.
         ControlButton { group: group; key: "loop_in"; light-key: "loop_in_pending"; text: @tr("IN"); momentary: true; tint: Theme.n-d1d1d6; font-size: 11px; horizontal-stretch: 1; tour-id: group + ",loop_in"; }
-        ControlButton { group: group; key: "loop_out"; light-key: "loop_enabled"; text: @tr("OUT"); momentary: true; tint: Theme.lilac; font-size: 11px; horizontal-stretch: 1; tour-id: group + ",loop_out"; }
+        Rectangle {
+            horizontal-stretch: 1;
+            ControlButton { width: parent.width; height: parent.height; group: group; key: "loop_out"; light-key: "loop_enabled"; text: looping ? @tr("EXIT") : @tr("OUT"); momentary: true; tint: Theme.lilac; font-size: 11px; tour-id: group + ",loop_out"; }
+            if looping: TouchArea {
+                mouse-cursor: pointer;
+                clicked => { Controls.set-value(reloop-index, 1); Controls.set-value(reloop-index, 0); }
+            }
+        }
     }
 }
 
@@ -3497,9 +3600,11 @@ export component TempoPanelMenu inherits Rectangle {
     }
 }
 
-// Régua de tempo estilo Traktor: trilha fina central, marcas laterais com
-// labels numéricos (−range, −range/2, 0, +range/2, +range), handle retangular
-// compacto. Key lock via clique direito no fader; menu no pill do % no topo.
+// Fader de TEMPO do CDJ-2000NXS: o trilho com a escala (− em cima, + embaixo,
+// como no CDJ: empurrar para baixo acelera) e a tampa, imagens do protótipo.
+// O LED ao lado do 0 acende com o tempo zerado. Por baixo, invisível, o
+// ControlFader de sempre faz o arrasto, a rolagem e o clique direito (key
+// lock). O menu de range/reset/key lock continua no pill do % no topo.
 component Pitch inherits VerticalLayout {
     in property <string> group;
     in property <DeckInfo> info;
@@ -3507,13 +3612,9 @@ component Pitch inherits VerticalLayout {
     // Deck B: espelhado (escala fica à direita do fader).
     in property <bool> mirrored;
     property <int> keylock-index: Controls.resolve(group, "keylock");
-    property <bool> keylocked: Controls.value(keylock-index, Controls.tick) > 0;
     property <int> rate-index: Controls.resolve(group, "rate");
     property <float> rate-pos: Controls.parameter(rate-index, Controls.tick);
-    // Range numérico atual (ex: 0.08 para 8%) para calcular os labels.
-    property <float> rate-range: Controls.value(Controls.resolve(group, "rateRange"), Controls.tick);
-    // Range como inteiro percentual (ex: 8 para 8%).
-    property <int> range-pct: round(rate-range * 100);
+    property <bool> at-zero: abs(Controls.value(rate-index, Controls.tick)) < 0.0005;
 
     width: 80px;
     spacing: 3px;
@@ -3524,132 +3625,50 @@ component Pitch inherits VerticalLayout {
         TempoPanelMenu { group: group; info: info; tint: tint; mirrored: mirrored; }
     }
 
-    // Corpo: escala estilo Traktor + fader central.
+    // Corpo: o fader do CDJ. Medidas em pixels da imagem do trilho
+    // (180 × 672): o curso do centro da tampa vai de y 107 a 557, com o 0 em
+    // 332; a tampa tem 109 × 108 e começa em x 60.
     Rectangle {
         vertical-stretch: 1;
-
-        // ── Escala lateral estilo Traktor ──────────────────────────────
-        // 9 ticks: major nos múltiplos de 2 (i=0,2,4,6,8) = 5 marcas principais.
-        // minor nos ímpares (i=1,3,5,7) — mais curtas e tênues.
-        // As marcas ficam do mesmo lado que o label de % (lado oposto ao fader).
-
-        // Marcas da escala — lado esquerdo (ou direito se mirrored).
-        for i in [0, 1, 2, 3, 4, 5, 6, 7, 8]: Rectangle {
-            property <float> frac: i / 8.0;
-            property <bool> center: i == 4;
-            // major = pares: 5 marcas principais (topo, 1/4, centro, 3/4, fundo)
-            property <bool> major: mod(i, 2) == 0;
-            x: mirrored
-                ? (parent.width / 2 + 10px) + (major ? 0px : 3px)
-                : (major ? 0px : 3px);
-            y: 8px + frac * (parent.height - 16px) - 0.5px;
-            width: major ? 8px : 4px;
-            height: 1px;
-            background: center ? tint.with-alpha(0.95)
-                : major ? Theme.text-dim.with-alpha(0.65)
-                : Theme.text-dim.with-alpha(0.25);
+        property <float> sx: self.width / 180px;
+        property <float> sy: self.height / 672px;
+        Image {
+            width: parent.width;
+            height: parent.height;
+            source: @image-url("panel/pitch_track.png");
+            image-fit: fill;
         }
-
-        // Labels numéricos para as 5 marcas major.
-        // Normal: labels à direita do fader (lado direito da régua).
-        // Mirrored: labels à esquerda do fader (lado esquerdo da régua).
-        // Posição x das labels no lado oposto às marcas:
-        //   normal: marcas à esquerda, labels à direita do fader
-        //   mirrored: marcas à direita, labels à esquerda do fader
-
-        // i=0 → topo → "+{range}%"
-        Text {
-            x: mirrored ? parent.width / 2 + 10px : 0px;
-            y: 2px;
-            text: "+" + range-pct;
-            color: Theme.text-dim.with-alpha(0.6);
-            font-size: 8px;
-            font-family: "Inter Tabular";
-            width: parent.width / 2 - 12px;
-            horizontal-alignment: mirrored ? left : right;
-        }
-        // i=2 → 25% → "+{range/2}%"
-        Text {
-            x: mirrored ? parent.width / 2 + 10px : 0px;
-            y: 8px + 0.25 * (parent.height - 16px) - 5px;
-            text: "+" + (range-pct / 2);
-            color: Theme.text-dim.with-alpha(0.45);
-            font-size: 8px;
-            font-family: "Inter Tabular";
-            width: parent.width / 2 - 12px;
-            horizontal-alignment: mirrored ? left : right;
-        }
-        // i=4 → centro → "0"
-        Text {
-            x: mirrored ? parent.width / 2 + 10px : 0px;
-            y: (parent.height - self.height) / 2 - 1px;
-            text: "0";
-            color: tint.with-alpha(0.9);
-            font-size: 8px;
-            font-weight: 700;
-            font-family: "Inter Tabular";
-            width: parent.width / 2 - 12px;
-            horizontal-alignment: mirrored ? left : right;
-        }
-        // i=6 → 75% → "−{range/2}%"
-        Text {
-            x: mirrored ? parent.width / 2 + 10px : 0px;
-            y: 8px + 0.75 * (parent.height - 16px) - 5px;
-            text: "-" + (range-pct / 2);
-            color: Theme.text-dim.with-alpha(0.45);
-            font-size: 8px;
-            font-family: "Inter Tabular";
-            width: parent.width / 2 - 12px;
-            horizontal-alignment: mirrored ? left : right;
-        }
-        // i=8 → fundo → "−{range}%"
-        Text {
-            x: mirrored ? parent.width / 2 + 10px : 0px;
-            y: parent.height - 12px;
-            text: "-" + range-pct;
-            color: Theme.text-dim.with-alpha(0.6);
-            font-size: 8px;
-            font-family: "Inter Tabular";
-            width: parent.width / 2 - 12px;
-            horizontal-alignment: mirrored ? left : right;
-        }
-
-        // Linha central de referência (0%) — tenue, largura do track.
+        // O LED do 0
         Rectangle {
-            x: (parent.width - 20px) / 2;
-            y: (parent.height - 1px) / 2;
-            width: 20px;
-            height: 1px;
-            background: tint.with-alpha(0.2);
+            x: 3px * sx;
+            y: 328px * sy;
+            width: 20px * sx;
+            height: max(2px, 7px * sy);
+            border-radius: 1px;
+            background: at-zero ? #c4c44e : #34341f;
         }
-
-        // ── Fader estilo Traktor ────────────────────────────────────────
-        // Trilha fina (20px) com handle retangular compacto, look: 1.
+        Image {
+            x: 60px * sx;
+            y: (107px + rate-pos * 450px - 54px) * sy;
+            width: 109px * sx;
+            height: 108px * sy;
+            source: @image-url("panel/pitch_cap.png");
+            image-fit: fill;
+        }
         ControlFader {
-            x: (parent.width - self.width) / 2;
-            y: -8px;
-            width: 20px;
-            height: parent.height + 16px;
+            x: 60px * sx;
+            y: 107px * sy - 8px;
+            width: 109px * sx;
+            height: 450px * sy + 16px;
+            opacity: 0;
             group: group;
             key: "rate";
-            center-mark: true;
-            ticks: 9;
+            inverted: true;
             tint: tint;
-            look: 1;
-            glowing: keylocked;
             context-menu(x, y) => { Controls.toggle(keylock-index); }
         }
     }
 
-    Rectangle { height: 5px; }
-    SyncButton {
-        group: group;
-        tint: tint;
-        font-size: 13px;
-        height: 32px;
-        menu-right-aligned: mirrored;
-        tour-id: group + ",sync_enabled";
-    }
     Rectangle { height: 2px; }
 }
 
@@ -3708,15 +3727,19 @@ export component PlayButton inherits Rectangle {
     MapMark { key: root.group + ",play"; }
 }
 
-// Play and CUE side by side under the jog, play on the left; SYNC is over
-// the tempo fader (see Pitch).
+// SYNC, Play and CUE side by side under the jog, dividing its width: SYNC on
+// the outside (left of Play on deck A, right of CUE on deck B), so the tempo
+// fader gets its column's full height.
 component Transport inherits HorizontalLayout {
     in property <string> group;
     in property <color> tint;
+    in property <bool> mirrored;
     spacing: 6px;
     height: 32px;
-    PlayButton { group: group; tint: tint; width: 63px; tour-id: group + ",play"; }
-    ControlButton { group: group; key: "cue_default"; text: @tr("CUE"); momentary: true; tint: Theme.cue-lit; outline-when-lit: true; font-size: 13px; width: 63px; tour-id: group + ",cue_default"; }
+    if !mirrored: SyncButton { group: group; tint: tint; font-size: 13px; height: 32px; horizontal-stretch: 1; min-width: 44px; tour-id: group + ",sync_enabled"; }
+    PlayButton { group: group; tint: tint; horizontal-stretch: 1; min-width: 44px; tour-id: group + ",play"; }
+    ControlButton { group: group; key: "cue_default"; text: @tr("CUE"); momentary: true; tint: Theme.cue-lit; outline-when-lit: true; font-size: 13px; horizontal-stretch: 1; min-width: 44px; tour-id: group + ",cue_default"; }
+    if mirrored: SyncButton { group: group; tint: tint; font-size: 13px; height: 32px; horizontal-stretch: 1; min-width: 44px; menu-right-aligned: true; tour-id: group + ",sync_enabled"; }
 }
 
 
@@ -3826,7 +3849,7 @@ component JogSection inherits VerticalLayout {
     }
     // Play and CUE, unless the deck's bar has them.
     in property <bool> transport: true;
-    if transport: Transport { group: group; tint: tint; }
+    if transport: Transport { group: group; tint: tint; mirrored: mirrored; }
 }
 
 // The jog over Play and CUE, in the deck's bar: as tall as the bar under
@@ -3841,7 +3864,7 @@ component JogColumn inherits VerticalLayout {
     JogSection { group: group; info: info; tint: tint; spin: spin; mirrored: mirrored; transport: false; vertical-stretch: 1; }
     Rectangle {
         height: 42px;
-        Transport { y: 5px; width: parent.width; height: 32px; group: group; tint: tint; }
+        Transport { y: 5px; width: parent.width; height: 32px; group: group; tint: tint; mirrored: mirrored; }
     }
 }
 
@@ -8412,7 +8435,7 @@ export component Deck inherits Rectangle {
                     if mirrored: Rectangle { width: 12px; }
                     // 2-Deck always shows the pads (PADS is for 2-Deck Basic and
                     // 4-Deck).
-                    Pads { deck: deck; group: group; info: info; bar: true; horizontal-stretch: 1; }
+                    Pads { deck: deck; group: group; info: info; bar: true; mirrored: mirrored; horizontal-stretch: 1; }
                     if !mirrored: Rectangle { width: 12px; }
                     if !mirrored: JogColumn { group: group; info: info; tint: tint; spin: spin; }
                 }
