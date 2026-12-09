@@ -651,7 +651,8 @@ export component PanelMixer inherits Rectangle {
     }
     Rectangle {
         x: 0px;
-        y: max(0px, (root.height - self.height) / 2);
+        // At the top, level with the decks, when the row grows for the grid editor.
+        y: 0px;
         width: PanelArt.plate.w;
         height: PanelArt.plate.h;
         Image {
@@ -671,7 +672,8 @@ export component PanelMixer inherits Rectangle {
                 x: 3px;
                 width: parent.width - 6px;
                 text: name;
-                color: #e8e8ee;
+                // GRID lit while the grid editor is open.
+                color: i == 0 && GridEditorUi.shown ? #ff9a2e : #e8e8ee;
                 font-size: 7px;
                 font-weight: 600;
                 overflow: clip;

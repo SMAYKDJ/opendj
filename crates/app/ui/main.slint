@@ -1747,8 +1747,12 @@ export component AppWindow inherits Window {
     // In 2-Deck the deck panel height is fixed at 72px of under-deck room so
     // the deck itself stays still while the grid/FX bar appears and disappears.
     property <length> deck-only-height-2d: max(453px, LiteUi.deck-height + 1px + LiteUi.bar-height + 1px + 72px);
+    // The grid editor's three rows need 100px, 28 more than the 72px kept
+    // under each deck: the 2-Deck row grows by that while it is shown, so
+    // its last row (Reset, the nudges, ½ and ×2) is not cut off.
+    property <length> grid-extra-2d: GridEditorUi.shown && !prep ? 28px : 0px;
     // At least as tall as the mixer panel drawn at its width (300 × 453).
-    property <length> deck-rows: layout == 0 ? deck-only-height-2d
+    property <length> deck-rows: layout == 0 ? deck-only-height-2d + grid-extra-2d
         : lite ? lite-row + (PadsUi.visible ? 1px + LiteUi.bar-height : 0px)
         : four ? (four-pads ? 330px : 247px) + 1px + 48px
         : prep ? 280px : 0px;
@@ -2443,7 +2447,7 @@ export component AppWindow inherits Window {
                     spacing: 1px;
                     // As tall as 2-Deck Basic with its pad bar, so switching between
                     // them leaves the library where it is.
-                    height: library-expanded || layout != 0 ? 0px : deck-only-height-2d;
+                    height: library-expanded || layout != 0 ? 0px : deck-only-height-2d + grid-extra-2d;
                     visible: !library-expanded && layout == 0;
                     // The decks share the room equally whatever they show: sized by
                     // their contents, a changing time or title would nudge the
