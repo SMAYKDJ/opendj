@@ -2600,6 +2600,42 @@ component StemPad inherits Rectangle {
 }
 
 // One cell of the pad grid: flat, lit in its color while its light is on.
+// A face de um pad, como na montagem do DDJ: o poço, o pad em relevo e o
+// LED em linha no alto. Desenhada por baixo do conteúdo da célula.
+component PadFace inherits Rectangle {
+    in property <bool> pressed;
+    in property <bool> hover;
+    in property <color> led: #3d7bff;
+    in property <bool> led-on;
+    border-radius: 4px;
+    background: #1f1f22;
+    Rectangle {
+        x: 3px;
+        y: 3px;
+        width: parent.width - 6px;
+        height: parent.height - 6px;
+        border-radius: 5px;
+        border-width: 1px;
+        border-color: #050506;
+        background: root.pressed ? @linear-gradient(180deg, #19191b 0%, #111112 100%)
+            : @linear-gradient(180deg, #3a3a3d 0%, #1d1d1f 16%, #151516 100%);
+        drop-shadow-blur: 3px;
+        drop-shadow-offset-y: 1px;
+        drop-shadow-color: #000000b0;
+        Rectangle {
+            x: parent.width * 0.09;
+            y: max(4px, parent.height * 0.16);
+            width: parent.width * 0.82;
+            height: 2px;
+            border-radius: 1px;
+            background: root.led-on ? root.led : root.led.with-alpha(0.45);
+            drop-shadow-blur: root.led-on ? 6px : 2px;
+            drop-shadow-color: root.led-on ? root.led : root.led.with-alpha(0.3);
+        }
+        if root.hover && !root.pressed: Rectangle { border-radius: 5px; background: #ffffff0a; }
+    }
+}
+
 component PadCell inherits Rectangle {
     in property <string> group;
     in property <string> key;
@@ -2610,7 +2646,7 @@ component PadCell inherits Rectangle {
     property <bool> lit: Controls.value(Controls.resolve(group, light-key), Controls.tick) > 0;
     // The main word large, a detail (beats, a unit) small under it.
     in property <string> detail;
-    background: touch.pressed ? Theme.control-pressed : lit ? tint.with-alpha(0.18) : touch.has-hover ? Theme.n-1d1d20 : Theme.control;
+    PadFace { pressed: touch.pressed; hover: touch.has-hover; led: root.lit ? root.tint : #3d7bff; led-on: root.lit; }
     VerticalLayout {
         alignment: center;
         Text { text: root.text; color: lit ? tint : Theme.text; font-size: 15px; font-weight: 600; overflow: elide; horizontal-alignment: center; }
@@ -2651,7 +2687,7 @@ component KeyPad inherits Rectangle {
     property <bool> instrument: keyboard && Controls.value(Controls.resolve("[Instrument1]", "keyboard_pads"), Controls.tick) > 0;
     property <int> octave: Controls.value(Controls.resolve("[Instrument1]", "octave"), Controls.tick);
     property <bool> lit: !instrument && abs(Controls.value(pitch-index, Controls.tick) - semitones) < 0.01;
-    background: touch.pressed ? Theme.control-pressed : lit ? tint.with-alpha(0.18) : touch.has-hover ? Theme.n-1d1d20 : Theme.control;
+    PadFace { pressed: touch.pressed; hover: touch.has-hover; led: root.lit ? root.tint : #3d7bff; led-on: root.lit; }
     Text {
         text: instrument ? ["C", "D", "E", "F", "G", "A", "B", "C"][number - 1] + (4 + octave + (number == 8 ? 1 : 0))
             : semitones == 0 ? "±0" : semitones > 0 ? "+" + semitones : "−" + abs(semitones);
@@ -2699,8 +2735,7 @@ component HotcueCell inherits Rectangle {
     property <int> minutes: floor(seconds / 60);
     property <int> secs: floor(mod(seconds, 60));
     property <string> time: (minutes < 10 ? "0" : "") + minutes + ":" + (secs < 10 ? "0" : "") + secs;
-    background: touch.pressed ? (set ? tint.with-alpha(0.3) : Theme.control-pressed)
-        : touch.has-hover ? Theme.n-1d1d20 : Theme.control;
+    PadFace { pressed: touch.pressed; hover: touch.has-hover; led: root.set ? root.tint : #3d7bff; led-on: root.set; }
     if set: HorizontalLayout {
         alignment: center;
         spacing: 5px;
@@ -2876,6 +2911,114 @@ export component PadTab inherits Rectangle {
         }
         clicked => { root.clicked(root.shift); }
     }
+}
+
+// Um botão redondo de anel laranja (Loop IN / Loop OUT) com o nome em
+// cima. Só o desenho: o botão de verdade vai como filho, invisível, por
+// cima do círculo (y 15, 34 × 34).
+component RingKey inherits Rectangle {
+    in property <string> label;
+    in property <bool> lit;
+    height: 50px;
+    Text {
+        y: 0px;
+        width: parent.width;
+        height: 13px;
+        text: root.label;
+        color: #e6e6ea;
+        font-size: 10px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+    Rectangle {
+        x: (parent.width - 34px) / 2;
+        y: 15px;
+        width: 34px;
+        height: 34px;
+        border-radius: 17px;
+        background: #2a2a2c;
+        drop-shadow-blur: root.lit ? 10px : 3px;
+        drop-shadow-color: root.lit ? #ffa53acc : #000000b0;
+        Rectangle {
+            x: 3px;
+            y: 3px;
+            width: 28px;
+            height: 28px;
+            border-radius: 14px;
+            border-width: 3px;
+            border-color: root.lit ? #ffb14a : #d9902f;
+            background: root.lit ? @radial-gradient(circle, #5a3a12 0%, #1a1a1b 100%) : @radial-gradient(circle, #2e2e30 0%, #0c0c0d 100%);
+        }
+    }
+    @children
+}
+
+// QUANTIZE em vermelho, aceso com o quantize ligado.
+component QuantizeKey inherits Rectangle {
+    in property <bool> on;
+    callback clicked();
+    border-radius: 4px;
+    background: #121214;
+    Rectangle {
+        x: 3px;
+        y: 3px;
+        width: parent.width - 6px;
+        height: parent.height - 6px;
+        border-radius: 3px;
+        border-width: 2px;
+        border-color: root.on ? #ff3b30 : #5a2420;
+        background: root.on ? #4a1210 : #221312;
+        drop-shadow-blur: root.on ? 8px : 0px;
+        drop-shadow-color: #ff3b30a0;
+        Text {
+            text: "QUANTIZE";
+            color: root.on ? #ff8a80 : #8a4a45;
+            font-size: 10px;
+            font-weight: 800;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+// CUE e PLAY redondos, sob o jog, como na montagem: um anel escuro com o
+// nome na cor do botão. Só o desenho: o botão de verdade vai como filho,
+// invisível, por cima.
+component RoundKey inherits Rectangle {
+    in property <string> text;
+    in property <color> ink;
+    in property <bool> lit;
+    width: 46px;
+    height: 46px;
+    Rectangle {
+        border-radius: 23px;
+        background: @radial-gradient(circle, #1c1c1e 60%, #2c2c2f 100%);
+        border-width: 2px;
+        border-color: root.lit ? root.ink : #333336;
+        drop-shadow-blur: root.lit ? 10px : 4px;
+        drop-shadow-color: root.lit ? root.ink.with-alpha(0.7) : #000000c0;
+        Rectangle {
+            x: 6px;
+            y: 6px;
+            width: parent.width - 12px;
+            height: parent.height - 12px;
+            border-radius: self.width / 2;
+            background: @linear-gradient(180deg, #2a2a2c 0%, #161617 100%);
+            border-width: 1px;
+            border-color: #0a0a0a;
+        }
+        Text {
+            text: root.text;
+            color: root.lit ? root.ink : root.ink.with-alpha(0.85);
+            font-size: 10px;
+            font-weight: 800;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    @children
 }
 
 component PadTabs inherits Rectangle {
@@ -3169,7 +3312,7 @@ export component Pads inherits HorizontalLayout {
                             group: group;
                             number: row * 4 + i + 1;
                             tint: Theme.hotcues[row * 4 + i];
-                            horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; max-width: grid.cell-w; max-height: grid.cell; border-radius: Theme.pad-radius; border-width: 1px; border-color: Theme.n-2c2c31;
+                            horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; max-width: grid.cell-w; max-height: grid.cell; border-radius: 4px;
                         }
                     }
                     if page == 1: HorizontalLayout {
@@ -3189,7 +3332,7 @@ export component Pads inherits HorizontalLayout {
                             text: (mod(i, 2) == 0 ? "−" : "+") + size;
                             detail: size == 1 ? "beat" : "beats";
                             tint: tint;
-                            horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; max-width: grid.cell-w; max-height: grid.cell; border-radius: Theme.pad-radius; border-width: 1px; border-color: Theme.n-2c2c31;
+                            horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; max-width: grid.cell-w; max-height: grid.cell; border-radius: 4px;
                         }
                     }
                     if page == 5 || page == 9: HorizontalLayout {
@@ -3203,7 +3346,7 @@ export component Pads inherits HorizontalLayout {
                             // 1/16 to 1 is a beat or less.
                             detail: (page == 5 ? row == 0 && i < 3 : row == 0 || i == 0) ? "beat" : "beats";
                             tint: tint;
-                            horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; max-width: grid.cell-w; max-height: grid.cell; border-radius: Theme.pad-radius; border-width: 1px; border-color: Theme.n-2c2c31;
+                            horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; max-width: grid.cell-w; max-height: grid.cell; border-radius: 4px;
                         }
                     }
                     // SLICER: the section's 8 beats, lit while each plays.
@@ -3218,7 +3361,7 @@ export component Pads inherits HorizontalLayout {
                             text: page == 10 ? "" + (row * 4 + i + 1) : (row * 4 + i + 1) + "/8";
                             detail: page == 10 ? "slice" : "beat";
                             tint: tint;
-                            horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; max-width: grid.cell-w; max-height: grid.cell; border-radius: Theme.pad-radius; border-width: 1px; border-color: Theme.n-2c2c31;
+                            horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; max-width: grid.cell-w; max-height: grid.cell; border-radius: 4px;
                         }
                     }
                     if page == 6: HorizontalLayout {
@@ -3236,7 +3379,7 @@ export component Pads inherits HorizontalLayout {
                             semitones: page == 7 ? keyboard-semitones[row * 4 + i] : key-shift[row * 4 + i];
                             step: key-steps[row * 4 + i];
                             tint: page == 7 ? keyboard-tint : tint;
-                            horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; max-width: grid.cell-w; max-height: grid.cell; border-radius: Theme.pad-radius; border-width: 1px; border-color: Theme.n-2c2c31;
+                            horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; max-width: grid.cell-w; max-height: grid.cell; border-radius: 4px;
                         }
                     }
                     if page == 4: HorizontalLayout {
@@ -3265,12 +3408,12 @@ export component Pads inherits HorizontalLayout {
         // right; elsewhere a slim row with the setting alone.
         if bar: Rectangle { height: 8px; }
         if bar || has-setting: Rectangle {
-            height: bar ? 42px : 28px;
+            height: bar ? 52px : 28px;
             property <length> gw: min(self.width, 4 * 120px + 15px);
             // The loop: IN, OUT, then the auto loop's length (a press loops
             // that many beats). Centred under the middle pads where they
             // have room, else as far left as the page's setting needs.
-            property <length> loop-w: 40px + 40px + 84px + 2 * 6px;
+            property <length> loop-w: 2 * 88px + 6px;
             // No 2-Deck, a configuração da página (Quantize nos Hot Cues) vai
             // colada ao loop, do lado de fora: à esquerda do IN no deck A, à
             // direita do loop no B. A vaga tem largura fixa, para o IN e o OUT
@@ -3279,28 +3422,41 @@ export component Pads inherits HorizontalLayout {
             property <length> row-x: max(0px, (self.width - (set-w + 6px + loop-w)) / 2);
             if bar: HorizontalLayout {
                 x: parent.row-x + (root.mirrored ? 0px : parent.set-w + 6px);
-                y: 5px;
+                y: 1px;
                 width: parent.loop-w;
-                height: 32px;
+                height: 50px;
                 spacing: 6px;
-                // A loop of any length: IN on the nearest beat lights grey while the
-                // waveform marks the loop out; OUT closes it, and it turns lilac.
-                ControlButton { group: group; key: "loop_in"; light-key: "loop_in_pending"; text: @tr("IN"); momentary: true; tint: Theme.n-d1d1d6; font-size: 11px; width: 40px; tour-id: group + ",loop_in"; }
-                Rectangle {
-                    width: 40px;
-                    ControlButton { width: parent.width; height: parent.height; group: group; key: "loop_out"; light-key: "loop_enabled"; text: looping ? @tr("EXIT") : @tr("OUT"); momentary: true; tint: Theme.lilac; font-size: 11px; tour-id: group + ",loop_out"; }
+                // Loop IN marca o começo (cinza enquanto espera o OUT); Loop OUT
+                // fecha o loop e acende; em loop vira EXIT. Botões redondos em
+                // laranja, como na montagem; o botão de verdade fica por baixo.
+                RingKey {
+                    width: 88px;
+                    label: @tr("Loop IN / 4 BEAT");
+                    lit: Controls.value(Controls.resolve(group, "loop_in_pending"), Controls.tick) > 0;
+                    ControlButton { x: (parent.width - 34px) / 2; y: 15px; width: 34px; height: 34px; opacity: 0; group: group; key: "loop_in"; light-key: "loop_in_pending"; text: @tr("IN"); momentary: true; tint: Theme.n-d1d1d6; tour-id: group + ",loop_in"; }
+                    MapMark { x: (parent.width - 34px) / 2; y: 15px; width: 34px; height: 34px; key: group + ",loop_in"; }
+                }
+                RingKey {
+                    width: 88px;
+                    label: looping ? @tr("Loop EXIT") : @tr("Loop OUT");
+                    lit: looping;
+                    ControlButton { x: (parent.width - 34px) / 2; y: 15px; width: 34px; height: 34px; opacity: 0; group: group; key: "loop_out"; light-key: "loop_enabled"; text: looping ? @tr("EXIT") : @tr("OUT"); momentary: true; tint: Theme.lilac; tour-id: group + ",loop_out"; }
                     if looping: TouchArea {
+                        x: (parent.width - 34px) / 2;
+                        y: 15px;
+                        width: 34px;
+                        height: 34px;
                         mouse-cursor: pointer;
                         clicked => { Controls.set-value(reloop-index, 1); Controls.set-value(reloop-index, 0); }
                     }
+                    MapMark { x: (parent.width - 34px) / 2; y: 15px; width: 34px; height: 34px; key: group + ",loop_out"; }
                 }
-                LoopStepper { group: group; info: info; width: 84px; }
             }
             // The open page's setting: by the loop on 2-Deck (see above), at
             // the pads' right edge elsewhere.
             HorizontalLayout {
                 x: bar ? parent.row-x + (root.mirrored ? parent.loop-w + 6px : 0px) : (parent.width - parent.gw) / 2;
-                y: bar ? 5px : 4px;
+                y: bar ? 16px : 4px;
                 width: bar ? parent.set-w : parent.gw;
                 height: bar ? 32px : 24px;
                 alignment: bar && root.mirrored ? start : end;
@@ -3309,11 +3465,17 @@ export component Pads inherits HorizontalLayout {
                     setting := HorizontalLayout {
                         spacing: 4px;
                         // Hot Cues: cues set on the beat.
-                        if page == 0: SwitchPill {
+                        if page == 0 && !bar: SwitchPill {
                             text: "Quantize";
                             on: Controls.value(quantize-index, Controls.tick) > 0;
                             height: 24px;
                             font-size: 11px;
+                            clicked => { Controls.toggle(quantize-index); }
+                        }
+                        if page == 0 && bar: QuantizeKey {
+                            width: 80px;
+                            height: 30px;
+                            on: Controls.value(quantize-index, Controls.tick) > 0;
                             clicked => { Controls.toggle(quantize-index); }
                         }
                         // Sampler: its two banks of eight, a press stepping on.
@@ -3670,6 +3832,52 @@ component Pitch inherits VerticalLayout {
     }
 
     Rectangle { height: 2px; }
+
+    // BEAT SYNC, como na montagem: o SyncButton de sempre (clique, Shift e o
+    // menu do quantize no clique direito) por baixo do desenho.
+    sync-row := Rectangle {
+        height: 55px;
+        property <bool> synced: Controls.value(Controls.resolve(root.group, "sync_enabled"), Controls.tick) > 0;
+        SyncButton {
+            x: (parent.width - 60px) / 2;
+            y: 13px;
+            width: 60px;
+            height: 34px;
+            group: root.group;
+            tint: root.tint;
+            menu-right-aligned: root.mirrored;
+            tour-id: root.group + ",sync_enabled";
+        }
+        Rectangle {
+            x: (parent.width - 60px) / 2;
+            y: 13px;
+            width: 60px;
+            height: 34px;
+            border-radius: 4px;
+            background: #121214;
+            Rectangle {
+                x: 3px;
+                y: 3px;
+                width: parent.width - 6px;
+                height: parent.height - 6px;
+                border-radius: 3px;
+                border-width: 2px;
+                border-color: sync-row.synced ? #f2f2f6 : #6a6a70;
+                background: sync-row.synced ? #3a3a40 : #1c1c1f;
+                drop-shadow-blur: sync-row.synced ? 8px : 0px;
+                drop-shadow-color: #ffffffa0;
+                Text {
+                    text: "BEAT\nSYNC";
+                    color: sync-row.synced ? #ffffff : #b8b8be;
+                    font-size: 9px;
+                    font-weight: 800;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        MapMark { x: (parent.width - 60px) / 2; y: 13px; width: 60px; height: 34px; key: root.group + ",sync_enabled"; }
+    }
 }
 
 // Play and pause in one button showing ▶: outlined and drawn in green
@@ -3730,6 +3938,35 @@ export component PlayButton inherits Rectangle {
 // SYNC, Play and CUE side by side under the jog, dividing its width: SYNC on
 // the outside (left of Play on deck A, right of CUE on deck B), so the tempo
 // fader gets its column's full height.
+// CUE e PLAY redondos, como na montagem do 2-Deck: CUE por fora (à
+// esquerda no deck A, à direita no B). O SYNC fica sob o fader de TEMPO.
+component RoundTransport inherits HorizontalLayout {
+    in property <string> group;
+    in property <color> tint;
+    in property <bool> mirrored;
+    property <bool> playing: Controls.value(Controls.resolve(group, "play"), Controls.tick) > 0;
+    property <bool> blink: Controls.paused-blink(group, Controls.blink, Controls.tick);
+    property <bool> cue-lit: Controls.value(Controls.resolve(group, "cue_default"), Controls.tick) > 0;
+    alignment: center;
+    spacing: 14px;
+    height: 46px;
+    if !mirrored: RoundKey {
+        text: "CUE"; ink: #f0a030; lit: root.cue-lit;
+        ControlButton { width: parent.width; height: parent.height; opacity: 0; group: root.group; key: "cue_default"; text: @tr("CUE"); momentary: true; tint: Theme.cue-lit; tour-id: root.group + ",cue_default"; }
+        MapMark { key: root.group + ",cue_default"; }
+    }
+    RoundKey {
+        text: "▶/II"; ink: #3ddc5a; lit: root.playing || root.blink;
+        PlayButton { width: parent.width; height: parent.height; opacity: 0; group: root.group; tint: root.tint; tour-id: root.group + ",play"; }
+        MapMark { key: root.group + ",play"; }
+    }
+    if mirrored: RoundKey {
+        text: "CUE"; ink: #f0a030; lit: root.cue-lit;
+        ControlButton { width: parent.width; height: parent.height; opacity: 0; group: root.group; key: "cue_default"; text: @tr("CUE"); momentary: true; tint: Theme.cue-lit; tour-id: root.group + ",cue_default"; }
+        MapMark { key: root.group + ",cue_default"; }
+    }
+}
+
 component Transport inherits HorizontalLayout {
     in property <string> group;
     in property <color> tint;
@@ -3863,8 +4100,8 @@ component JogColumn inherits VerticalLayout {
     spacing: 8px;
     JogSection { group: group; info: info; tint: tint; spin: spin; mirrored: mirrored; transport: false; vertical-stretch: 1; }
     Rectangle {
-        height: 42px;
-        Transport { y: 5px; width: parent.width; height: 32px; group: group; tint: tint; mirrored: mirrored; }
+        height: 52px;
+        RoundTransport { y: 4px; width: parent.width; group: group; tint: tint; mirrored: mirrored; }
     }
 }
 
