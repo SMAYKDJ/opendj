@@ -2899,6 +2899,14 @@ export component PadTab inherits Rectangle {
         vertical-alignment: center;
         overflow: elide;
     }
+    if root.on: Rectangle {
+        x: (parent.width - 28px) / 2;
+        y: parent.height - 4px;
+        width: 28px;
+        height: 2px;
+        border-radius: 1px;
+        background: #a48cff;
+    }
     ta := TouchArea {
         mouse-cursor: pointer;
         pointer-event(e) => {
@@ -2916,6 +2924,66 @@ export component PadTab inherits Rectangle {
 // Um botão redondo de anel laranja (Loop IN / Loop OUT) com o nome em
 // cima. Só o desenho: o botão de verdade vai como filho, invisível, por
 // cima do círculo (y 15, 34 × 34).
+// Um botão reto com um LED redondo à esquerda e o nome na sua cor, como
+// BEAT SYNC, QUANTIZE e LOOP IN / OUT na montagem. `clickable: false` é só
+// o desenho, por cima de um botão de verdade.
+component LedKey inherits Rectangle {
+    in property <string> text;
+    in property <color> ink: #d8d8de;
+    in property <color> led: #8a8a90;
+    in property <bool> on;
+    in property <bool> clickable: true;
+    callback clicked();
+    callback pressed();
+    callback released();
+    property <bool> hover: clickable && ta.has-hover;
+    property <bool> down: clickable && ta.pressed;
+    border-radius: 5px;
+    border-width: 1px;
+    border-color: on ? led.with-alpha(0.55) : hover ? #4a4a50 : #34343a;
+    background: down ? #141416 : @linear-gradient(180deg, hover ? #29292d : #232326 0%, #1a1a1d 100%);
+    drop-shadow-blur: on ? 8px : 2px;
+    drop-shadow-color: on ? led.with-alpha(0.35) : #000000a0;
+    Rectangle {
+        x: 12px;
+        y: (parent.height - self.height) / 2;
+        width: 6px;
+        height: 6px;
+        border-radius: 3px;
+        background: root.on ? root.led : root.led.with-alpha(0.55);
+        drop-shadow-blur: root.on ? 6px : 0px;
+        drop-shadow-color: root.led;
+    }
+    Text {
+        x: 22px;
+        width: parent.width - 30px;
+        text: root.text;
+        color: root.on ? root.ink.brighter(0.2) : root.ink;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    ta := TouchArea {
+        enabled: root.clickable;
+        mouse-cursor: root.clickable ? pointer : default;
+        pointer-event(e) => {
+            if e.button != PointerEventButton.left && e.kind != PointerEventKind.cancel {
+                return;
+            }
+            if e.kind == PointerEventKind.down {
+                root.pressed();
+            } else if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel {
+                root.released();
+            }
+        }
+        clicked => { root.clicked(); }
+    }
+    @children
+}
+
 component RingKey inherits Rectangle {
     in property <string> label;
     in property <bool> lit;
@@ -2990,10 +3058,10 @@ component RoundKey inherits Rectangle {
     in property <string> text;
     in property <color> ink;
     in property <bool> lit;
-    width: 46px;
-    height: 46px;
+    width: 50px;
+    height: 50px;
     Rectangle {
-        border-radius: 23px;
+        border-radius: 25px;
         background: @radial-gradient(circle, #1c1c1e 60%, #2c2c2f 100%);
         border-width: 2px;
         border-color: root.lit ? root.ink : #333336;
@@ -3012,7 +3080,7 @@ component RoundKey inherits Rectangle {
         Text {
             text: root.text;
             color: root.lit ? root.ink : root.ink.with-alpha(0.85);
-            font-size: 10px;
+            font-size: 12px;
             font-weight: 800;
             horizontal-alignment: center;
             vertical-alignment: center;
@@ -3407,7 +3475,78 @@ export component Pads inherits HorizontalLayout {
         // and OUT) on the pads' left and the open page's setting on their
         // right; elsewhere a slim row with the setting alone.
         if bar: Rectangle { height: 8px; }
-        if bar || has-setting: Rectangle {
+        // 2-Deck: QUANTIZE (ou a configuração da página aberta), LOOP IN /
+        // 4 BEAT e LOOP OUT, três botões retos com LED, como na montagem.
+        if bar: Rectangle {
+            height: 52px;
+            property <length> gw: min(self.width, 4 * 120px + 15px);
+            property <bool> looping-now: root.looping;
+            HorizontalLayout {
+                x: (parent.width - parent.gw) / 2;
+                y: 10px;
+                width: parent.gw;
+                height: 33px;
+                spacing: 12px;
+                // A configuração da página; nos Hot Cues e nas páginas sem
+                // nenhuma, o QUANTIZE.
+                LedKey {
+                    horizontal-stretch: 1;
+                    property <bool> quantize: !(page == 2 || page == 3 || page == 5 || page == 8 || page == 9);
+                    text: quantize ? "QUANTIZE" : page == 3 ? "BANK " + (sampler-page + 1)
+                        : page == 2 ? (jump-scale == 1 ? "BEAT ×1" : jump-scale == 0.5 ? "BEAT ×½" : "BEAT ×¼")
+                        : page == 8 ? "MATCH" : "ROLL";
+                    ink: quantize ? #ff8a7e : #c9bcff;
+                    led: quantize ? #ff5a4e : #a48cff;
+                    on: quantize ? Controls.value(quantize-index, Controls.tick) > 0 : page == 3 || page == 9;
+                    clicked => {
+                        if self.quantize {
+                            Controls.toggle(quantize-index);
+                        } else if page == 3 {
+                            Controls.set-value(sampler-page-index, 1 - sampler-page);
+                        } else if page == 2 {
+                            jump-scale = jump-scale <= 0.25 ? 1 : jump-scale / 2;
+                        } else if page == 8 {
+                            Controls.set-value(Controls.resolve(group, "sync_key"), 1);
+                            Controls.set-value(Controls.resolve(group, "sync_key"), 0);
+                        } else {
+                            Controls.set-value(slot-index[tab], page == 9 ? 5 : 9);
+                        }
+                    }
+                }
+                // LOOP IN marca o começo (aceso enquanto espera o OUT).
+                LedKey {
+                    horizontal-stretch: 1;
+                    text: "LOOP IN / 4 BEAT";
+                    ink: #f2bd6a;
+                    led: #f0a030;
+                    on: Controls.value(Controls.resolve(group, "loop_in_pending"), Controls.tick) > 0;
+                    pressed => { Controls.set-value(Controls.resolve(group, "loop_in"), 1); }
+                    released => { Controls.set-value(Controls.resolve(group, "loop_in"), 0); }
+                    MapMark { key: root.group + ",loop_in"; }
+                    TourMark { id: root.group + ",loop_in"; }
+                }
+                // LOOP OUT fecha o loop; em loop vira EXIT (sai e a música segue).
+                LedKey {
+                    horizontal-stretch: 1;
+                    text: root.looping ? "LOOP EXIT" : "LOOP OUT";
+                    ink: #f2bd6a;
+                    led: #f0a030;
+                    on: root.looping;
+                    pressed => {
+                        if root.looping {
+                            Controls.set-value(reloop-index, 1);
+                            Controls.set-value(reloop-index, 0);
+                        } else {
+                            Controls.set-value(Controls.resolve(group, "loop_out"), 1);
+                        }
+                    }
+                    released => { Controls.set-value(Controls.resolve(group, "loop_out"), 0); }
+                    MapMark { key: root.group + ",loop_out"; }
+                    TourMark { id: root.group + ",loop_out"; }
+                }
+            }
+        }
+        if !bar && has-setting: Rectangle {
             height: bar ? 52px : 28px;
             property <length> gw: min(self.width, 4 * 120px + 15px);
             // The loop: IN, OUT, then the auto loop's length (a press loops
@@ -3690,19 +3829,21 @@ export component TempoPanelMenu inherits Rectangle {
     // Deck B: the panel opens leftwards.
     in property <bool> mirrored;
     property <int> rate-index: Controls.resolve(group, "rate");
+    // A caixa grande do 2-Deck, como na montagem: o % em branco e a seta.
+    in property <bool> big;
     // A small value pill, as the kit's: the tempo % and its caret.
-    height: 18px;
+    height: big ? 30px : 18px;
     min-width: rate-row.preferred-width;
-    border-radius: 6px;
-    background: ta.has-hover ? Theme.pill-hover : Theme.pill;
+    border-radius: big ? 5px : 6px;
+    background: big ? (ta.has-hover ? #26262a : #1c1c1f) : ta.has-hover ? Theme.pill-hover : Theme.pill;
     border-width: 1px;
-    border-color: ta.has-hover ? Theme.n-6e58a8 : Theme.n-2c2c31;
+    border-color: big ? (ta.has-hover ? #6e58a8 : #3a3a3e) : ta.has-hover ? Theme.n-6e58a8 : Theme.n-2c2c31;
     rate-row := HorizontalLayout {
         alignment: center;
         padding-left: 6px;
         padding-right: 6px;
-        spacing: 4px;
-        Text { text: info.rate; color: ta.has-hover ? Theme.text : Theme.text-dim; font-size: 10px; font-family: "Inter Tabular"; vertical-alignment: center; }
+        spacing: big ? 10px : 4px;
+        Text { text: info.rate; color: big ? #f0f0f4 : ta.has-hover ? Theme.text : Theme.text-dim; font-size: big ? 13px : 10px; font-weight: big ? 600 : 400; font-family: "Inter Tabular"; vertical-alignment: center; }
         VerticalLayout { alignment: center; PillCaret { } }
     }
     ta := TouchArea { mouse-cursor: pointer; clicked => { panel.show(); } }
@@ -3778,125 +3919,135 @@ component Pitch inherits VerticalLayout {
     property <float> rate-pos: Controls.parameter(rate-index, Controls.tick);
     property <bool> at-zero: abs(Controls.value(rate-index, Controls.tick)) < 0.0005;
 
-    width: 80px;
-    spacing: 3px;
+    width: 90px;
+    spacing: 8px;
 
-    // Topo: % de tempo clicável abre menu de range/reset/keylock.
-    HorizontalLayout {
-        alignment: center;
-        TempoPanelMenu { group: group; info: info; tint: tint; mirrored: mirrored; }
-    }
+    // Topo: o % de tempo; um clique abre o menu de range/reset/keylock.
+    TempoPanelMenu { group: group; info: info; tint: tint; mirrored: mirrored; big: true; }
 
-    // Corpo: o fader do CDJ. Medidas em pixels da imagem do trilho
-    // (180 × 672): o curso do centro da tampa vai de y 107 a 557, com o 0 em
-    // 332; a tampa tem 109 × 108 e começa em x 60.
-    Rectangle {
+    // O fader de TEMPO numa caixa, como na montagem: escala dos dois lados
+    // (+ em cima, 0 no meio, − embaixo), o trilho fino, a tampa e TEMPO no pé.
+    box := Rectangle {
         vertical-stretch: 1;
-        property <float> sx: self.width / 180px;
-        property <float> sy: self.height / 672px;
-        Image {
-            width: parent.width;
-            height: parent.height;
-            source: @image-url("panel/pitch_track.png");
-            image-fit: fill;
+        border-radius: 5px;
+        border-width: 1px;
+        border-color: #3a3a3e;
+        background: #1c1c1f;
+        // O curso do centro da tampa: de t0 (+) a t1 (−), com o 0 no meio.
+        property <length> t0: 22px;
+        property <length> t1: self.height - 46px;
+        property <length> mid: (t0 + t1) / 2;
+        for k in 17: Rectangle {
+            property <bool> major: mod(k, 4) == 0;
+            property <length> ty: box.t0 + (box.t1 - box.t0) * k / 16;
+            x: 0px;
+            y: 0px;
+            width: box.width;
+            height: box.height;
+            Rectangle { x: parent.major ? 22px : 27px; y: parent.ty; width: parent.major ? 10px : 4px; height: 1px; background: parent.major ? #8e8e94 : #55555b; }
+            Rectangle { x: 58px; y: parent.ty; width: parent.major ? 10px : 4px; height: 1px; background: parent.major ? #8e8e94 : #55555b; }
         }
-        // O LED do 0
+        Text { x: 6px; y: box.t0 - 8px; height: 16px; text: "+"; color: #a8a8ae; font-size: 12px; vertical-alignment: center; }
+        Text { x: 6px; y: box.mid - 8px; height: 16px; text: "0"; color: root.at-zero ? #f0f0f4 : #a8a8ae; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+        Text { x: 6px; y: box.t1 - 8px; height: 16px; text: "−"; color: #a8a8ae; font-size: 12px; vertical-alignment: center; }
+        // O trilho.
         Rectangle {
-            x: 3px * sx;
-            y: 328px * sy;
-            width: 20px * sx;
-            height: max(2px, 7px * sy);
-            border-radius: 1px;
-            background: at-zero ? #c4c44e : #34341f;
+            x: 41px;
+            y: box.t0 - 4px;
+            width: 7px;
+            height: box.t1 - box.t0 + 8px;
+            border-radius: 3.5px;
+            background: #09090a;
+            border-width: 1px;
+            border-color: #26262a;
         }
-        Image {
-            x: 60px * sx;
-            y: (107px + rate-pos * 450px - 54px) * sy;
-            width: 109px * sx;
-            height: 108px * sy;
-            source: @image-url("panel/pitch_cap.png");
-            image-fit: fill;
+        // A tampa.
+        Rectangle {
+            x: 23px;
+            y: box.t0 + (1 - root.rate-pos) * (box.t1 - box.t0) - 9px;
+            width: 44px;
+            height: 18px;
+            border-radius: 3px;
+            border-width: 1px;
+            border-color: #0e0e10;
+            background: @linear-gradient(180deg, #74747a 0%, #4a4a50 45%, #2e2e33 100%);
+            drop-shadow-blur: 4px;
+            drop-shadow-offset-y: 2px;
+            drop-shadow-color: #000000c0;
+            Rectangle { x: 6px; y: 6px; width: parent.width - 12px; height: 1px; background: #e4e4ea; }
+            Rectangle { x: 6px; y: 10px; width: parent.width - 12px; height: 1px; background: #e4e4ea; }
         }
         ControlFader {
-            x: 60px * sx;
-            y: 107px * sy - 8px;
-            width: 109px * sx;
-            height: 450px * sy + 16px;
+            x: 18px;
+            y: box.t0 - 10px;
+            width: 54px;
+            height: box.t1 - box.t0 + 20px;
             opacity: 0;
-            group: group;
+            group: root.group;
             key: "rate";
-            inverted: true;
-            tint: tint;
-            context-menu(x, y) => { Controls.toggle(keylock-index); }
+            tint: root.tint;
+            context-menu(x, y) => { Controls.toggle(root.keylock-index); }
         }
-        // O "0" da escala (a bolinha do meio, em x 39 e y 332 da imagem):
-        // um clique volta a música ao BPM original (tempo em 0%).
+        // O "0": um clique volta a música ao BPM original (tempo em 0%).
         zero-ta := TouchArea {
-            x: 39px * parent.sx - self.width / 2;
-            y: 332px * parent.sy - self.height / 2;
-            width: max(16px, 28px * parent.sx);
-            height: max(16px, 22px * parent.sy);
+            x: 0px;
+            y: box.mid - 10px;
+            width: 20px;
+            height: 20px;
             mouse-cursor: pointer;
             clicked => { Controls.reset(root.rate-index); }
         }
         if zero-ta.has-hover: Rectangle {
-            x: zero-ta.x + (zero-ta.width - self.width) / 2;
-            y: zero-ta.y + (zero-ta.height - self.height) / 2;
-            width: 14px;
-            height: 14px;
-            border-radius: 7px;
+            x: 2px;
+            y: box.mid - 8px;
+            width: 16px;
+            height: 16px;
+            border-radius: 8px;
             border-width: 1px;
-            border-color: zero-ta.pressed ? #ffffff : #c4c44e;
-            background: #c4c44e30;
+            border-color: zero-ta.pressed ? #ffffff : #a48cff;
+            background: #a48cff30;
         }
+        Rectangle { x: 8px; y: box.height - 30px; width: box.width - 16px; height: 1px; background: #34343a; }
+        Text {
+            y: box.height - 27px;
+            width: box.width;
+            height: 22px;
+            text: "TEMPO";
+            color: #b4b4ba;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        MapMark { x: 18px; y: box.t0 - 10px; width: 54px; height: box.t1 - box.t0 + 20px; key: root.group + ",rate"; }
     }
 
-    Rectangle { height: 2px; }
-
-    // BEAT SYNC, como na montagem: o SyncButton de sempre (clique, Shift e o
-    // menu do quantize no clique direito) por baixo do desenho.
+    // BEAT SYNC: o SyncButton de sempre (clique, Shift e o menu do quantize
+    // no clique direito) por baixo do desenho.
     sync-row := Rectangle {
-        height: 55px;
+        height: 52px;
         property <bool> synced: Controls.value(Controls.resolve(root.group, "sync_enabled"), Controls.tick) > 0;
         SyncButton {
-            x: (parent.width - 60px) / 2;
-            y: 13px;
-            width: 60px;
-            height: 34px;
+            y: 10px;
+            width: parent.width;
+            height: 33px;
             group: root.group;
             tint: root.tint;
             menu-right-aligned: root.mirrored;
             tour-id: root.group + ",sync_enabled";
         }
-        Rectangle {
-            x: (parent.width - 60px) / 2;
-            y: 13px;
-            width: 60px;
-            height: 34px;
-            border-radius: 4px;
-            background: #121214;
-            Rectangle {
-                x: 3px;
-                y: 3px;
-                width: parent.width - 6px;
-                height: parent.height - 6px;
-                border-radius: 3px;
-                border-width: 2px;
-                border-color: sync-row.synced ? #f2f2f6 : #6a6a70;
-                background: sync-row.synced ? #3a3a40 : #1c1c1f;
-                drop-shadow-blur: sync-row.synced ? 8px : 0px;
-                drop-shadow-color: #ffffffa0;
-                Text {
-                    text: "BEAT\nSYNC";
-                    color: sync-row.synced ? #ffffff : #b8b8be;
-                    font-size: 9px;
-                    font-weight: 800;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-            }
+        LedKey {
+            y: 10px;
+            width: parent.width;
+            height: 33px;
+            text: "BEAT SYNC";
+            ink: sync-row.synced ? #ffffff : #d8d8de;
+            led: sync-row.synced ? #ffffff : #6e6e74;
+            on: sync-row.synced;
+            clickable: false;
         }
-        MapMark { x: (parent.width - 60px) / 2; y: 13px; width: 60px; height: 34px; key: root.group + ",sync_enabled"; }
+        MapMark { y: 10px; width: parent.width; height: 33px; key: root.group + ",sync_enabled"; }
     }
 }
 
@@ -3968,8 +4119,8 @@ component RoundTransport inherits HorizontalLayout {
     property <bool> blink: Controls.paused-blink(group, Controls.blink, Controls.tick);
     property <bool> cue-lit: Controls.value(Controls.resolve(group, "cue_default"), Controls.tick) > 0;
     alignment: center;
-    spacing: 14px;
-    height: 46px;
+    spacing: 18px;
+    height: 50px;
     if !mirrored: RoundKey {
         text: "CUE"; ink: #f0a030; lit: root.cue-lit;
         ControlButton { width: parent.width; height: parent.height; opacity: 0; group: root.group; key: "cue_default"; text: @tr("CUE"); momentary: true; tint: Theme.cue-lit; tour-id: root.group + ",cue_default"; }
@@ -4121,7 +4272,7 @@ component JogColumn inherits VerticalLayout {
     JogSection { group: group; info: info; tint: tint; spin: spin; mirrored: mirrored; transport: false; vertical-stretch: 1; }
     Rectangle {
         height: 52px;
-        RoundTransport { y: 4px; width: parent.width; group: group; tint: tint; mirrored: mirrored; }
+        RoundTransport { y: 1px; width: parent.width; group: group; tint: tint; mirrored: mirrored; }
     }
 }
 
