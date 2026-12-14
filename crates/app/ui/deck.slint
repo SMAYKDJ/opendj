@@ -3829,6 +3829,26 @@ component Pitch inherits VerticalLayout {
             tint: tint;
             context-menu(x, y) => { Controls.toggle(keylock-index); }
         }
+        // O "0" da escala (a bolinha do meio, em x 39 e y 332 da imagem):
+        // um clique volta a música ao BPM original (tempo em 0%).
+        zero-ta := TouchArea {
+            x: 39px * parent.sx - self.width / 2;
+            y: 332px * parent.sy - self.height / 2;
+            width: max(16px, 28px * parent.sx);
+            height: max(16px, 22px * parent.sy);
+            mouse-cursor: pointer;
+            clicked => { Controls.reset(root.rate-index); }
+        }
+        if zero-ta.has-hover: Rectangle {
+            x: zero-ta.x + (zero-ta.width - self.width) / 2;
+            y: zero-ta.y + (zero-ta.height - self.height) / 2;
+            width: 14px;
+            height: 14px;
+            border-radius: 7px;
+            border-width: 1px;
+            border-color: zero-ta.pressed ? #ffffff : #c4c44e;
+            background: #c4c44e30;
+        }
     }
 
     Rectangle { height: 2px; }
