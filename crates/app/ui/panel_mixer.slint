@@ -234,6 +234,24 @@ component GXfader inherits Rectangle {
     y: Grv.y(852);
     width: 136 * Grv.u;
     height: 79 * Grv.u;
+    for t in 11: Rectangle {
+        property <bool> major: t == 0 || t == 5 || t == 10;
+        x: (180.2 + t * 9.6 - 160 - 0.5) * Grv.u;
+        y: (major ? 12 : 16) * Grv.u;
+        width: max(1px, 1 * Grv.u);
+        height: (major ? 12 : 8) * Grv.u;
+        background: major ? #9a9aa2 : #66666d;
+    }
+    for t in 11: Rectangle {
+        property <bool> major: t == 0 || t == 5 || t == 10;
+        x: (180.2 + t * 9.6 - 160 - 0.5) * Grv.u;
+        y: 50 * Grv.u;
+        width: max(1px, 1 * Grv.u);
+        height: (major ? 12 : 8) * Grv.u;
+        background: major ? #9a9aa2 : #66666d;
+    }
+    Text { x: (180.2 - 160 - 6) * Grv.u; y: 0; width: 12 * Grv.u; height: 10 * Grv.u; text: "A"; color: #b4b4bc; font-size: max(5px, 8 * Grv.u); font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+    Text { x: (276.2 - 160 - 6) * Grv.u; y: 0; width: 12 * Grv.u; height: 10 * Grv.u; text: "B"; color: #b4b4bc; font-size: max(5px, 8 * Grv.u); font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
     Image {
         source: @image-url("panel/grv/xfader.png");
         x: (180.2 + root.param * 96 - 17.2 - 160) * Grv.u;
@@ -435,13 +453,13 @@ component StripKey inherits Rectangle {
     border-width: 1px;
     border-color: #38383e;
     Text {
-        x: 2px;
-        width: parent.width - 4px;
+        x: 1px;
+        width: parent.width - 2px;
         text: root.label;
         color: root.lit ? #ff9a2e : #e8e8ee;
-        font-size: 7px;
+        // O nome inteiro: a letra diminui numa tecla estreita.
+        font-size: min(7.5px, max(5px, (root.width - 4px) / (max(1, root.label.character-count) * 0.66)));
         font-weight: 700;
-        overflow: clip;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
@@ -517,12 +535,12 @@ export component PanelMixer inherits Rectangle {
         width: root.width - 4px;
         height: root.strip-h - 4px;
         spacing: 2px;
-        for key[i] in ["LOAD A", "GRID", "BROWSE", "TAG LIST", "PLAY LIST", "BUSCAR", "MENU", "LOAD B"]: StripKey {
+        for key[i] in ["LOAD A", "GRID", "BROWSE", "TAGS", "LISTAS", "BUSCAR", "MENU", "LOAD B"]: StripKey {
             property <string> load-group: i == 0 ? "[Channel1]" : "[Channel2]";
             property <int> load-index: Controls.resolve(load-group, "LoadSelectedTrack");
-            horizontal-stretch: i == 0 || i == 7 ? 1.2 : 1;
+            horizontal-stretch: 1;
             label: key;
-            name: i == 1 ? @tr("Show or hide grid editor") : key;
+            name: i == 1 ? @tr("Show or hide grid editor") : i == 3 ? "TAG LIST" : i == 4 ? "PLAY LIST" : key;
             map-key: i == 0 || i == 7 ? load-group + ",LoadSelectedTrack" : i == 1 ? "[Library],ToggleGridEditor" : "";
             lit: i == 1 && GridEditorUi.shown;
             clicked => {
