@@ -2885,7 +2885,7 @@ export component PadTab inherits Rectangle {
     callback clicked(shift: bool);
     callback menu();
     property <bool> shift;
-    height: 26px;
+    height: 22px;
     border-radius: 4px;
     border-width: 1px;
     border-color: on ? #af92ec : ta.has-hover ? #62606a : #4e4c56;
@@ -2899,7 +2899,7 @@ export component PadTab inherits Rectangle {
         // a narrow pad.
         text: root.text.to-uppercase();
         color: root.on ? #f2ecff : ta.has-hover ? #ffffff : #dcdce2;
-        font-size: min(11.5px, max(8px, (root.width - 8px) / (max(1, root.text.to-uppercase().character-count) * 0.66)));
+        font-size: min(10.5px, max(8px, (root.width - 8px) / (max(1, root.text.to-uppercase().character-count) * 0.66)));
         font-weight: 600;
         letter-spacing: 0.2px;
         horizontal-alignment: center;
@@ -2907,9 +2907,9 @@ export component PadTab inherits Rectangle {
         overflow: elide;
     }
     if root.on: Rectangle {
-        x: (parent.width - 44px) / 2;
-        y: parent.height - 5px;
-        width: 44px;
+        x: (parent.width - 34.75px) / 2;
+        y: parent.height - 3.5px;
+        width: 34.75px;
         height: 2.5px;
         border-radius: 1.25px;
         background: #d0b6fa;
@@ -2940,7 +2940,7 @@ component LedKey inherits Rectangle {
     in property <color> led: #8a8a90;
     in property <bool> on;
     in property <bool> clickable: true;
-    in property <length> font-size: 11.5px;
+    in property <length> font-size: 11px;
     callback clicked();
     callback pressed();
     callback released();
@@ -2953,11 +2953,11 @@ component LedKey inherits Rectangle {
     drop-shadow-blur: on ? 7px : 0px;
     drop-shadow-color: on ? led.with-alpha(0.35) : transparent;
     Rectangle {
-        x: 7px;
+        x: 6px;
         y: (parent.height - self.height) / 2;
-        width: 4px;
-        height: 4px;
-        border-radius: 1px;
+        width: 3.75px;
+        height: 3.75px;
+        border-radius: 0.75px;
         background: root.on ? root.led : root.led.with-alpha(0.55);
         drop-shadow-blur: root.on ? 6px : 0px;
         drop-shadow-color: root.led;
@@ -3114,10 +3114,12 @@ component PadTabs inherits Rectangle {
     // The pads' width: four of at most 120px with 5px between, centred.
     property <length> grid-w: min(root.width, 4 * 120px + 15px);
     property <length> cell-w: (grid-w - 15px) / 4;
+    // Cada aba do tamanho da face do pad embaixo (sem o poço de 3 pt), e
+    // 2 pt abaixo do topo, na linha do % do TEMPO, como no Figma.
     for i in 4: PadTab {
-        x: (root.width - grid-w) / 2 + i * (cell-w + 5px);
-        y: 0;
-        width: cell-w;
+        x: (root.width - grid-w) / 2 + i * (cell-w + 5px) + 3px;
+        y: 2px;
+        width: cell-w - 6px;
         text: names[slots[first + i]];
         on: root.selected == first + i;
         clicked(shift) => { root.selected = shift ? mod(first + i + 4, 8) : first + i; }
@@ -3491,13 +3493,13 @@ export component Pads inherits HorizontalLayout {
             property <length> gw: min(self.width, 4 * 120px + 15px);
             // A letra dos três botões: a mesma, do tamanho em que o mais
             // longo (LOOP IN / 4 BEAT, 16 letras) cabe.
-            property <length> key-font: min(11.5px, max(8px, ((gw - 23px) / 3 - 19px) / (16 * 0.58)));
+            property <length> key-font: min(11px, max(8px, ((gw - 16.5px) / 3 - 19px) / (16 * 0.58)));
             HorizontalLayout {
-                x: (parent.width - parent.gw) / 2;
-                y: 11px;
-                width: parent.gw;
-                height: 30px;
-                spacing: 11.5px;
+                x: (parent.width - parent.gw) / 2 + 3px;
+                y: 12.5px;
+                width: parent.gw - 6px;
+                height: 26.75px;
+                spacing: 8.25px;
                 // A configuração da página; nos Hot Cues e nas páginas sem
                 // nenhuma, o QUANTIZE.
                 LedKey {
@@ -3846,7 +3848,7 @@ export component TempoPanelMenu inherits Rectangle {
     // A caixa grande do 2-Deck, como na montagem: o % em branco e a seta.
     in property <bool> big;
     // A small value pill, as the kit's: the tempo % and its caret.
-    height: big ? 26px : 18px;
+    height: big ? 22px : 18px;
     min-width: rate-row.preferred-width;
     border-radius: big ? 4px : 6px;
     background: big ? (ta.has-hover ? #26262a : #1f1f22) : ta.has-hover ? Theme.pill-hover : Theme.pill;
@@ -3857,7 +3859,7 @@ export component TempoPanelMenu inherits Rectangle {
         padding-left: 6px;
         padding-right: 6px;
         spacing: big ? 9px : 4px;
-        Text { text: info.rate; color: big ? #f4f4f8 : ta.has-hover ? Theme.text : Theme.text-dim; font-size: big ? 13px : 10px; font-weight: big ? 700 : 400; font-family: "Inter Tabular"; vertical-alignment: center; }
+        Text { text: info.rate; color: big ? #f4f4f8 : ta.has-hover ? Theme.text : Theme.text-dim; font-size: big ? 11.5px : 10px; font-weight: big ? 700 : 400; font-family: "Inter Tabular"; vertical-alignment: center; }
         if !big: VerticalLayout { alignment: center; PillCaret { } }
         if big: VerticalLayout {
             alignment: center;
@@ -3953,16 +3955,18 @@ component Pitch inherits VerticalLayout {
     // Alinhada com o resto do deck: o % na mesma linha das abas (topo
     // junto), BEAT SYNC na linha de QUANTIZE/LOOP e CUE/PLAY (11 pt do pé),
     // 4 pt da borda de fora e 15 pt do lado dos pads.
-    width: 99px;
-    padding-left: mirrored ? 15px : 4px;
-    padding-right: mirrored ? 4px : 15px;
-    padding-top: 0px;
-    padding-bottom: 11px;
+    // Medidas do frame "Deck DJ · Controles revisados" no Figma: a coluna
+    // tem 70 pt, a 12,5 pt da borda do deck e 21,5 pt das abas.
+    width: 84px;
+    padding-left: mirrored ? 9.5px : 4.5px;
+    padding-right: mirrored ? 4.5px : 9.5px;
+    padding-top: 2px;
+    padding-bottom: 12.75px;
     spacing: 0px;
 
     // O % de tempo; um clique abre o menu de range/reset/keylock.
     TempoPanelMenu { group: group; info: info; tint: tint; mirrored: mirrored; big: true; }
-    Rectangle { height: 11px; }
+    Rectangle { height: 9.75px; }
 
     // A caixa do fader: + em cima, 0 no meio (lilás no 0), − embaixo, a
     // escala dos dois lados do trilho, a tampa e TEMPO no pé.
@@ -3973,8 +3977,8 @@ component Pitch inherits VerticalLayout {
         border-color: #3c3c42;
         background: #1e1e22;
         // O curso do centro da tampa: de t0 (+) a t1 (−).
-        property <length> t0: 20px;
-        property <length> t1: self.height - 30.5px;
+        property <length> t0: 16.75px;
+        property <length> t1: self.height - 26.6px;
         property <length> mid: (t0 + t1) / 2;
         for k in 17: Rectangle {
             property <bool> major: mod(k, 4) == 0;
@@ -3983,21 +3987,21 @@ component Pitch inherits VerticalLayout {
             y: 0px;
             width: box.width;
             height: box.height;
-            Rectangle { x: parent.major ? 23px : 25.5px; y: parent.ty; width: parent.major ? 6px : 3.5px; height: 1px; background: parent.major ? #8e899c : #5c5a66; }
-            Rectangle { x: 53px; y: parent.ty; width: parent.major ? 6px : 3.5px; height: 1px; background: parent.major ? #8e899c : #5c5a66; }
+            Rectangle { x: parent.major ? 19px : 22px; y: parent.ty; width: parent.major ? 6.25px : 3.25px; height: 1px; background: parent.major ? #8e899c : #5c5a66; }
+            Rectangle { x: 44.5px; y: parent.ty; width: parent.major ? 6.25px : 3.25px; height: 1px; background: parent.major ? #8e899c : #5c5a66; }
         }
         // Rótulos claros e em negrito, para ler de longe.
-        Text { x: 7px; width: 13px; y: box.t0 - 7px; height: 14px; text: "+"; color: #ececf2; font-size: 11px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-        Text { x: 7px; width: 13px; y: box.mid - 7px; height: 14px; text: "0"; color: root.at-zero ? #c9b8ff : #ececf2; font-size: 11px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-        Text { x: 7px; width: 13px; y: box.t1 - 7px; height: 14px; text: "−"; color: #ececf2; font-size: 11px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+        Text { x: 5px; width: 13px; y: box.t0 - 7px; height: 14px; text: "+"; color: #ececf2; font-size: 9px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+        Text { x: 5px; width: 13px; y: box.mid - 7px; height: 14px; text: "0"; color: root.at-zero ? #c9b8ff : #ececf2; font-size: 9.5px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+        Text { x: 5px; width: 13px; y: box.t1 - 7px; height: 14px; text: "−"; color: #ececf2; font-size: 9px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
         // A marca do 0 à direita da escala: lilás com o tempo zerado.
-        Rectangle { x: 61.5px; y: box.mid - 0.75px; width: 6px; height: 1.5px; border-radius: 0.75px; background: root.at-zero ? #b89ee8 : #5c5a66; }
+        Rectangle { x: 52.5px; y: box.mid - 0.75px; width: 5.25px; height: 1.5px; border-radius: 0.75px; background: root.at-zero ? #b89ee8 : #5c5a66; }
         // O trilho.
         Rectangle {
-            x: 38.5px;
-            y: 13px;
-            width: 5.5px;
-            height: box.height - 37px;
+            x: 31.5px;
+            y: 13.5px;
+            width: 6.75px;
+            height: box.height - 36.25px;
             border-radius: 2.75px;
             background: #0a0a0d;
             border-width: 1px;
@@ -4005,10 +4009,10 @@ component Pitch inherits VerticalLayout {
         }
         // A tampa.
         Rectangle {
-            x: 20.25px;
-            y: box.t0 + (1 - root.rate-pos) * (box.t1 - box.t0) - 6.5px;
-            width: 42px;
-            height: 13px;
+            x: 17.4px;
+            y: box.t0 + (1 - root.rate-pos) * (box.t1 - box.t0) - 6.4px;
+            width: 35px;
+            height: 12.75px;
             border-radius: 2.5px;
             border-width: 1px;
             border-color: #0f0f12;
@@ -4019,9 +4023,9 @@ component Pitch inherits VerticalLayout {
             Rectangle { x: 5px; y: (parent.height - 1px) / 2; width: parent.width - 10px; height: 1px; background: #c9b8ff; }
         }
         ControlFader {
-            x: 16px;
+            x: 12px;
             y: box.t0 - 8px;
-            width: 50px;
+            width: 46px;
             height: box.t1 - box.t0 + 16px;
             opacity: 0;
             group: root.group;
@@ -4048,27 +4052,27 @@ component Pitch inherits VerticalLayout {
             border-color: zero-ta.pressed ? #ffffff : #a48cff;
             background: #a48cff30;
         }
-        Rectangle { x: 10px; y: box.height - 22px; width: box.width - 20px; height: 1px; background: #3a3a40; }
+        Rectangle { x: 8.5px; y: box.height - 19.5px; width: box.width - 17px; height: 1px; background: #3a3a40; }
         Text {
-            y: box.height - 20px;
+            y: box.height - 19px;
             width: box.width;
             height: 14px;
             text: "TEMPO";
             color: #d0d0d8;
-            font-size: 9px;
+            font-size: 8px;
             font-weight: 600;
             letter-spacing: 0.8px;
             horizontal-alignment: center;
             vertical-alignment: center;
         }
-        MapMark { x: 16px; y: box.t0 - 8px; width: 50px; height: box.t1 - box.t0 + 16px; key: root.group + ",rate"; }
+        MapMark { x: 12px; y: box.t0 - 8px; width: 46px; height: box.t1 - box.t0 + 16px; key: root.group + ",rate"; }
     }
 
-    Rectangle { height: 14px; }
+    Rectangle { height: 11.25px; }
     // BEAT SYNC: o SyncButton de sempre (clique, Shift e o menu do quantize
     // no clique direito) por baixo do desenho.
     sync-row := Rectangle {
-        height: 30px;
+        height: 26.75px;
         property <bool> synced: Controls.value(Controls.resolve(root.group, "sync_enabled"), Controls.tick) > 0;
         SyncButton {
             width: parent.width;
@@ -4082,7 +4086,7 @@ component Pitch inherits VerticalLayout {
             width: parent.width;
             height: parent.height;
             text: "BEAT SYNC";
-            font-size: 10px;
+            font-size: 8.5px;
             ink: sync-row.synced ? #ffffff : #ececf2;
             led: sync-row.synced ? #ffffff : #7b7989;
             on: sync-row.synced;
@@ -4314,7 +4318,7 @@ component JogColumn inherits VerticalLayout {
     // CUE e PLAY no mesmo centro da fileira de botões (26 pt do pé).
     Rectangle {
         height: 52px;
-        RoundTransport { y: 3px; width: parent.width; group: group; tint: tint; mirrored: mirrored; }
+        RoundTransport { y: 2.75px; width: parent.width; group: group; tint: tint; mirrored: mirrored; }
     }
 }
 
