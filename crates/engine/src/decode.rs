@@ -14,6 +14,65 @@ use symphonia::core::meta::MetadataOptions;
 
 use crate::track::{Audio, AudioWriter};
 
+/// Quanto esperar um arquivo da nuvem chegar antes de desistir.
+const CLOUD_WAIT: std::time::Duration = std::time::Duration::from_secs(600);
+
+/// Se `path` está numa pasta de nuvem do macOS (Google Drive, Dropbox,
+/// OneDrive e outros em ~/Library/CloudStorage, ou o iCloud Drive), lê o
+/// arquivo até o fim antes de decodificar, tentando de novo enquanto ele
+/// baixa. O Drive para computador deixa as faixas só na nuvem e entrega o
+/// arquivo na primeira leitura; uma leitura que espera demais falha com
+/// "Operation timed out" (ETIMEDOUT), mas o download continua, e a próxima
+/// leitura pega o que já chegou. Fora dessas pastas não faz nada.
+fn fetch_from_cloud(path: &Path) -> Result<(), String> {
+    let p = path.to_string_lossy();
+    if !p.contains("/Library/CloudStorage/") && !p.contains("/Library/Mobile Documents/") {
+        return Ok(());
+    }
+    let start = std::time::Instant::now();
+    let mut told = false;
+    loop {
+        match read_through(path) {
+            Ok(()) => {
+                if told {
+                    eprintln!(
+                        "baixado da nuvem em {:.0} s: {}",
+                        start.elapsed().as_secs_f64(),
+                        path.display()
+                    );
+                }
+                return Ok(());
+            }
+            Err(e) if still_arriving(&e) && start.elapsed() < CLOUD_WAIT => {
+                if !told {
+                    eprintln!("baixando da nuvem: {}", path.display());
+                    told = true;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(500));
+            }
+            Err(e) => return Err(format!("{}: {e}", path.display())),
+        }
+    }
+}
+
+/// Lê o arquivo inteiro, só para ele ficar no disco.
+fn read_through(path: &Path) -> std::io::Result<()> {
+    use std::io::Read;
+    let mut file = File::open(path)?;
+    let mut buf = vec![0u8; 1 << 20];
+    while file.read(&mut buf)? > 0 {}
+    Ok(())
+}
+
+/// Os erros de um arquivo de nuvem que ainda está chegando.
+fn still_arriving(e: &std::io::Error) -> bool {
+    use std::io::ErrorKind;
+    matches!(
+        e.kind(),
+        ErrorKind::TimedOut | ErrorKind::Interrupted | ErrorKind::WouldBlock
+    ) || matches!(e.raw_os_error(), Some(60) | Some(35) | Some(4))
+}
+
 /// File extensions the scanner offers and the decoder can read.
 pub const EXTENSIONS: &[&str] = &[
     "mp3", "flac", "wav", "wave", "ogg", "oga", "m4a", "mp4", "aac", "aif", "aiff", "caf", "mka",
@@ -184,6 +243,7 @@ pub struct Decoder {
 impl Decoder {
     /// Opens `path` and reads its headers; doesn't decode any audio yet.
     pub fn open(path: &Path) -> Result<Decoder, String> {
+        fetch_from_cloud(path)?;
         let file = File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
         Decoder::open_source(path, Box::new(file))
     }
