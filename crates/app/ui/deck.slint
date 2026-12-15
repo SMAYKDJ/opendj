@@ -1586,11 +1586,12 @@ export component Header inherits Rectangle {
                         // TEMPO, MT quando o keylock está ligado, e o pitch
                         if track-mode: VerticalLayout {
                             alignment: center;
-                            spacing: 1px;
+                            spacing: 0px;
                             HorizontalLayout {
                                 alignment: end;
                                 spacing: 6px;
-                                Text { text: "TEMPO"; color: lcd-text; font-size: small - 1px; font-weight: 700; }
+                                height: 14px;
+                                Text { text: "TEMPO"; color: lcd-text; font-size: small - 1px; font-weight: 700; vertical-alignment: center; }
                                 Rectangle {
                                     width: mt-text.preferred-width + 6px;
                                     background: keylock-on ? lcd-red : transparent;
@@ -1599,12 +1600,17 @@ export component Header inherits Rectangle {
                                     mt-text := Text { text: "MT"; color: keylock-on ? lcd-text : lcd-line; font-size: small - 2px; font-weight: 700; }
                                 }
                             }
+                            // O 0.00% inteiro no que sobra da linha abaixo de TEMPO: a
+                            // altura é a da linha menos a do rótulo, e a letra cabe nela.
                             Text {
+                                property <length> room: (compact ? 36px : 44px) * max(k, 0.8) - 15px;
+                                height: room;
                                 text: info.loaded ? info.rate : "0.00%";
                                 color: lcd-text;
-                                font-size: (compact ? 15px : 20px) * k;
+                                font-size: min((compact ? 15px : 20px) * k, room * 0.8);
                                 font-family: "DSEG7 Classic"; font-weight: 700;
                                 horizontal-alignment: right;
+                                vertical-alignment: center;
                             }
                         }
 
