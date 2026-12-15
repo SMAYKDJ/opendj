@@ -2962,7 +2962,7 @@ component LedKey inherits Rectangle {
         width: parent.width - 17px;
         text: root.text;
         color: root.on ? root.ink.brighter(0.15) : root.ink;
-        font-size: min(root.font-size, max(7.5px, (parent.width - 19px) / (max(1, root.text.character-count) * 0.64)));
+        font-size: min(root.font-size, max(7.5px, (parent.width - 19px) / (max(1, root.text.character-count) * 0.58)));
         font-weight: 600;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -3475,13 +3475,17 @@ export component Pads inherits HorizontalLayout {
         // Under the pads: on 2-Deck the deck's bar, the loop (length, IN
         // and OUT) on the pads' left and the open page's setting on their
         // right; elsewhere a slim row with the setting alone.
-        if bar: Rectangle { height: 8px; }
+        // O que sobra de altura fica acima da fileira, para ela ficar no pé,
+        // na linha de BEAT SYNC e CUE/PLAY.
+        if bar: Rectangle { vertical-stretch: 0.001; min-height: 8px; }
         // 2-Deck: QUANTIZE (ou a configuração da página aberta), LOOP IN /
         // 4 BEAT e LOOP OUT, três botões retos com LED, como na montagem.
-        if bar: Rectangle {
+        if bar: keybar := Rectangle {
             height: 52px;
             property <length> gw: min(self.width, 4 * 120px + 15px);
-            property <bool> looping-now: root.looping;
+            // A letra dos três botões: a mesma, do tamanho em que o mais
+            // longo (LOOP IN / 4 BEAT, 16 letras) cabe.
+            property <length> key-font: min(11.5px, max(8px, ((gw - 23px) / 3 - 19px) / (16 * 0.58)));
             HorizontalLayout {
                 x: (parent.width - parent.gw) / 2;
                 y: 11px;
@@ -3493,6 +3497,7 @@ export component Pads inherits HorizontalLayout {
                 LedKey {
                     horizontal-stretch: 1;
                     property <bool> quantize: !(page == 2 || page == 3 || page == 5 || page == 8 || page == 9);
+                    font-size: keybar.key-font;
                     text: quantize ? "QUANTIZE" : page == 3 ? "BANK " + (sampler-page + 1)
                         : page == 2 ? (jump-scale == 1 ? "BEAT ×1" : jump-scale == 0.5 ? "BEAT ×½" : "BEAT ×¼")
                         : page == 8 ? "MATCH" : "ROLL";
@@ -3517,6 +3522,7 @@ export component Pads inherits HorizontalLayout {
                 // LOOP IN marca o começo (aceso enquanto espera o OUT).
                 LedKey {
                     horizontal-stretch: 1;
+                    font-size: keybar.key-font;
                     text: "LOOP IN / 4 BEAT";
                     ink: #f5cf8e;
                     led: #f0b45a;
@@ -3529,6 +3535,7 @@ export component Pads inherits HorizontalLayout {
                 // LOOP OUT fecha o loop; em loop vira EXIT (sai e a música segue).
                 LedKey {
                     horizontal-stretch: 1;
+                    font-size: keybar.key-font;
                     text: root.looping ? "LOOP EXIT" : "LOOP OUT";
                     ink: #f5cf8e;
                     led: #f0b45a;
