@@ -3937,10 +3937,13 @@ component Pitch inherits VerticalLayout {
 
     // Coluna de 90 pt, como "Pitch · eixo central" no Figma: o %, a caixa do
     // fader e o BEAT SYNC, todos com 10 pt de margem dos lados.
-    width: 102px;
-    padding-left: 11px;
-    padding-right: 11px;
-    padding-top: 8px;
+    // Alinhada com o resto do deck: o % na mesma linha das abas (topo
+    // junto), BEAT SYNC na linha de QUANTIZE/LOOP e CUE/PLAY (11 pt do pé),
+    // 4 pt da borda de fora e 15 pt do lado dos pads.
+    width: 99px;
+    padding-left: mirrored ? 15px : 4px;
+    padding-right: mirrored ? 4px : 15px;
+    padding-top: 0px;
     padding-bottom: 11px;
     spacing: 0px;
 
