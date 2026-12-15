@@ -619,6 +619,25 @@ impl Track {
         self.grid = grid;
     }
 
+    /// Moves the grid, cues, loops and markers `seconds` later (earlier
+    /// when negative), as between openDJ's timeline and another app's.
+    /// (Da 0.9.8, #1112: a importação do Traktor usa.)
+    pub fn shift_times(&mut self, seconds: f64) {
+        if seconds == 0.0 {
+            return;
+        }
+        self.first_beat += seconds;
+        self.grid = self.grid.shifted(seconds);
+        for c in &mut self.info.hotcues {
+            c.seconds += seconds;
+            c.end = c.end.map(|e| e + seconds);
+        }
+        for m in &mut self.info.markers {
+            m.seconds += seconds;
+            m.end = m.end.map(|e| e + seconds);
+        }
+    }
+
     /// The beat grid as a list of markers: the stored one, or the steady
     /// tempo from the first beat. Empty when the tempo is unknown.
     pub fn beat_grid(&self) -> BeatGrid {
