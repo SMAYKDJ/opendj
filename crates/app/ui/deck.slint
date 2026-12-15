@@ -1342,6 +1342,8 @@ component GroovePreset inherits GrooveButton {
 // Deck header: big artwork on the outer edge, title and artist, the remaining
 // time and key, and the overview waveform underneath.
 export component Header inherits Rectangle {
+    // 2-Deck: o PLAYER troca o deck deste lado (veja DeckSides).
+    in property <bool> side-switch;
     in property <int> deck;
     in property <DeckInfo> info;
     in property <image> overview;
@@ -1515,12 +1517,19 @@ export component Header inherits Rectangle {
                         spacing: (compact ? 5px : 8px) * k;
                         height: (compact ? 36px : 44px) * max(k, 0.8);
 
-                        // PLAYER n, numa caixa branca
+                        // PLAYER n, numa caixa branca. No 2-Deck, um clique troca
+                        // este lado para o outro deck dele (1 ↔ 3, 2 ↔ 4).
                         if !compact: Rectangle {
                             width: 40px * k;
                             border-width: 1px;
-                            border-color: lcd-text;
+                            border-color: side-ta.has-hover ? #a48cff : lcd-text;
                             border-radius: 2px;
+                            background: side-ta.pressed ? #a48cff40 : transparent;
+                            side-ta := TouchArea {
+                                enabled: root.side-switch;
+                                mouse-cursor: root.side-switch ? pointer : default;
+                                clicked => { DeckSides.swap(root.deck); }
+                            }
                             VerticalLayout {
                                 padding: 2px;
                                 spacing: 0px;
@@ -1868,6 +1877,21 @@ export global PhraseView {
 // Whether the pad grid shows in the decks (the PADS button in the top
 // bar). Hidden, 2-Deck Basic keeps its tempo, loop and jog, and 4-Deck strips
 // get shorter.
+// 2-Deck: qual deck aparece de cada lado. Um clique no PLAYER do visor
+// troca o lado esquerdo entre os decks 1 e 3, e o direito entre 2 e 4.
+export global DeckSides {
+    in-out property <int> a: 0;
+    in-out property <int> b: 1;
+    // O lado do deck `d` passa para o outro deck dele.
+    public function swap(d: int) {
+        if d == 0 || d == 2 {
+            a = d == 0 ? 2 : 0;
+        } else {
+            b = d == 1 ? 3 : 1;
+        }
+    }
+}
+
 export global PadsUi {
     in-out property <bool> visible: true;
 }
@@ -8790,6 +8814,8 @@ export component LiveStrip inherits Rectangle {
 }
 
 export component Deck inherits Rectangle {
+    // 2-Deck: o PLAYER do visor troca o deck deste lado (veja DeckSides).
+    in property <bool> side-switch;
     // The beat counter and phase meter in a strip under the overview (2-Deck).
     in property <bool> beat-strip: false;
     in property <int> deck;
@@ -8862,7 +8888,7 @@ export component Deck inherits Rectangle {
 
         // A Mixer deck gives the header's room to its strips: a slim title
         // row instead.
-        header := Header { deck: deck; info: info; overview: overview; mirrored: mirrored; group: group; beat-strip: beat-strip; visible: !mixer && !plugin; height: mixer || plugin ? 0px : self.fixed-height; }
+        header := Header { side-switch: root.side-switch; deck: deck; info: info; overview: overview; mirrored: mirrored; group: group; beat-strip: beat-strip; visible: !mixer && !plugin; height: mixer || plugin ? 0px : self.fixed-height; }
         // An instrument plugin: a slim title too.
         if plugin: InstrumentTitle { deck: deck; tint: StripColors.palette(InstrumentsUi.color-index()); }
         if mixer: MixerTitle { deck: deck; in-view: root.mixer-keys || root.mixer-groove-shown; view: root.mixer-groove-shown ? 2 : root.mixer-keys ? 1 : 0; }

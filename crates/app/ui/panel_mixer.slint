@@ -10,6 +10,7 @@
 import { Controls } from "controls.slint";
 import { MapMark } from "mapmark.slint";
 import { GridEditorUi } from "grid_editor.slint";
+import { DeckSides } from "deck.slint";
 import { ColorFxMenu, MixerMode } from "mixer.slint";
 
 global Grv {
@@ -536,7 +537,8 @@ export component PanelMixer inherits Rectangle {
         height: root.strip-h - 4px;
         spacing: 2px;
         for key[i] in ["LOAD A", "GRID", "BROWSE", "TAGS", "LISTAS", "BUSCAR", "MENU", "LOAD B"]: StripKey {
-            property <string> load-group: i == 0 ? "[Channel1]" : "[Channel2]";
+            // LOAD A e LOAD B carregam no deck que está à vista de cada lado.
+            property <string> load-group: "[Channel" + ((i == 0 ? DeckSides.a : DeckSides.b) + 1) + "]";
             property <int> load-index: Controls.resolve(load-group, "LoadSelectedTrack");
             horizontal-stretch: 1;
             label: key;

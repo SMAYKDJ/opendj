@@ -3362,7 +3362,9 @@ impl Gpu {
             match d {
                 0 => app.set_spin_1(spin),
                 1 => app.set_spin_2(spin),
-                // Decks 3 and 4 have no jog.
+                // 2-Deck mostra os decks 3 e 4 no lugar do 1 e do 2 (PLAYER).
+                2 => app.set_spin_3(spin),
+                3 => app.set_spin_4(spin),
                 _ => {}
             }
             // The lyrics under the waveform move with it.

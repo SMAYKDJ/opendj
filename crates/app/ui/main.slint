@@ -5,7 +5,7 @@ import { SectionTitle } from "pills.slint";
 import { DownbeatIcon, GridEditorBar, GridEditorSide, GridEditorUi } from "grid_editor.slint";
 import { TourMark } from "tourmark.slint";
 import { Controls, ControlButton, VuMeter, ControlKnob, HoverTipView, HoverTip } from "controls.slint";
-import { Deck, DeckInfo, GridModePicker, PadsUi, KeyItem, EffectList, FxRow, FxGroup, DeckActions, PhraseView, PhraseTip, BeatCounter, BeatCount, GrooveUi, GrooveKit, GrooveGenre, GrooveName } from "deck.slint";
+import { Deck, DeckSides, DeckInfo, GridModePicker, PadsUi, KeyItem, EffectList, FxRow, FxGroup, DeckActions, PhraseView, PhraseTip, BeatCounter, BeatCount, GrooveUi, GrooveKit, GrooveGenre, GrooveName } from "deck.slint";
 import { Mixer, ExternalMixer, AudioSettings, OutputRow, MixerMode, InputSettings, InputRow } from "mixer.slint";
 import { MasterPanel, MicPanel, OnAirPanel, BroadcastState, BroadcastStation, AirTime } from "toppanels.slint";
 import { PlayerBar, PlayerDeck, PlayerMixer, TopSearch, QuickResults, QuickSearch, QuickRow } from "player.slint";
@@ -1634,6 +1634,8 @@ export component AppWindow inherits Window {
     in property <image> overview-4;
     in property <angle> spin-1;
     in property <angle> spin-2;
+    in property <angle> spin-3;
+    in property <angle> spin-4;
     in property <string> clock;
     in-out property <bool> folders-focused;
     // Where the browser starts, for the live's "decks only" picture, which
@@ -2459,14 +2461,16 @@ export component AppWindow inherits Window {
                         horizontal-stretch: 1;
                         min-width: 400px;
                         preferred-width: 400px;
+                        // O deck do lado esquerdo: 1, ou 3 com um clique no PLAYER.
                         deck-a := Deck {
                             beat-strip: true;
-                            deck: 0;
-                            info: decks[0];
-                            spin: spin-1;
-                            overview: overview-1;
+                            side-switch: true;
+                            deck: DeckSides.a;
+                            info: decks[DeckSides.a];
+                            spin: DeckSides.a == 2 ? spin-3 : spin-1;
+                            overview: DeckSides.a == 2 ? overview-3 : overview-1;
                             b2b-active: LiveUi.b2b-online-state == 3;
-                            b2b-dj-name: LiveUi.b2b-own-deck == 0 ? LiveUi.dj-a : LiveUi.b2b-guest-name;
+                            b2b-dj-name: LiveUi.b2b-own-deck == DeckSides.a ? LiveUi.dj-a : LiveUi.b2b-guest-name;
                             height: deck-only-height-2d - 1px - 72px;
                         }
                         FxSide { unit: 0; height: fx-bar-shown && !GridEditorUi.shown ? 72px : 0px; visible: fx-bar-shown && !GridEditorUi.shown; }
@@ -2474,7 +2478,7 @@ export component AppWindow inherits Window {
                             height: fx-bar-shown && GridEditorUi.shown ? 100px : 0px;
                             visible: fx-bar-shown && GridEditorUi.shown;
                             background: Theme.pill;
-                            GridEditorSide { group: "[Channel1]"; info: decks[0]; }
+                            GridEditorSide { group: "[Channel" + (DeckSides.a + 1) + "]"; info: decks[DeckSides.a]; }
                         }
                     }
                     if !external-mixer: PanelMixer {
@@ -2494,15 +2498,17 @@ export component AppWindow inherits Window {
                         horizontal-stretch: 1;
                         min-width: 400px;
                         preferred-width: 400px;
+                        // O deck do lado direito: 2, ou 4 com um clique no PLAYER.
                         deck-b := Deck {
                             beat-strip: true;
-                            deck: 1;
-                            info: decks[1];
-                            spin: spin-2;
-                            overview: overview-2;
+                            side-switch: true;
+                            deck: DeckSides.b;
+                            info: decks[DeckSides.b];
+                            spin: DeckSides.b == 3 ? spin-4 : spin-2;
+                            overview: DeckSides.b == 3 ? overview-4 : overview-2;
                             mirrored: true;
                             b2b-active: LiveUi.b2b-online-state == 3;
-                            b2b-dj-name: LiveUi.b2b-own-deck == 1 ? LiveUi.dj-a : LiveUi.b2b-guest-name;
+                            b2b-dj-name: LiveUi.b2b-own-deck == DeckSides.b ? LiveUi.dj-a : LiveUi.b2b-guest-name;
                             height: deck-only-height-2d - 1px - 72px;
                         }
                         FxSide { unit: 1; beat-fx: true; height: fx-bar-shown && !GridEditorUi.shown ? 72px : 0px; visible: fx-bar-shown && !GridEditorUi.shown; }
@@ -2510,7 +2516,7 @@ export component AppWindow inherits Window {
                             height: fx-bar-shown && GridEditorUi.shown ? 100px : 0px;
                             visible: fx-bar-shown && GridEditorUi.shown;
                             background: Theme.pill;
-                            GridEditorSide { group: "[Channel2]"; info: decks[1]; reset-left: false; }
+                            GridEditorSide { group: "[Channel" + (DeckSides.b + 1) + "]"; info: decks[DeckSides.b]; reset-left: false; }
                         }
                     }
                 }
