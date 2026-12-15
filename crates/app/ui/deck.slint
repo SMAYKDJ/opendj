@@ -3856,10 +3856,10 @@ export component TempoPanelMenu inherits Rectangle {
     border-color: big ? (ta.has-hover ? #6e58a8 : #38383d) : ta.has-hover ? Theme.n-6e58a8 : Theme.n-2c2c31;
     rate-row := HorizontalLayout {
         alignment: center;
-        padding-left: 6px;
-        padding-right: 6px;
-        spacing: big ? 9px : 4px;
-        Text { text: info.rate; color: big ? #f4f4f8 : ta.has-hover ? Theme.text : Theme.text-dim; font-size: big ? 11.5px : 10px; font-weight: big ? 700 : 400; font-family: "Inter Tabular"; vertical-alignment: center; }
+        padding-left: big ? 4px : 6px;
+        padding-right: big ? 4px : 6px;
+        spacing: big ? 6px : 4px;
+        Text { text: info.rate; color: big ? #f4f4f8 : ta.has-hover ? Theme.text : Theme.text-dim; font-size: big ? min(11.5px, 42px / (max(1, info.rate.character-count) * 0.6)) : 10px; font-weight: big ? 700 : 400; font-family: "Inter Tabular"; vertical-alignment: center; }
         if !big: VerticalLayout { alignment: center; PillCaret { } }
         if big: VerticalLayout {
             alignment: center;
@@ -3955,9 +3955,10 @@ component Pitch inherits VerticalLayout {
     // Alinhada com o resto do deck: o % na mesma linha das abas (topo
     // junto), BEAT SYNC na linha de QUANTIZE/LOOP e CUE/PLAY (11 pt do pé),
     // 4 pt da borda de fora e 15 pt do lado dos pads.
-    // Medidas do frame "Deck DJ · Controles revisados" no Figma: a coluna
-    // tem 70 pt, a 12,5 pt da borda do deck e 21,5 pt das abas.
-    width: 84px;
+    // Medidas do frame "Deck DJ · Controles revisados" no Figma, mais
+    // estreita: 62 pt (o que a escala e a tampa ocupam), a 12,5 pt da borda
+    // do deck. BEAT SYNC na letra de TEMPO cabe nessa largura.
+    width: 76px;
     padding-left: mirrored ? 9.5px : 4.5px;
     padding-right: mirrored ? 4.5px : 9.5px;
     padding-top: 2px;
@@ -4086,7 +4087,8 @@ component Pitch inherits VerticalLayout {
             width: parent.width;
             height: parent.height;
             text: "BEAT SYNC";
-            font-size: 8.5px;
+            // A mesma letra de TEMPO.
+            font-size: 8px;
             ink: sync-row.synced ? #ffffff : #ececf2;
             led: sync-row.synced ? #ffffff : #7b7989;
             on: sync-row.synced;
